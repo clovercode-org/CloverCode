@@ -14,6 +14,7 @@ import ProfileProjectsSkeleton from '../../components/ProfileProjectsSkeleton';
 import ProfileProjects from './ProfileProjects';
 import ProfileTabs from './ProfileTabs';
 import ProfileUpdates from './ProfileUpdates';
+import ProfileUpdatesSkeleton from './ProfileUpdatesSkeleton';
 
 import loadProfile from '../../lib/load-profile.ts';
 
@@ -41,6 +42,9 @@ export default function Profile() {
   const [starredProjects, setStarredProjects] = useState([])
   const [contributingProjects, setContributingProjects] = useState([])
   const loadKey = `${id}:${session?.user.id ?? 'guest'}`;
+  const [sortState, setSortState] = useState(null);
+  const projectSort = sortState?.key === loadKey ? sortState.value : session?.user.id === id ? 'recent' : 'top';
+  const setProjectSort = value => setSortState({ key: loadKey, value });
   const section = ['published', 'unpublished', 'all'].includes(projectTab) ? 'projects' : projectTab;
   const projectsReady = profile?.loadedSections?.[section];
 
@@ -123,6 +127,10 @@ export default function Profile() {
 
     else return [projects, "No programs."];
   })();
+  const sortedProjects = [...visibleProjects].sort((a, b) => {
+    const recent = (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0);
+    return projectSort === 'top' ? (b.vote_count ?? 0) - (a.vote_count ?? 0) || recent : recent;
+  });
 
   return (
     <main className="profile-page">
@@ -139,17 +147,21 @@ export default function Profile() {
           }}
         />
 
-        {profile.loadedSections?.posts && <ProfileUpdates
+        {!profile.loadedSections?.posts ? <ProfileUpdatesSkeleton isOwnProfile={isOwnProfile} /> : <ProfileUpdates
           key={profile.id}
           profile={profile}
           initialPosts={profile.profilePosts}
           initialHasMore={profile.profilePostsHasMore}
           isOwnProfile={isOwnProfile}
+          initialError={profile.loadErrors?.posts}
         />}
 
         <section className="profile-projects">
           <div className="section-heading">
             <h2>Programs</h2>
+            <div className="profile-project-sort" role="group" aria-label="Sort profile programs">
+              {[['recent', 'Recent'], ['top', 'Top']].map(([value, label]) => <button key={value} type="button" aria-pressed={projectSort === value} onClick={() => setProjectSort(value)}>{label}</button>)}
+            </div>
           </div>
 
           { isOwnProfile && (
@@ -172,7 +184,7 @@ export default function Profile() {
             <p className="state-message state-error" role="alert">{profile.loadErrors[section]}</p>
           ) : <ProfileProjects
             data={{
-              visibleProjects,
+              visibleProjects: sortedProjects,
               emptyProjectMessage,
               session,
               profile,

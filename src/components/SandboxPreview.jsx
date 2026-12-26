@@ -5,6 +5,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { consoleBridgeScript } from '../lib/consoleBridge';
 import { previewLoadingScript } from '../lib/previewLoading';
+import { protectProjectPreview } from '../lib/projectMediaPolicy';
 import CloverLoading from './CloverLoading';
 
 const CONSOLE_LEVELS = ['log', 'info', 'warn', 'error', 'debug', 'input', 'result', 'repl-error'];
@@ -109,6 +110,8 @@ const SandboxPreview = forwardRef(function SandboxPreview(
     viewerId,
     shaderBufferOptions,
     shaderPaused = false,
+    autoRetry = false,
+    active = true,
     onConsole,
     programCode,
   },
@@ -289,8 +292,9 @@ window.addEventListener('message', async event => {
   const headScripts = `${previewLoadingScript(loadingChannel)}${hasConsole ? consoleBridgeScript : ''}${baseScripts}`;
 
   const isSingleFile = format === 'single';
-  const doc = isSingleFile ? addToHead(source, headScripts) : `<!doctype html><html><head>${headScripts}<style>${css}</style></head>
+  const rawDoc = isSingleFile ? addToHead(source, headScripts) : `<!doctype html><html><head>${headScripts}<style>${css}</style></head>
 <body>${html}<script>${js}</script></body></html>`;
+  const doc = protectProjectPreview(rawDoc, typeof window === 'undefined' ? 'http://localhost' : window.location.origin, import.meta.env.BASE_URL);
   const [preview, setPreview] = useState({ doc, channel: loadingChannel });
   const previewDoc = preview.doc;
   const previewChannel = preview.channel;
@@ -298,6 +302,19 @@ window.addEventListener('message', async event => {
   const [previewRetry, setPreviewRetry] = useState(null);
   const previewAttempt = previewRetry?.doc === previewDoc ? previewRetry.attempt : 0;
   const previewPending = previewStatus?.doc !== previewDoc || previewStatus?.attempt !== previewAttempt;
+  const wasActive = useRef(active);
+
+  useEffect(() => {
+    const revealed = active && !wasActive.current;
+    wasActive.current = active;
+    if (!autoRetry || !active || previewPending || !previewStatus?.error) return;
+    // Retry again on reveal, even if an earlier background preload exhausted retries.
+    if (!revealed && previewAttempt >= 3) return;
+    const timer = window.setTimeout(() => {
+      setPreviewRetry({ doc: previewDoc, attempt: revealed ? 0 : previewAttempt + 1 });
+    }, revealed ? 0 : 1000);
+    return () => window.clearTimeout(timer);
+  }, [active, autoRetry, previewPending, previewStatus?.error, previewDoc, previewAttempt]);
 
   useEffect(() => {
     let settled = false;
@@ -371,6 +388,24 @@ window.addEventListener('message', async event => {
   }, [previewDoc, shaderBufferOptions, shaderPaused, previewAttempt]);
 
   useImperativeHandle(ref, () => ({
+    applyLiveFunctions(plan) {
+      const target = previewFrameRef.current?.contentWindow;
+      if (!target || previewPending || previewStatus?.error) return Promise.resolve(false);
+      const requestId = `${Date.now()}-${Math.random()}`;
+      return new Promise(resolve => {
+        const finish = applied => {
+          window.clearTimeout(timeout);
+          window.removeEventListener('message', onMessage);
+          resolve(applied);
+        };
+        const onMessage = event => {
+          if (event.source === target && event.data?.type === 'clover:pjs-functions-applied' && event.data.requestId === requestId) finish(event.data.applied === true);
+        };
+        const timeout = window.setTimeout(() => finish(false), 700);
+        window.addEventListener('message', onMessage);
+        target.postMessage({ type: 'clover:pjs-functions', name: plan.name, functions: plan.functions, requestId }, '*');
+      });
+    },
     applyLiveValues(plan) {
       const target = previewFrameRef.current?.contentWindow;
       if (!target || previewPending || previewStatus?.error) return Promise.resolve(false);
@@ -513,10 +548,11 @@ window.addEventListener('message', async event => {
       const { default: html2canvasSource } = await import('html2canvas/dist/html2canvas.min.js?raw');
       const safeHtml2canvasSource = html2canvasSource.replace(/<\/script/gi, '<\\/script');
       const base = `${window.location.origin}${import.meta.env.BASE_URL}`;
-      const captureDocument = isSingleFile
+      const rawCaptureDocument = isSingleFile
         ? addToHead(source, `<base href="${base}">${storageScript}<script>${safeHtml2canvasSource}</script>${captureScript}`)
         : `<!doctype html><html><head><base href="${base}">${storageScript}<style>${css}</style>
 <script>${safeHtml2canvasSource}</script></head><body>${html}<script>${js}</script>${captureScript}</body></html>`;
+      const captureDocument = protectProjectPreview(rawCaptureDocument, window.location.origin, import.meta.env.BASE_URL);
       const captureUrl = `data:text/html;charset=utf-8,${encodeURIComponent(captureDocument)}`;
       if (captureUrl.length > 2_000_000) {
         throw new Error('This project is too large to capture a thumbnail in the browser.');
@@ -588,6 +624,7 @@ window.addEventListener('message', async event => {
       key={`${previewChannel}:${previewAttempt}`}
       ref={previewFrameRef}
       title="Project preview"
+      tabIndex={0}
       sandbox="allow-scripts"
       srcDoc={previewDoc}
       style={{
@@ -600,8 +637,8 @@ window.addEventListener('message', async event => {
     {previewPending && <div className="preview-loading"><CloverLoading compact label="Loading preview…" /></div>}
     {!previewPending && previewStatus.error && <div className="preview-loading preview-loading-error" role="alert">
       <p>{previewStatus.error}</p>
-      <button className="button-secondary" type="button"
-        onClick={() => setPreviewRetry({ doc: previewDoc, attempt: previewAttempt + 1 })}>Restart preview</button>
+      {autoRetry && previewAttempt < 3 ? <span role="status">Restarting preview…</span> : <button className="button-secondary" type="button"
+        onClick={() => setPreviewRetry({ doc: previewDoc, attempt: previewAttempt + 1 })}>Restart preview</button>}
     </div>}
     </div>
   );

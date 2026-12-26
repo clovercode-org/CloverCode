@@ -18,7 +18,6 @@ export default function ProfileProjects({ data }) {
 		emptyProjectMessage,
 		session,
 		profile,
-		subscribeToProfile,
 	} = data;
 
 	return (
