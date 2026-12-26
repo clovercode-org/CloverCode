@@ -2,7 +2,7 @@
  * The discussion section
  * @module pages/project-editor/Discussion
  */
-import { useMemo, useRef, useState, useEffect } from 'react';
+import { useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import Comment from '../../components/Comment';
 import CommentThread from '../../components/CommentThread';
 import { contentRequest } from '../../lib/content-api';
@@ -59,7 +59,7 @@ const onFocusedLoaded = (commentDOM, commentId, setHighlighted) => {
  * @param {Object|null} props.session
  * @param {Object} props.project
  * @param {Object|null} props.profile
- * @param {React.RefObject} props.discussionSectionRef Ref attached to the discussion section.
+ * @param {React.RefObject} props.helpRequestCallbackRef Ref attached to the discussion section.
  * @function Discussion
  * @memberof module:pages/project-editor/Discussion~
  * @returns {JSX.Element}
@@ -68,7 +68,7 @@ export default function Discussion({
   session,
   project,
   profile,
-  discussionSectionRef,
+  helpRequestCallbackRef,
 }) {
   const navigate = useNavigate();
   const focusId = getFocusedCommentId();
@@ -84,6 +84,7 @@ export default function Discussion({
   const [moderatorCheck, setModeratorCheck] = useState({ hasLoaded: false, isModerator: false, error: '' });
   const [discussionRefresh, setDiscussionRefresh] = useState(0);
   const userInfoCache = useRef({});
+  const discussionSectionRef = useRef({});
 
   const comments = discussionData.comments;
   const threads = useMemo(() => buildThreads(comments), [comments]);
@@ -145,6 +146,18 @@ export default function Discussion({
       });
     return () => { active = false; };
   }, [session]);
+
+  // Switches to the help tab and scrolls to it
+  helpRequestCallbackRef.current = useCallback(() => {
+    setDiscussionTab('help');
+    setReplyTo(null);
+    setCommentText('');
+    setReplyText('');
+    setDiscussionActionError('');
+    window.requestAnimationFrame(() => {
+      discussionSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, []);
 
   /**
    * Posts a comment or reply after checking authentication and account standing.

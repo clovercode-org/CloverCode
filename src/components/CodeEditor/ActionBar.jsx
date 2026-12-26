@@ -19,7 +19,7 @@ import AudioCredits from '../AudioCredits';
 export default function ActionBar ({ data }) {
 	const {
 		project, setProject, projectTab, setProjectTab, onApply,
-		openHelpRequests, restartProgram, editorReady, save, savingProject,
+		helpRequestCallbackRef, restartProgram, editorReady, save, savingProject,
 		documentation, saveProjectError, saveProjectStatus
 	} = data;
 
@@ -29,7 +29,7 @@ export default function ActionBar ({ data }) {
 				<AudioCredits key={documentation.id} kind={documentation.id === 'playMusic' ? 'music' : 'sound'} />
 			)}
 
-			<HelpRequestButton project={project} openHelpRequests={openHelpRequests}/>
+			<HelpRequestButton project={project} helpRequestCallbackRef={helpRequestCallbackRef}/>
 			<Settings
 				project={project}
 				setProject={setProject}

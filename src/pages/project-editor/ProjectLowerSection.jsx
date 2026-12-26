@@ -38,7 +38,7 @@ export default function ProjectLowerSection({
     setProjectTab,
   },
   discussion: {
-    discussionSectionRef
+    helpRequestCallbackRef
   }={},
   entries: {
     contestData
@@ -69,7 +69,7 @@ export default function ProjectLowerSection({
             session={session}
             project={project}
             profile={profile}
-            discussionSectionRef={discussionSectionRef}
+            helpRequestCallbackRef={helpRequestCallbackRef}
           />
         }
         {projectTab === 'documentation' && (

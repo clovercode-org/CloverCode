@@ -61,7 +61,7 @@ export default function Project() {
   const [projectTab, setProjectTab] = useState('documentation');
   const [documentationSection, setDocumentationSection] = useState();
   const [projectActionError, setProjectActionError] = useState('');
-  const discussionSectionRef = useRef(null);
+  const helpRequestCallbackRef = useRef(null); // helpRequestCallbackRef.current is called when the "Request Help" button is pressed.
   const [contestData, setContestData] = useState({ hasLoaded: false, contest: null, error: '' });
 
   const profile = useProfileStatus(session?.user?.id);
@@ -177,22 +177,6 @@ export default function Project() {
 
     return () => { active = false; };
   }, [project?.id]);
-  
-  /**
-   * Switches to the help tab and scrolls to it.
-   * @function openHelpRequests
-   * @memberof module:pages/Project~
-   */
-  function openHelpRequests() {
-    //setDiscussionTab('help');
-    //setReplyTo(null);
-    //setCommentText('');
-    //setReplyText('');
-    //setProjectActionError('');
-    window.requestAnimationFrame(() => {
-      discussionSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  }
 
   if (authLoading || loading || loadedFor !== `${id}:${session?.user.id ?? 'guest'}:${loadRevision}`) {
     return <main className="project-page"><CloverLoading label="Loading project…" /></main>;
@@ -219,7 +203,7 @@ export default function Project() {
         setProject={setProject}
         projectTab={projectTab}
         setProjectTab={setProjectTab}
-        openHelpRequests={openHelpRequests}
+        helpRequestCallbackRef={helpRequestCallbackRef}
         setProjectActionError={setProjectActionError}
         contestRules={contestData.contest?.rules}
       />
@@ -232,7 +216,7 @@ export default function Project() {
           isPublished={project.is_published}
           identity={{ project, session, profile }}
           tabs={{ projectTab, setProjectTab }}
-          discussion={{ discussionSectionRef }}
+          discussion={{ helpRequestCallbackRef }}
           entries={{ contestData }}
         />
       </Suspense>
