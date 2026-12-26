@@ -169,7 +169,7 @@ button:focus-visible, a:focus-visible {
   overflow: hidden;
   display: grid;
   place-items: center;
-  min-height: 730px;
+  min-height: 850px;
   padding: 100px 24px 135px;
 }
 
