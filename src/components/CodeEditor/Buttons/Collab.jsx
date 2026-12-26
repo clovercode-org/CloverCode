@@ -18,14 +18,14 @@ import { contentId, contentRequest } from '../../../lib/content-api';
  * @memberof module:components/CodeEditor/Collab~
  * @returns {JSX.Element|null}
  */
-export default function Collab({ project, setProject }) {
+export default function Collab({ project, setProject, onApply }) {
   const { session } = useAuth();
   const [collabOpen, setCollabOpen] = useState(false);
   const [contributorUsername, setContributorUsername] = useState('');
   const [contributorSuggestions, setContributorSuggestions] = useState([]);
   const [contributorSuggestionIndex, setContributorSuggestionIndex] = useState(0);
   const [contributorLookupError, setContributorLookupError] = useState('');
-  const [contributors, setContributors] = useState([]);
+  const [contributors, setContributors] = useState(project.newly_made ? (project.pendingContributors ?? []) : []);
   const [collabSaving, setCollabSaving] = useState(false);
   const [collabError, setCollabError] = useState('');
   const [collabStatus, setCollabStatus] = useState('');
@@ -89,6 +89,8 @@ export default function Collab({ project, setProject }) {
     setCollabStatus('');
     setCollabOpen(true);
 
+    if (project.newly_made) return;
+
     const { data, error } = await supabase
       .from('project_contributors')
       .select('user_id,profiles(id,username,avatar_url)')
@@ -117,6 +119,8 @@ export default function Collab({ project, setProject }) {
       setCollabOpen(false);
       setContributorSuggestions([]);
       setContributorLookupError('');
+
+      if (project.newly_made) onApply({ pendingContributors: contributors });
     }
   }
 
@@ -192,10 +196,14 @@ export default function Collab({ project, setProject }) {
         throw new Error(`@${profile.username} is already a contributor.`);
       }
 
-      await contentRequest(`/api/v2/projects/${contentId(project.id)}/invitations`, {
-        method: 'POST', session, body: { recipientId: profile.id },
-      });
-      setCollabStatus(`Invitation sent to @${profile.username}.`);
+      if (project.newly_made) {
+        setContributors(current => [...current, profile]);
+      } else {
+        await contentRequest(`/api/v2/projects/${contentId(project.id)}/invitations`, {
+          method: 'POST', session, body: { recipientId: profile.id },
+        });
+        setCollabStatus(`Invitation sent to @${profile.username}.`);
+      }
       setContributorUsername('');
       setContributorSuggestions([]);
     } catch (addError) {
@@ -213,6 +221,11 @@ export default function Collab({ project, setProject }) {
    * @returns {Promise<void>}
    */
   async function removeContributor(profileId) {
+    if (project.newly_made) {
+      setContributors(current => current.filter(item => item.id !== profileId));
+      return;
+    }
+
     if (!session) return;
     const isOwner = session?.user.id === project.author_id;
     if (!isOwner && profileId !== session?.user.id) return;

@@ -54,6 +54,7 @@ export default function CollabModal({
         </div>
 
         <div className="project-settings-form">
+          {project?.newly_made && <p>Choose contributors now. Invitations will be sent when you first save the program; access begins after they accept.</p>}
           {session?.user.id === project.author_id && (
             <form onSubmit={addContributor}>
               <label htmlFor="project-collab-username">Add contributor</label>
