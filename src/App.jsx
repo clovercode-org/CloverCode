@@ -4,7 +4,7 @@
  */
 import { HashRouter, createHashRouter, RouterProvider, Routes, Route, Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth, signIn, signOut } from './lib/AuthContext';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { supabase } from './lib/supabase';
 import { allUnreadCount } from './lib/content-api';
 import ProfileAvatar from './components/ProfileAvatar';
@@ -502,7 +502,11 @@ function AppContent() {
     (isNotificationsOpen
       ? { ...location, pathname: '/', search: '', hash: '', state: null }
       : null);
+  const pageLocation = backgroundLocation || location;
 
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pageLocation.pathname]);
 
   return (
     <>
