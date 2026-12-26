@@ -222,9 +222,11 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
   const liveCode = useMemo(() => buildPreviewCode(settledPreview), [settledPreview]);
 
   // null means "take a fresh snapshot of the saved code on the next render"
-  const snapshot = JSON.stringify([editedSource, jsRenderer, files, shaderBufferOptions,
+  const snapshot = useMemo(() => JSON.stringify([editedSource, jsRenderer, files, shaderBufferOptions,
     project?.newly_made ? [editorTitle, project.canvas_width, project.canvas_height,
-      project.tags, project.is_published, project.is_hidden, project.pendingContributors] : null]);
+      project.tags, project.is_published, project.is_hidden, project.pendingContributors] : null]),
+  [editedSource, jsRenderer, files, shaderBufferOptions, editorTitle, project?.newly_made,
+    project?.canvas_width, project?.canvas_height, project?.tags, project?.is_published, project?.is_hidden, project?.pendingContributors]);
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
   if (savedSnapshot === null) setSavedSnapshot(snapshot);
   useUnsavedWarning(savedSnapshot !== null && snapshot !== savedSnapshot);

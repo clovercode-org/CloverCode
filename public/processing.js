@@ -17219,7 +17219,9 @@
 
       // Wire up functions (Use DrawingPre properties names)
       for (var i in DrawingPre.prototype) {
-        if (DrawingPre.prototype.hasOwnProperty(i) && i.indexOf("$") < 0) {
+        // Shared drawing methods live on DrawingShared.prototype. They must be
+        // wired too (fill, stroke, text, etc.), not only DrawingPre's own keys.
+        if (i !== "constructor" && i.indexOf("$") < 0) {
           p[i] = drawing[i];
         }
       }
@@ -17701,6 +17703,12 @@
 
     function handleKeydown(e) {
       var code = getKeyCode(e);
+      // The preview prevents Space scrolling on keydown, which also suppresses
+      // the browser's keypress event. Dispatch it here so sketches still get 32.
+      if (code === 32) {
+        simulateKeyTyped(code, e);
+        return suppressKeyEvent(e);
+      }
       if (code === PConstants.DELETE || code === PConstants.BACKSPACE) {
         simulateKeyTyped(code, new Char(code));
         return suppressKeyEvent(e);

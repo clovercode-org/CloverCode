@@ -2,7 +2,7 @@
  * A project page: editor, discussion, spin-offs, contributors and settings.
  * @module pages/Project
  */
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import CodeEditor from '../components/CodeEditor/main';
 import { useAuth } from '../lib/AuthContext';
@@ -12,10 +12,10 @@ import { loadProject, ProjectNotFoundError } from '../lib/loadProject';
 import NotFound from './NotFound';
 import CloverLoading from '../components/CloverLoading';
 import { useProfileStatus } from '../App';
+import ProjectLowerSection from '../components/LazyProjectLowerSection';
 import '../styles/project-skeleton.css';
 
 // Comments, documentation and other tabs download after the program, so they never hold it up.
-const ProjectLowerSection = lazy(() => import('./project-editor/ProjectLowerSection'));
 
 /**
  * Checks that a loaded row has a usable code format.
@@ -206,18 +206,15 @@ export default function Project() {
         contestRules={contestData.contest?.rules}
       />
       {projectActionError && <p className="discussion-error" role="alert">{projectActionError}</p>}
-
-      <Suspense fallback={null}>
-        <ProjectLowerSection
-          documentationSection={documentationSection}
-          isNew={false}
-          isPublished={project.is_published}
-          identity={{ project, session, profile }}
-          tabs={{ projectTab, setProjectTab }}
-          discussion={{ helpRequestCallbackRef }}
-          entries={{ contestData }}
-        />
-      </Suspense>
+      <ProjectLowerSection
+        documentationSection={documentationSection}
+        isNew={false}
+        isPublished={project.is_published}
+        identity={{ project, session, profile }}
+        tabs={{ projectTab, setProjectTab }}
+        discussion={{ helpRequestCallbackRef }}
+        entries={{ contestData }}
+      />
     </main>
   );
 }
