@@ -9,6 +9,13 @@ import { compilePjs } from './compilePjs.js';
 import { liveValuesScript } from './livePreviewValues.js';
 
 /**
+ * Keys and filenames for every importable file.
+ */
+const importableScripts = {
+    "gamepad": "GamepadManager.js"
+};
+
+/**
  * Reads `///type:value` lines from the comment block at the top of a program.
  * @param {string} baseCode
  * @returns {Object} `directives` and `lines`.
@@ -132,21 +139,25 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
     const baseURL = `${window.location.origin}${import.meta.env.BASE_URL}`.replace(/\/$/, '');
     const { directives } = parseDirectives(baseCode);
 
-    let renderer = selectedRenderer ?? 'p5.js';
+    let renderer = selectedRenderer ?? null;
     /** @type {string[]} */
     let fontNames = [];
 
+    /** @type {string[]} */
+    const importedScripts = [];
+
     for (const directive of directives) {
+        console.log(directive);
         switch (directive.type) {
-            case 'renderer': {
-                if (selectedRenderer) break;
+            case 'renderer':
                 const arg = directive.arg.toLowerCase();
                 switch (arg) {
                     case "pjs":
                     case "processing":
                     case "processing.js":
                     case "legacy":
-                        renderer = 'pjs'; break;
+                        renderer = 'pjs';
+                        break;
                     case "p5":
                     case "p5.js":
                         renderer = 'p5'; break;
@@ -157,7 +168,6 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
                         renderer = 'p5'; break;
                 }
                 break;
-            }
             case 'font':
                 if (fontNames.includes(directive.arg)) {
                     console.warn(`Duplicate font import "${directive.arg}"`);
@@ -165,13 +175,22 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
                     fontNames.push(directive.arg);
                 }
                 break;
+            case 'import':
+                if (directive.arg in importableScripts) {
+                    importedScripts.push(importableScripts[directive.arg]);
+                }
             default:
-                console.error(`Unknown import type "${directive.type}"`);
+                console.error(`Unknown directive "${directive.type}"`);
         }
     }
 
     let imports =
         `<script src="https://cdn.jsdelivr.net/npm/p5@2.3.0/lib/p5.min.js"></script>`;
+
+    for (const scriptName of importedScripts) {
+        imports += `
+        <script type="text/javascript" src="${baseURL}/${scriptName}"></script>`;
+    }
         
     let codeWithBackend;
     
@@ -181,8 +200,8 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
                           <script>window.__cloverImages = ${JSON.stringify(programImageSources).replace(/</g, '\\u003c')};</script>
                           <script>window.__cloverSounds = ${JSON.stringify(programSoundSources).replace(/</g, '\\u003c')};</script>
                           <script>window.__cloverMusic = ${JSON.stringify(Object.fromEntries(Object.entries(programMusicSources).map(([name, src]) => [name, new URL(src, `${baseURL}/`).href]))).replace(/</g, '\\u003c')};</script>
-                         <script type="text/javascript" src="${baseURL}/processing.js"></script>
-                         <script type="text/javascript" src="${baseURL}/exporter.js"></script>`;
+                          <script type="text/javascript" src="${baseURL}/processing.js"></script>
+                          <script type="text/javascript" src="${baseURL}/pjsInjector.js"></script>`;
         codeWithBackend = `const Program = () => {
             ${baseCode}
         };
@@ -195,6 +214,7 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
             console.error(err);
             window.__cloverPreviewFailed?.();
         }`;
+        console.log(codeWithBackend);
     } else if (renderer === "ctx2d") {
         imports = `<canvas class="sketch" width="${width}" height="${height}"></canvas>`;
         const workerCode = `
@@ -203,7 +223,6 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
                 const canvas = data.canvas;
                 const ctx = canvas.getContext("2d");
                 const width = ${width}, height = ${height};
-
                 ${baseCode}
             };
         `;
@@ -286,6 +305,17 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
         ${liveValuesScript(livePlan)}
         ${imports}
         
+        <!-- disable scrolling, context menu, etc. -->
+        <script>
+            window.addEventListener("keydown", e => e.preventDefault());
+            //window.addEventListener("mousedown", e => e.preventDefault());
+            window.addEventListener("oncontextmenu", e => {
+                console.log("context menu");
+                e.preventDefault();
+            });
+            window.runUserCode = () => {};
+        </script>
+
         <script>
             ${safeCode}
         </script>
