@@ -753,3 +753,9 @@ button {
 :root.dark .popup-subtle {
   color: var(--dark-subtle);
 }
+/* Bundled SVG icons never expose font ligature names during loading. */
+.ui-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  vertical-align: middle;
+}

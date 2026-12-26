@@ -13,10 +13,13 @@ import {glsl as glslLang} from 'codemirror-lang-glsl';
 import FullscreenButton from './Buttons/FullscreenButton';
 import { getFileExtension } from '../../lib/projectFiles';
 import useEditorTheme from '../../lib/useEditorTheme';
+import usePreviewFullscreen from '../../lib/usePreviewFullscreen';
+import { editorSyntaxThemes } from '../../lib/editorSyntaxTheme';
 import { editorValueTools } from '../../lib/editorValueToolsExtension';
 import { editorSearch } from '../../lib/editorSearch';
 import { editorControlIcon } from '../../lib/editorControlIcon';
 import { editorCommentFolding } from '../../lib/editorCommentFolding';
+import { editorDocComments } from '../../lib/editorDocComments';
 import { foldAll, foldGutter } from '@codemirror/language';
 import { Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
@@ -116,6 +119,8 @@ export default function Workspace({ type, data }) {
   const [mobilePanel, setMobilePanel] = useState('preview');
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 760px)').matches));
   const previewContainerRef = useRef(null);
+  const previewPanelRef = useRef(null);
+  const { fullscreen, toggleFullscreen } = usePreviewFullscreen(previewPanelRef, previewRef);
   const [previewAvailableWidth, setPreviewAvailableWidth] = useState(null);
   const finderRef = useRef({ open: false, query: null });
   useEffect(() => {
@@ -314,7 +319,7 @@ export default function Workspace({ type, data }) {
   const editorExtensions = useMemo(
     () => [
       ...getExtensionsForFile(activeName, isJsMode), editorValueTools, editorSearch,
-      editorFoldGutter, editorFoldKeymap, editorCommentFolding, EditorView.lineWrapping, saveKeymap,
+      editorFoldGutter, editorFoldKeymap, editorCommentFolding, editorDocComments, EditorView.lineWrapping, saveKeymap,
     ],
     [activeName, isJsMode, saveKeymap],
   );
@@ -957,7 +962,7 @@ export default function Workspace({ type, data }) {
           height={`${canvasHeight}px`}
           extensions={editorExtensions}
           basicSetup={editorBasicSetup}
-          theme={editorTheme}
+          theme={editorSyntaxThemes[editorTheme]}
           editable={editorReady}
           onCreateEditor={view => {
             const { open, query } = finderRef.current;
@@ -982,7 +987,7 @@ export default function Workspace({ type, data }) {
         />
       </section>
 
-      <section className="workspace-panel preview-panel" aria-label="Preview"
+      <section ref={previewPanelRef} className={`workspace-panel preview-panel${fullscreen ? ' is-fullscreen' : ''}`} aria-label="Preview"
         id={`${workspaceId}-preview`} hidden={isMobile && mobilePanel !== 'preview'}
         role={isMobile ? 'tabpanel' : undefined} aria-labelledby={isMobile ? `${workspaceId}-preview-tab` : undefined}>
         <div className="panel-heading">
@@ -1019,23 +1024,18 @@ export default function Workspace({ type, data }) {
           )}
           {type === 'html' && (
             <FullscreenButton
-              onClick={() => {
-                try {
-                  previewRef.current?.openInNewPage();
-                } catch (error) {
-                  setSaveProjectError(error instanceof Error ? error.message : 'Could not open the preview in a new page.');
-                }
-              }}
+              onClick={toggleFullscreen}
+              fullscreen={fullscreen}
               disabled={!editorReady}
             />
           )}
         </div>
         <div className="preview-frame preview-frame-canvas" ref={previewContainerRef}
-          style={isMobile ? { height: canvasHeight * previewScale } : undefined}>
-          <div className="workspace-preview-scaler" style={isMobile ? {
+          style={isMobile && !fullscreen ? { height: canvasHeight * previewScale } : undefined}>
+          <div className="workspace-preview-scaler" style={isMobile && !fullscreen ? {
             width: canvasWidth * previewScale, height: canvasHeight * previewScale,
           } : undefined}>
-          <div style={isMobile ? {
+          <div style={fullscreen ? { width: '100%', height: '100%' } : isMobile ? {
             width: canvasWidth, height: canvasHeight,
             transform: `scale(${previewScale})`, transformOrigin: 'top left',
           } : undefined}>
@@ -1044,6 +1044,9 @@ export default function Workspace({ type, data }) {
             ref={previewRef}
             projectId={projectId}
             viewerId={viewerId}
+            autoRetry={data.autoRetryPreview ?? false}
+            active={workspaceActive}
+            scaleCanvasToFit={fullscreen && type === 'html'}
             {...liveCode}
             captureEnabled
             onConsole={hasConsole ? handleConsole : undefined}

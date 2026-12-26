@@ -5,9 +5,9 @@
 .profile-hero {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 25px;
-  padding: 32px;
+  align-items: flex-start;
+  gap: 22px;
+  padding: 26px;
   border: 1px solid var(--border);
   border-radius: var(--bigger-radius);
   background: var(--surface);
@@ -16,7 +16,20 @@
 
 .profile-details {
   min-width: 0;
+  flex: 1;
 }
+
+.profile-heading-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.profile-heading-row h1 { flex: 1 1 220px; }
+.profile-hero > .profile-avatar-large { flex-shrink: 0; width: 94px; height: 94px; }
+.profile-heading-row .profile-edit-link { min-height: 36px; padding: 7px 11px; font-size: 13px; }
 
 .profile-details h1,
 .profile-form-heading h1 {
@@ -29,7 +42,7 @@
 }
 
 .profile-bio {
-  max-width: 650px;
+  max-width: 80ch;
   margin: 9px 0 0;
   color: var(--muted);
   font-size: 14px;
@@ -43,9 +56,10 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 1.0em;
+  gap: 10px 14px;
+  flex-wrap: wrap;
 
-  margin-top: 1em;
+  margin-top: 16px;
 }
 
 .profile-subscribing .button-secondary {
@@ -56,20 +70,52 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 0.25em;
-
-  text-shadow: 0px 0px 4px var(--shadow);
-  font-weight: bold;
+  gap: 8px;
+  min-height: 34px;
+  color: var(--muted);
+  font-weight: 500;
+  padding: 0 10px;
 }
-.profile-subscribers .material-symbols-outlined {
-  font-size: 1.5em;
+
+.profile-subscription-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--button-bg, var(--surface));
+  box-sizing: border-box;
+}
+
+.profile-subscription-pill .profile-subscribe:not(#_):not(#_) {
+  min-height: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 18px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.profile-subscribing .report-user:not(#_):not(#_) {
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  font-size: 13px;
+}
+.profile-subscribers .ui-icon {
+  width: 19px;
+  height: 19px;
+  color: var(--primary);
 }
 .profile-subscribers .subscribers-count {
-  font-size: 1.25em;
-  line-height: 0px;
+  font-size: 13px;
+  line-height: 1.4;
 }
 .profile-subscribe {
-  margin: auto;
+  margin: 0;
   min-width : fit-content;
 }
 
@@ -77,6 +123,32 @@
 .profile-edit-link {
   margin-left: auto;
   flex: 0 0 auto;
+  align-self: flex-start;
+  white-space: nowrap;
+}
+
+.profile-project-sort { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.profile-project-sort button { min-height: 36px; padding: 7px 16px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.profile-project-sort button[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); }
+.profile-project-sort button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.profile-updates.profile-updates-public { grid-template-columns: minmax(0, 1fr); }
+.profile-updates-feed { min-width: 0; }
+.profile-updates-placeholder { display: grid; gap: 12px; }
+.profile-updates-placeholder .profile-update { min-height: 105px; padding: 14px; }
+.profile-updates-placeholder .profile-skeleton-meta { margin-top: 18px; }
+.profile-update-composer-placeholder { display: grid; align-content: start; gap: 14px; }
+
+@media (max-width: 760px) {
+  .profile-wrapper > .profile-hero { gap: 16px; padding: 20px; }
+  .profile-heading-row h1 { flex-basis: 180px; }
+  .profile-hero > .profile-avatar-large { width: 72px; height: 72px; }
+}
+
+@media (max-width: 520px) {
+  .profile-wrapper > .profile-hero { display: grid; grid-template-columns: 1fr; }
+  .profile-heading-row { gap: 10px; }
+  .profile-heading-row h1 { flex-basis: 100%; }
+  .profile-heading-row .profile-edit-link { margin-left: 0; }
 }
 
 .profile-projects {
@@ -103,13 +175,24 @@
 
 .profile-update-list {
   display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: 12px;
-  max-height: 420px;
+  max-height: min(420px, 55svh);
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
   margin: 0;
   padding: 0 6px 0 0;
   list-style: none;
   overscroll-behavior: contain;
+}
+
+.profile-update-list:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: var(--radius);
 }
 
 .profile-update {

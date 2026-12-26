@@ -446,11 +446,13 @@ function Footer() {
   return (
     <footer className="site-footer">
       <div id="footer-flexbox">
-        <p className="footer-brand">
-          <strong>CloverCode</strong>
-          <span>Open-source community coding platform</span>
-        </p>
+        <div className="footer-brand">
+          <Link to="/" className="footer-home"><img src={logo} alt="" width="26" height="26" /><strong>CloverCode</strong></Link>
+          <span>Learn, build, and share.</span>
+        </div>
         <nav className="footer-links" aria-label="Footer">
+          <Link to="/docs" className="footer-link">Documentation</Link>
+          <a href={`${import.meta.env.BASE_URL}privacy.html`} className="footer-link">Privacy</a>
           <a
             href="https://opensource.org/license/mit"
             target="_blank"

@@ -1,3 +1,4 @@
+import UiIcon from '../components/UiIcon';
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
@@ -178,7 +179,7 @@ export default function CreateContest() {
             <div className="contest-pick-project">
               <label htmlFor="contest-program-search">Homepage project</label>
               <div className="program-search-input">
-                <span className="material-symbols-outlined" aria-hidden="true">search</span>
+                <UiIcon name="search" />
                 <input
                   id="contest-program-search"
                   type="search"

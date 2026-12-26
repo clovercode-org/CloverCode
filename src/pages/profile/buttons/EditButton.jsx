@@ -5,7 +5,7 @@
 
 import { Link } from 'react-router-dom'
 
-import EditProfileIcon from '../../../components/EditProfileIcon';
+import UiIcon from '../../../components/UiIcon';
 
 /**
  * Shown on your own profile.
@@ -18,7 +18,8 @@ export default function EditButton ({ session, profile }) {
 
 	return (
 		<Link className="button-secondary profile-edit-link" to="/profile/edit" aria-label="Edit profile" title="Edit profile">
-			<EditProfileIcon />
+			<UiIcon name="edit" />
+			<span>Edit profile</span>
 		</Link>
 	)
 }

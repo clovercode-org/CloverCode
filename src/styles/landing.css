@@ -307,6 +307,18 @@ button:focus-visible, a:focus-visible {
   animation: hero-twinkle 3.8s ease-in-out infinite;
 }
 
+svg.hero-spark {
+  width: 1em;
+  height: 1em;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .landing-nav .landing-theme-toggle {
+    display: none;
+  }
+}
+
 .spark-two { animation-delay: -1.3s; }
 .spark-three { animation-delay: -2.6s; }
 
@@ -353,6 +365,9 @@ button:focus-visible, a:focus-visible {
 .scroll-journey-track { stroke: var(--muted); stroke-opacity: .35; stroke-width: 1.5; stroke-dasharray: 2 6; }
 .scroll-journey-progress { stroke: var(--mint); stroke-width: 2.5; stroke-linecap: round; opacity: .9; }
 .scroll-journey-companion { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--mint) 45%, transparent)); }
+.scroll-journey-clover { opacity: 0; }
+.scroll-journey[data-complete='true'] .scroll-journey-leaf { opacity: 0; }
+.scroll-journey[data-complete='true'] .scroll-journey-clover { opacity: 1; }
 .scroll-journey-goal { fill: var(--mint); opacity: calc(.2 + var(--journey-progress, 0) * .8); }
 .scroll-journey-caption { display: block; font-size: 10px; text-align: center; color: var(--muted); margin-top: 8px; }
 @media (max-width: 1100px) { .scroll-journey { width: 60px; right: 2px; opacity: .9; } .scroll-journey-caption { display: none; } }
@@ -423,6 +438,8 @@ button:focus-visible, a:focus-visible {
 .community-stats .playful-avatar { width: 80px; height: 100px; margin: 10px 0 25px; }
 .community-stats strong { font-size: clamp(40px, 5vw, 66px); letter-spacing: -2px; color: var(--primary); }
 .community-stats h3 { font-size: 15px; font-weight: 500; color: var(--muted); }
+.stat-count-skeleton { display: inline-block; width: 100px; height: .85em; border-radius: var(--radius); vertical-align: middle; }
+.stat-count-unavailable { font-size: 16px; letter-spacing: normal; color: var(--muted); }
 .stats-note { text-align: center; font-size: 11px; color: var(--muted); margin-top: 22px; }
 
 .community-stats .community-feature { position: relative; overflow: hidden; border: 1px solid var(--border); transition: transform .3s, box-shadow .3s; }
@@ -1510,23 +1527,33 @@ button:focus-visible, a:focus-visible {
 
 @media (max-width: 520px) {
   .landing-nav {
-    padding: 15px 18px;
-    gap: 10px;
-    flex-wrap: wrap;
+    padding: 15px 12px;
+    gap: 8px;
+    flex-wrap: nowrap;
   }
   .landing-nav-actions {
-    gap: 10px;
+    gap: 6px;
     margin-left: auto;
+    min-width: 0;
   }
   .landing-nav-actions .landing-button {
-    padding-inline: 12px;
+    padding-inline: 10px;
+    font-size: 11px;
+  }
+  .landing-nav-actions > a.landing-account[href$='/login'] {
+    padding-inline: 8px;
+    font-size: 11px;
+    white-space: nowrap;
   }
   .landing-account {
     font-size: 12px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .landing-theme-toggle {
-    width: 30px;
-    height: 30px;
+    display: none;
   }
   .landing-hero {
     min-height: 730px;
