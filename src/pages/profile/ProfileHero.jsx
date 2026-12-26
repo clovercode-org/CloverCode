@@ -1,3 +1,4 @@
+import UiIcon from '../../components/UiIcon';
 /**
  * Profile header.
  * @module pages/profile/ProfileHero
@@ -23,9 +24,9 @@ import '../../styles/profile-skeleton.css';
 function SubscriberIcon({ subscribers }) {
 	return (
 		<div className='profile-subscribers'>
-			<span className='material-symbols-outlined'>group</span>
+			<UiIcon name="group" />
 			<span className='subscribers-count' title={subscribers === null ? 'Subscriber count unavailable' : undefined}>
-				{subscribers ?? '—'}
+				{subscribers === null ? 'Unavailable' : `${subscribers.toLocaleString()} ${subscribers === 1 ? 'subscriber' : 'subscribers'}`}
 			</span>
 		</div>
 	)
@@ -53,10 +54,10 @@ export default function ProfileHero ({ data }) {
 			<ProfileAvatar avatarUrl={profile.avatar_url} size="large" />
 			
 			<div className="profile-details">
-				<h1>
+				<div className="profile-heading-row"><h1>
 					{profile.username || 'New creator'}
 					<RoleBadges roles={profile.project_moderators} />
-				</h1>
+				</h1><EditButton session={session} profile={profile} /></div>
 				
 				{profile.bio && <p className="profile-bio">{profile.bio}</p>}
 
@@ -67,8 +68,10 @@ export default function ProfileHero ({ data }) {
 							<div className="profile-skeleton-subscriptions loading" aria-hidden="true" />
 						</div>
 					) : <>
-						<SubscriberIcon subscribers={subscribers} />
-						<SubscribeButton isOwnProfile={isOwnProfile} subscribed={subscribed} subscribers={subscribers} handleSubscribe={subscribeToProfile} />
+						<div className="profile-subscription-pill">
+							<SubscriberIcon subscribers={subscribers} />
+							<SubscribeButton isOwnProfile={isOwnProfile} subscribed={subscribed} subscribers={subscribers} handleSubscribe={subscribeToProfile} />
+						</div>
 						{isOwnProfile && <Link className="button-secondary" to={`/subscriptions/${profile.id}`}>Your subscriptions</Link>}
 					</>}
 					{session?.user.id !== profile.id &&
@@ -77,7 +80,6 @@ export default function ProfileHero ({ data }) {
 				</div>
 			</div>
 			
-			<EditButton session={session} profile={profile} />
 			{flagFormOpen && <FlagForm targetType='user' target={profile} setFlagFormIsOpen={setFlagFormOpen} />}
 		</section>
 	)

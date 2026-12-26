@@ -54,6 +54,22 @@ export function getJsRenderer(baseCode) {
     return renderer;
 }
 
+/** Read metadata first, retaining compatibility with older source directives. */
+export function getProjectJsRenderer(project) {
+    const saved = project?.code?.renderer ?? project?.renderer;
+    if (['pjs', 'p5', 'ctx2d'].includes(saved)) return saved;
+    const source = typeof project?.code === 'string' ? project.code : project?.code?.source ?? '';
+    if (/^\/\/\/renderer:/m.test(source)) return getJsRenderer(source);
+    if (project?.code?.format === 'single' && /processing\.js|runPJS\(Program/.test(source)) return 'pjs';
+    // Older p5 projects used format: 'pjs' too; preserve their historical default.
+    return 'p5';
+}
+
+/** Old directives are migrated to the renderer setting, not kept in editor text. */
+export function stripRendererDirective(source) {
+    return source.replace(/^\/\/\/renderer:[^\r\n]*(?:\r?\n|$)/gm, '');
+}
+
 /**
  * Updates or inserts the leading ///renderer directive to match the selected renderer.
  * @param {string} baseCode
@@ -111,18 +127,19 @@ function escapeHtml(text) {
  * @param {string} baseCode The base code.
  * @returns {string}
 */
-export default function buildJs(width, height, title, baseCode, livePlan = null) {
+export default function buildJs(width, height, title, baseCode, livePlan = null, selectedRenderer) {
     if (livePlan) baseCode = livePlan.source;
     const baseURL = `${window.location.origin}${import.meta.env.BASE_URL}`.replace(/\/$/, '');
     const { directives } = parseDirectives(baseCode);
 
-    let renderer = 'p5.js';
+    let renderer = selectedRenderer ?? 'p5.js';
     /** @type {string[]} */
     let fontNames = [];
 
     for (const directive of directives) {
         switch (directive.type) {
             case 'renderer': {
+                if (selectedRenderer) break;
                 const arg = directive.arg.toLowerCase();
                 switch (arg) {
                     case "pjs":

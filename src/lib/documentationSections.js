@@ -58,7 +58,8 @@ export function getDocumentationSection(project, { renderer, activeFileName } = 
   const isJs = ['js', 'pjs', 'processingjs', 'p5', 'p5js', 'ctx2d'].includes(type)
     || code?.format === 'pjs' || isWrapped;
   if (isJs) {
-    if (renderer) return renderer === 'pjs' ? 'processingjs' : (renderer === "ctx2d" ? "ctx2d" : 'p5js');
+    const selected = renderer ?? code?.renderer ?? project?.renderer;
+    if (selected) return selected === 'pjs' ? 'processingjs' : (selected === "ctx2d" ? "ctx2d" : 'p5js');
     if (isWrapped || type === 'pjs' || type === 'processingjs') return 'processingjs';
     const r = getJsRenderer(source);
     return r === 'pjs' ? 'processingjs' : (r === "ctx2d" ? "ctx2d" : 'p5js');

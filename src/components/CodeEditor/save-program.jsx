@@ -78,7 +78,7 @@ export default async function saveProgram(data) {
     let title = editorTitle.trim() || project.title;
 
     const code = projectType === 'js'
-      ? { format: 'pjs', source: editedSource, thumbnail, canvasWidth, canvasHeight }
+      ? { format: 'pjs', source: editedSource, renderer: data.jsRenderer ?? 'pjs', thumbnail, canvasWidth, canvasHeight }
       : Array.isArray(editedFiles) && editedFiles.length > 0
         ? {
             format: 'multifile',
