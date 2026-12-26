@@ -40,6 +40,7 @@ export default function ActionBar ({ data }) {
 			<Collab
 				project={project}
 				setProject={setProject}
+				onApply={onApply}
 			/>
 
 			<div className="project-action-right">
