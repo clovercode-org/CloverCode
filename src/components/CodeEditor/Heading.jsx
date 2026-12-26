@@ -194,37 +194,7 @@ function AuthorBar({ project }) {
  * @function ContributorsBar
  * @memberof module:components/CodeEditor/Heading~
  */
-function ContributorsBar({ project, setProject }) {
-	const [hasLoaded, setHasLoaded] = useState(false);
-
-	// Load contributors
-	useEffect(() => {
-		if (!project || hasLoaded) return;
-
-		let active = true;
-		const timeout = window.setTimeout(() => {
-			active = false;
-			setHasLoaded(true);
-		}, 10000);
-
-		const ids = [...new Set([project.author_id, ...(project.project_contributors ?? []).map(item => item.user_id)])];
-		supabase.from('profiles').select('id,username,avatar_url,project_moderators(role)').in('id', ids)
-			.then(({ data }) => {
-				if (!active) return;
-				window.clearTimeout(timeout);
-				const profiles = new Map((data ?? []).map(profile => [profile.id, profile]));
-				setProject(current => ({
-					...current, profiles: profiles.get(current.author_id) ?? null,
-					project_contributors: (current.project_contributors ?? []).map(item => ({ ...item, profiles: profiles.get(item.user_id) ?? null })),
-				}));
-				setHasLoaded(true);
-			}).catch(() => {
-				window.clearTimeout(timeout);
-				if (active) setHasLoaded(true);
-			});
-		return () => { active = false; window.clearTimeout(timeout); };
-	}, [project]);
-
+function ContributorsBar({ project }) {
 	if (project?.detailsLoading && project.project_contributors?.length) {
 		return <div className="project-contributors-inline" aria-busy="true" aria-label="Loading contributors">
 			<span className="loading project-author-placeholder" aria-hidden="true" />

@@ -55,13 +55,13 @@ export default function Project() {
   const [loading, setLoading] = useState(true);
   const [loadedFor, setLoadedFor] = useState(null);
   const [notFound, setNotFound] = useState(false);
+  const profilesLoadedFor = useRef(new Set);
   const [loadRevision, setLoadRevision] = useState(0);
   const [error, setError] = useState('');
   const [projectTab, setProjectTab] = useState('documentation');
   const [documentationSection, setDocumentationSection] = useState();
   const [projectActionError, setProjectActionError] = useState('');
   const discussionSectionRef = useRef(null);
-
   const [contestData, setContestData] = useState({ hasLoaded: false, contest: null, error: '' });
 
   const profile = useProfileStatus(session?.user?.id);
@@ -97,6 +97,7 @@ export default function Project() {
         if (active) {
           setLoadedFor(`${id}:${session?.user.id ?? 'guest'}:${loadRevision}`);
           setLoading(false);
+          profilesLoadedFor.current = new Set;
         }
       }
     }
@@ -104,6 +105,47 @@ export default function Project() {
     void fetchProject();
     return () => { active = false; };
   }, [authLoading, id, session, loadRevision]);
+
+  // Load profiles
+  useEffect(() => {
+    if (!project?.author_id || !project?.project_contributors) return;
+
+    let active = true;
+    const timeout = window.setTimeout(() => { active = false; }, 10000);
+    const ids = [...new Set([project.author_id, ...project.project_contributors.map(item => item.user_id)].filter(Boolean))];
+
+    // Only fetch unloaded profiles
+    const missingIds = ids.filter(id => !profilesLoadedFor.current.has(id));
+    if (missingIds.length === 0) return;
+
+    const loadProfiles = async () => {
+      if (!active) return;
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id,username,avatar_url,project_moderators(role)')
+          .in('id', missingIds);
+
+        if (error) throw error;
+
+        const fetchedProfiles = new Map((data ?? []).map(profile => [profile.id, profile]));
+
+        setProject(current => ({
+          ...current,
+          profiles: fetchedProfiles.get(current.author_id) ?? null,
+          project_contributors: current.project_contributors.map(item => ({ ...item, profiles: fetchedProfiles.get(item.user_id) ?? null })),
+        }));
+
+        missingIds.forEach(id => profilesLoadedFor.current.add(id));
+      } catch (error) {
+        window.clearTimeout(timeout);
+      }
+    };
+
+    loadProfiles();
+
+    return () => { active = false; window.clearTimeout(timeout); };
+  }, [project?.author_id, project?.project_contributors]);
 
   // Load contest info
   useEffect(() => {
