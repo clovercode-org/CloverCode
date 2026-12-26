@@ -9,7 +9,7 @@ export function protectProjectPreview(source, origin, baseUrl) {
   const scripts = [local('processing.js'), local('exporter.js'), local('shader-runtime.js'), 'https://cdn.jsdelivr.net/npm/p5@2.3.0/lib/p5.min.js'];
   const policy = [
     "default-src 'none'",
-    `script-src 'unsafe-inline' 'unsafe-eval' data: blob: https: ${scripts.join(' ')}`,
+    `script-src 'unsafe-inline' 'unsafe-eval' data: blob: https: ${new URL(origin).origin} ${scripts.join(' ')}`,
     "style-src 'unsafe-inline' https:",
     'font-src data: https:',
     `img-src blob: ${images.join(' ')}`,

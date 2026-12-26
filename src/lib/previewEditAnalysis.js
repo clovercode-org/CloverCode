@@ -22,6 +22,14 @@ export function analyzePreviewEdit(source, baseline, previousPlan, renderer) {
     // Keep the last working program while the user is part-way through an edit.
     return { unchanged: false, valid: false, plan: null };
   }
+  try {
+    // The initial render and metadata-only updates must not rebuild a large plan.
+    if (source === baseline || current === signature(baseline)) {
+      return { unchanged: true, valid: true, plan: null, functions: previousPlan?.hotFunctions ?? null };
+    }
+  } catch {
+    // A valid edit can replace an invalid baseline below.
+  }
   const plan = prepareLiveValues(source, renderer);
   try {
     const functions = plan?.hotFunctions && previousPlan?.hotFunctions

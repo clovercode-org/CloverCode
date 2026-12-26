@@ -5,6 +5,8 @@
 import { HashRouter, createHashRouter, RouterProvider, Routes, Route, Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth, signIn, signOut } from './lib/AuthContext';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import RouteScrollReset from './components/RouteScrollReset';
+import RecoverableBoundary from './components/RecoverableBoundary';
 import { supabase } from './lib/supabase';
 import { allUnreadCount } from './lib/content-api';
 import ProfileAvatar from './components/ProfileAvatar';
@@ -507,7 +509,9 @@ function AppContent() {
   return (
     <>
       <Nav />
+      <RouteScrollReset pathname={(backgroundLocation || location).pathname} />
       <div className="page-content">
+        <RecoverableBoundary resetKey={(backgroundLocation || location).pathname}>
         <Suspense fallback={<CloverLoading label="Loading…" />}>
         <Routes location={backgroundLocation || location}>
           <Route path="/" element={<Home />} />
@@ -533,6 +537,7 @@ function AppContent() {
           <Route path="*" element={<RouteFallback loading={authLoading} />} />
         </Routes>
         </Suspense>
+        </RecoverableBoundary>
       </div>
       {isNotificationsOpen && (
         <Suspense fallback={null}>

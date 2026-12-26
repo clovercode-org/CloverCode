@@ -2,7 +2,7 @@
  * A project page: editor, discussion, spin-offs, contributors and settings.
  * @module pages/Project
  */
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import CodeEditor from '../components/CodeEditor/main';
 import ProjectHeaderActions from '../components/ProjectHeaderActions';
@@ -20,6 +20,7 @@ import { saveProjectSettings } from '../lib/projectSettings';
 import { useProfileStatus } from '../App';
 import FlagForm from '../components/FlagForm'
 import ProfileAvatar from '../components/ProfileAvatar';
+import ProjectLowerSection from '../components/LazyProjectLowerSection';
 import '../styles/project-skeleton.css';
 import {
   getCanvasDimension,
@@ -30,7 +31,6 @@ import {
 import handleSubscribe from './profile/subscribe';
 
 // Comments, documentation and other tabs download after the program, so they never hold it up.
-const ProjectLowerSection = lazy(() => import('./project-editor/ProjectLowerSection'));
 
 const discussionTabs = [
   { id: 'help', label: 'Help Requests' },
@@ -1457,7 +1457,6 @@ export default function Project() {
         contestRules={contestData.key === projectId ? contestData.contest?.rules : null}
       />
 
-      <Suspense fallback={null}>
         <ProjectLowerSection
           documentationSection={documentationSection}
           isNew={false}
@@ -1515,7 +1514,6 @@ export default function Project() {
             refreshEntries: () => setContestEntryRevision(value => value + 1),
           }}
         />
-      </Suspense>
       {flagFormIsOpen && <FlagForm target={{ ...project }} targetType='program' setFlagFormIsOpen={setFlagFormIsOpen} />}
     </main>
   );
