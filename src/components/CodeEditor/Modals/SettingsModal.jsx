@@ -19,6 +19,7 @@ export default function SettingsModal({
   project,
   saveSettings, closeSettings, deleteProject,
   settingTitle, setSettingTitle,
+  settingHidden, setSettingHidden,
   settingCanvasWidth, setSettingCanvasWidth,
   settingCanvasHeight, setSettingCanvasHeight,
   settingPublished, setSettingPublished,
@@ -81,6 +82,11 @@ export default function SettingsModal({
               )}
               <input type="checkbox" checked={settingPublished} onChange={event => setSettingPublished(event.target.checked)} />
             </label>
+
+            {!settingPublished && <label className="project-settings-visibility">
+              <span><strong>Hide project</strong><small>Keep this unpublished program off your profile.</small></span>
+              <input type="checkbox" checked={settingHidden} onChange={event => setSettingHidden(event.target.checked)} />
+            </label>}
 
             <label className="project-settings-visibility">
               <span><strong>Project Tags</strong><small>Tags help other users find your project.</small>

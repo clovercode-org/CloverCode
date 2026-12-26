@@ -13,7 +13,7 @@
   /* Names and text links: tint and underline. */
   :is(.mention-text, .project-author-name, .project-card-author, .project-byline, .sub-username,
     .comment-author-info-text a, .back-link, .notifications-back, .docs-reference-entry):hover {
-    color: var(--primary);
+    color: var(--primary) !important; /* dark-mode.css would otherwise keep names white */
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -28,14 +28,35 @@
   :is(.profile-avatar, .orb, .slider-arrow, .slider-dot):hover { scale: 1.08; }
 
   /* Tabs and plain buttons: faint wash behind them. */
-  :is(.project-main-tab, .home-page-main-tab:not(.is-active), .console-tab, .discussion-tabs button,
-    .workspace-mobile-tabs button, .profile-project-tabs button, .subscription-main-tabs button,
-    .comment-action, .discrete-btn, .popup-close, .close-flag-form, .close-resolve-form, .avatar-modal-close):hover:not(:disabled) {
+  :is(.comment-action, .discrete-btn, .popup-close, .close-flag-form, .close-resolve-form, .avatar-modal-close):hover:not(:disabled) {
     box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+
+  /* Tabs have no box, so only their text reacts. */
+  :is(.project-main-tab, .home-page-main-tab, .console-tab, .discussion-tabs button,
+    .workspace-mobile-tabs button, .profile-project-tabs button, .subscription-main-tabs button):hover:not(:disabled) {
+    color: var(--primary);
+    background-color: transparent !important;
   }
 
   /* Tags and badges: brighten. */
   :is(.project-card-tag, .beta-tag, .file-tab):hover { filter: brightness(1.12); }
+
+  /* Buttons without a box (marked by lib/ripple.js): only the text reacts.
+     !important outranks the many per-page hover backgrounds. */
+  [data-text-hover][data-text-hover]:hover:not(:disabled) {
+    color: var(--primary) !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  /* Already green (e.g. "Comment"): shift toward the text color so the change shows. */
+  .mention-text.mention-text:hover,
+  [data-text-hover][data-text-hover][data-accent]:hover:not(:disabled) {
+    color: color-mix(in srgb, var(--primary) 45%, var(--ink)) !important;
+  }
 
   /* Top bar icons: a small lift. */
   .nav-auth:hover { translate: 0 -1px; }

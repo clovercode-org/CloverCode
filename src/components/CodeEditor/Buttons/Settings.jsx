@@ -32,6 +32,7 @@ export default function Settings({ project, setProject, projectTab, setProjectTa
   const [settingTitle, setSettingTitle] = useState('');
   const [settingPublished, setSettingPublished] = useState(false);
   const [settingTag, setSettingTag] = useState('other');
+  const [settingHidden, setSettingHidden] = useState(false);
   const [settingCanvasWidth, setSettingCanvasWidth] = useState('400');
   const [settingCanvasHeight, setSettingCanvasHeight] = useState('400');
   const [settingSaving, setSettingSaving] = useState(false);
@@ -66,6 +67,7 @@ export default function Settings({ project, setProject, projectTab, setProjectTa
     setSettingTitle(project.title);
     setSettingPublished(project.is_published);
     setSettingTag(project.tags ?? 'other');
+    setSettingHidden(Boolean(project.is_hidden));
     setSettingCanvasWidth(String(getCanvasDimension(project.canvas_width ?? project.code?.canvasWidth)));
     setSettingCanvasHeight(String(getCanvasDimension(project.canvas_height ?? project.code?.canvasHeight)));
     setSettingError('');
@@ -122,6 +124,7 @@ export default function Settings({ project, setProject, projectTab, setProjectTa
       const savedSettings = await saveProjectSettings(supabase, project, session, {
         title,
         is_published: settingPublished,
+        is_hidden: !settingPublished && settingHidden,
         canvas_width: canvasWidth,
         canvas_height: canvasHeight,
         tags: settingTag,
@@ -214,6 +217,7 @@ export default function Settings({ project, setProject, projectTab, setProjectTa
         project={project}
         saveSettings={saveSettings} closeSettings={closeSettings} deleteProject={deleteProject}
         settingTitle={settingTitle} setSettingTitle={setSettingTitle}
+        settingHidden={settingHidden} setSettingHidden={setSettingHidden}
         settingCanvasWidth={settingCanvasWidth} setSettingCanvasWidth={setSettingCanvasWidth}
         settingCanvasHeight={settingCanvasHeight} setSettingCanvasHeight={setSettingCanvasHeight}
         settingPublished={settingPublished} setSettingPublished={setSettingPublished}
