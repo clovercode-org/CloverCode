@@ -34,7 +34,8 @@
 
   /* Tabs have no box, so only their text reacts. */
   :is(.project-main-tab, .home-page-main-tab, .console-tab, .discussion-tabs button,
-    .workspace-mobile-tabs button, .profile-project-tabs button, .subscription-main-tabs button):hover:not(:disabled) {
+    .workspace-mobile-tabs button, .profile-project-tabs button, .profile-project-sort button,
+    .subscription-main-tabs button):hover:not(:disabled) {
     color: var(--primary);
     background-color: transparent !important;
   }
