@@ -9,11 +9,7 @@ import { useAuth } from '../lib/AuthContext';
 import { useProfileStatus } from '../App';
 import ProjectLowerSection from './project-editor/ProjectLowerSection';
 
-const samplePJS = `// renderer:pjs makes the environment use PJS for rendering,
-// which is outdated but will always be compatible with programs from KA.
-///renderer:pjs
-
-background(0, 0, 0);
+const samplePJS = `background(0, 0, 0);
 
 smooth();
 fill(255, 0, 0);
@@ -39,12 +35,7 @@ function draw() {
   text("Never dig straight down.\\n    — Sun Tzu, probably", 10, 10);
 }`;
 
-const sampleCtx2D = `// renderer:ctx2d makes the environment use CanvasRenderingContext2D,
-// which is a standard API for <canvas>.
-// Currently loading custom fonts is disabled.
-///renderer:ctx2d
-
-ctx.textAlign = "left";
+const sampleCtx2D = `ctx.textAlign = "left";
 ctx.textBaseline = "top";
 ctx.font = "20px sans-serif";
 
@@ -93,6 +84,7 @@ function EditorJSDraft({ renderer, example }) {
     is_published: false,
     newly_made: true,
     type: "js",
+    renderer,
   }));
 
   const userId = session?.user.id;

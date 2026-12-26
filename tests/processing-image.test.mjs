@@ -16,7 +16,7 @@ before(async () => {
 });
 after(async () => { await vite?.close(); });
 
-test('every profile avatar is included in the inline sketch image library', async () => {
+test('every profile avatar is included in the bundled sketch image library', async () => {
   const { avatarPresets } = await vite.ssrLoadModule('/src/lib/avatars.js');
   assert.ok(programImages.length >= avatarPresets.length);
   assert.equal(new Set(programImages.map(item => item.name)).size, programImages.length);
@@ -24,7 +24,8 @@ test('every profile avatar is included in the inline sketch image library', asyn
     assert.ok(programImageSources[`avatars/${avatar.id}`], avatar.id);
   }
   for (const image of programImages) {
-    assert.match(image.src, /^data:image\//, image.name);
+    assert.match(image.src, /\/(?:src\/assets|assets)\//, image.name);
+    assert.ok(!image.src.startsWith('data:'), image.name);
     assert.ok(!/["'\\\r\n]/.test(image.name), `${image.name}: safe to insert in either quote style`);
   }
 });
@@ -42,7 +43,7 @@ test('the ProcessingJS wrapper supplies the exact picker library before loading 
   }
 });
 
-test('getImage avatar artwork is self-contained and preloaded before sketch startup', async () => {
+test('getImage bundled avatar artwork is preloaded before sketch startup', async () => {
   const source = await readFile(new URL('../public/exporter.js', import.meta.url), 'utf8');
   const requests = [];
   const scripts = [];
@@ -64,7 +65,7 @@ test('getImage avatar artwork is self-contained and preloaded before sketch star
   const startup = window.runPJS(program);
   assert.equal(requests.length, 1);
   assert.equal(requests[0], programImageSources['avatars/cloverGreen']);
-  assert.match(requests[0], /^data:image\//);
+  assert.match(requests[0], /\/(?:src\/assets|assets)\//);
   assert.equal(scripts.length, 0, 'sketch waits for artwork');
   finishImage();
   await startup;

@@ -216,13 +216,16 @@
     cursor: pointer;
     user-select: none;
 
-    margin: 8px 0 0;
-    padding: 10px 12px;
+    padding: 10px 0;
 
     border: 1px solid transparent;
     border-radius: var(--radius);
     color: var(--muted);
     font-size: 14px;
+
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
 }
 .mod-center-nav h2:hover {
     color: var(--primary);
@@ -231,6 +234,56 @@
     border-color: var(--border);
     background-color: var(--surface-hover);
     color: var(--primary);
+}
+.mod-center-nav select {
+    appearance: base-select;
+
+    padding: 1rem;
+
+    cursor: pointer;
+}
+.mod-center-nav select::picker(select) {
+    appearance: base-select;
+
+    margin-top: 0.5rem;
+
+    border-radius: var(--radius);
+
+    background-color: var(--dark-surface);
+}
+.mod-center-nav select option {
+    padding: 0.5rem;
+}
+.mod-center nav select::picker-icon {
+    transition: 300ms all;
+}
+.mod-center-nav select:open::picker-icon {
+    rotate: 180deg;
+}
+.mod-center-nav select option::checkmark {
+    content: "≫";
+}
+.mod-center input {
+    padding: 1rem;
+
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+
+    outline: none;
+
+    transition: 300ms all;
+}
+.mod-center input:focus {
+    background-color: var(--surface-hover);
+    border: 1px solid var(--muted);
+}
+:root.dark .mod-center input {
+    background-color: var(--dark-surface);
+    border: 1px solid var(--dark-border);
+}
+:root.dark .mod-center input:focus {
+    background-color: var(--dark-surface-hover);
 }
 .resolve-dismiss {
     background-color: var(--surface) !important;
@@ -304,4 +357,128 @@
     .resolve-form {
         width: 100%;
     }
+}
+.status-tab {
+    padding: 0 1rem;
+    position: relative;
+
+    cursor: pointer;
+}
+.status-tab[aria-selected='true'] {
+    color: var(--dark-link);
+
+    font-weight: bold;
+}
+.status-tab[aria-selected='true']::before {
+    position: absolute;
+    left: 0;
+    bottom: -10px;
+
+    background-color: var(--dark-link);
+    border-radius: var(--bigger-radius) var(--bigger-radius) 0 0;
+
+    height: 4px;
+    width: 100%;
+
+    content: '';
+}
+.user-lookup {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 3fr));
+    gap: 4rem;
+
+    max-width: calc(100% - 6rem);
+    max-height: calc(100% - 6rem);
+}
+.user-lookup-standing {
+    padding: 1.5rem;
+    margin-top: 2rem;
+
+    border-radius: var(--bigger-radius);
+}
+.user-lookup-standing[data-standing='outstanding'] {
+    background-color: var(--outstanding-subtle);
+
+    border: var(--outstanding-solid);
+}
+.user-lookup-standing[data-standing='suspended'] {
+    background-color: var(--suspended-subtle);
+    border: var(--suspended-solid);
+}
+.user-lookup-standing[data-standing='banned'] {
+    background-color: var(--banned-subtle);
+
+    border: var(--banned-solid);
+}
+:root.dark .user-lookup-standing[data-standing='suspended'] {
+    background-color: var(--dark-suspended-subtle);
+    border: var(--dark-suspended-solid);
+}
+:root.dark .user-lookup-standing[data-standing='outstanding'] {
+    background-color: var(--dark-outstanding-subtle);
+    border: var(--dark-outstanding-solid);
+}
+:root.dark .user-lookup-standing[data-standing='banned'] {
+    background-color: var(--dark-banned-subtle);
+    border: var(--dark-banned-solid);
+}
+.user-lookup-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    margin-top: 1rem;
+}
+.user-lookup-actions button {
+    border-radius: var(--radius);
+
+    background-color: var(--primary);
+    color: var(--reverse-ink);
+
+    font-weight: bold;
+
+    padding: 0.5rem 1rem;
+
+    border: none;
+    outline: none;
+}
+:root.dark .user-lookup-actions button {
+    background-color: var(--dark-primary);
+    color: var(--dark-surface);
+} 
+.user-lookup-actions button:hover {
+    background-color: var(--primary-hover);
+}
+.user-lookup input {
+    margin-top: 1rem;
+    border-radius: var(--bigger-radius);
+    width: 100%;
+}
+.user-lookup-discussion div {
+    max-height: 30vh;
+    height: 0;
+
+    overflow-y: scroll;
+
+    transition: 500ms height;
+}
+.user-lookup-discussion h3 {
+    cursor: pointer;
+}
+.user-lookup-discussion div[aria-selected=false] {
+    height: 0;
+}
+.user-lookup-discussion div[aria-selected=true] {
+    height: fit-content;
+}
+.user-lookup-discussion *::-webkit-scrollbar {
+    display: none;
+}
+.user-lookup-discussion a {
+    color: white;
+    display: block;
+
+    text-decoration: none;
+
+    margin: 0.5rem 0;
 }

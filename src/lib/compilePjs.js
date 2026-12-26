@@ -21,7 +21,7 @@ const callbacks = [
  * @returns {string|null} Function source, or null if the sketch uses `eval` or
  *   `with`, or cannot be parsed. On null the caller keeps the original executor.
  */
-export function compilePjs(source) {
+export function compilePjs(source, { localNames = [] } = {}) {
   const prefix = '(function() {\n';
   try {
     const tree = parse(`${prefix}${source}\n})`, { ecmaVersion: 2022, range: true });
@@ -48,6 +48,7 @@ export function compilePjs(source) {
     const processing = `${name}Processing`;
     const globals = `${name}Globals`;
     const owners = new Map();
+    const preservedLocals = new Set(localNames);
     const edits = new Map();
     for (const reference of scopes.globalScope.through) {
       const id = reference.identifier;
@@ -57,12 +58,18 @@ export function compilePjs(source) {
       if (parent?.type === 'Property' && parent.shorthand) replacement = `${id.name}: ${replacement}`;
       edits.set(id.start, { from: id.start - prefix.length, to: id.end - prefix.length, replacement });
     }
-    let code = source;
-    for (const { from, to, replacement } of [...edits.values()].sort((a, b) => b.from - a.from)) {
-      code = code.slice(0, from) + replacement + code.slice(to);
+    // Build the result in one pass. Splicing the whole string once per edit copies
+    // a large sketch thousands of times and froze the page for seconds.
+    const parts = [];
+    let offset = 0;
+    for (const { from, to, replacement } of [...edits.values()].sort((a, b) => a.from - b.from)) {
+      parts.push(source.slice(offset, from), replacement);
+      offset = to;
     }
+    parts.push(source.slice(offset));
+    const code = parts.join('');
     const bindings = [...owners].map(([id, owner]) =>
-      `var ${owner} = ${JSON.stringify(id)} in ${processing} ? ${processing} : ${globals};`);
+      `var ${owner} = ${preservedLocals.has(id) ? globals : `${JSON.stringify(id)} in ${processing} ? ${processing} : ${globals}`};`);
     const sketchScope = scopes.acquire(tree.body[0].expression);
     const handlers = callbacks.filter(id => sketchScope.set.has(id)).map(id =>
       `if (typeof ${id} === "function") ${processing}.${id} = ${id};`);

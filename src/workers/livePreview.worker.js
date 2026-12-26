@@ -1,5 +1,6 @@
-import { prepareLiveValues } from '../lib/livePreviewValues.js';
+import { analyzePreviewEdit } from '../lib/previewEditAnalysis.js';
 
 self.onmessage = event => {
-  self.postMessage({ id: event.data.id, plan: prepareLiveValues(event.data.source) });
+  const { id, source, baseline, previousPlan, renderer } = event.data;
+  self.postMessage({ id, analysis: analyzePreviewEdit(source, baseline, previousPlan, renderer) });
 };

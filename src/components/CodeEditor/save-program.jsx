@@ -3,6 +3,7 @@
  * @module components/CodeEditor/save-program
  */
 import { deleteProjectCode, putProjectCode, storedCodeMetadata } from '../../lib/project-storage';
+import { shareProjectCode } from '../../lib/sharedCode';
 import { getCanvasDimension } from '../../lib/canvasDimensions';
 import { contentId, contentRequest } from '../../lib/content-api';
 /**
@@ -77,7 +78,7 @@ export default async function saveProgram(data) {
     let title = editorTitle.trim() || project.title;
 
     const code = projectType === 'js'
-      ? { format: 'pjs', source: editedSource, thumbnail, canvasWidth, canvasHeight }
+      ? { format: 'pjs', source: editedSource, renderer: data.jsRenderer ?? 'pjs', thumbnail, canvasWidth, canvasHeight }
       : Array.isArray(editedFiles) && editedFiles.length > 0
         ? {
             format: 'multifile',
@@ -108,13 +109,17 @@ export default async function saveProgram(data) {
         .insert({ ...fields, id, author_id: session.user.id,
           code: codeMetadata,
           ...(project.newly_made && !shouldSaveAsSpinOff && project.tags !== undefined ? { tags: project.tags } : {}),
-          is_published: project.newly_made && !shouldSaveAsSpinOff ? Boolean(project.is_published) : false })
+          is_published: project.newly_made && !shouldSaveAsSpinOff ? Boolean(project.is_published) : false,
+          is_hidden: project.newly_made && !shouldSaveAsSpinOff ? Boolean(project.is_hidden) : false })
         .select('id')
         .single();
       if (insertError || !created) {
         try { await deleteProjectCode(id, session); }
         catch (cleanupError) { console.warn('Project code cleanup failed:', cleanupError); }
         throw new Error(insertError?.message || 'Could not create the project.');
+      }
+      if (!(project.newly_made && !shouldSaveAsSpinOff && project.is_published)) {
+        await shareProjectCode(supabase, created.id, code);
       }
       if (project.newly_made && !shouldSaveAsSpinOff) {
         const failed = [];
@@ -154,6 +159,7 @@ export default async function saveProgram(data) {
       return;
     } else {
       await putProjectCode(project.id, code, session);
+      if (!project.is_published) await shareProjectCode(supabase, project.id, code);
       const { data: updated, error: updateError } = await supabase.from('projects')
         .update({
           title,

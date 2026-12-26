@@ -6,7 +6,7 @@ let modules = {};
 try {
   modules = import.meta.glob(
     '../assets/Avatars/**/*.{png,PNG,jpg,JPG,jpeg,webp,svg}',
-    { eager: true, query: '?inline', import: 'default' },
+    { eager: true, query: '?url&no-inline', import: 'default' },
   );
 } catch {
   // import.meta.glob isn't available outside vite

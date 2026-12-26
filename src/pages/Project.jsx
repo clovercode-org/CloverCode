@@ -2,7 +2,7 @@
  * A project page: editor, discussion, spin-offs, contributors and settings.
  * @module pages/Project
  */
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import CodeEditor from '../components/CodeEditor/main';
 import ProjectHeaderActions from '../components/ProjectHeaderActions';
@@ -12,7 +12,7 @@ import { contentId, contentRequest } from '../lib/content-api';
 import { loadProjectComments } from '../lib/community-comments';
 import { saveCommentVote } from '../lib/comment-votes';
 import { createComment, removeComment, updateComment, setCommentPin } from '../lib/comment-actions';
-import { deleteProjectCode } from '../lib/project-storage';
+import { deleteProjectCode, getPublishedProjectCode } from '../lib/project-storage';
 import { loadProject, ProjectNotFoundError } from '../lib/loadProject';
 import NotFound from './NotFound';
 import CloverLoading from '../components/CloverLoading';
@@ -20,7 +20,6 @@ import { saveProjectSettings } from '../lib/projectSettings';
 import { useProfileStatus } from '../App';
 import FlagForm from '../components/FlagForm'
 import ProfileAvatar from '../components/ProfileAvatar';
-import ProjectLowerSection from './project-editor/ProjectLowerSection';
 import '../styles/project-skeleton.css';
 import {
   getCanvasDimension,
@@ -29,6 +28,9 @@ import {
   MAX_CANVAS_DIMENSION,
 } from '../lib/canvasDimensions';
 import handleSubscribe from './profile/subscribe';
+
+// Comments, documentation and other tabs download after the program, so they never hold it up.
+const ProjectLowerSection = lazy(() => import('./project-editor/ProjectLowerSection'));
 
 const discussionTabs = [
   { id: 'help', label: 'Help Requests' },
@@ -164,6 +166,7 @@ export default function Project() {
   const [settingOpen, setSettingOpen] = useState(false);
   const [settingTitle, setSettingTitle] = useState('');
   const [settingPublished, setSettingPublished] = useState(false);
+  const [settingHidden, setSettingHidden] = useState(false);
   const [settingTag, setSettingTag] = useState('other');
   const [settingCanvasWidth, setSettingCanvasWidth] = useState('400');
   const [settingCanvasHeight, setSettingCanvasHeight] = useState('400');
@@ -201,7 +204,8 @@ export default function Project() {
   const subscribed = Boolean(currentUserId && authorId && subscribedAuthorId === authorId);
   const canDiscuss = Boolean(project?.is_published);
   const canStartHelpRequest = Boolean(currentUserId && project?.author_id === currentUserId);
-  const discussionKey = `${projectId ?? ''}:${discussionTab}:${discussionRefresh}`;
+  // Excludes discussionRefresh so the current comments stay visible while they reload.
+  const discussionKey = `${projectId ?? ''}:${discussionTab}`;
   const hasDiscussionData = discussionData.key === discussionKey;
   const hasSpinOffData = spinOffData.key === projectId;
   const comments = hasDiscussionData ? discussionData.comments : [];
@@ -323,7 +327,9 @@ export default function Project() {
       setNotFound(false);
       setProject(null);
       try {
-        const loaded = await loadProject(supabase, id, currentUserId, undefined, { deferDetails: true });
+        const loaded = await loadProject(supabase, id, currentUserId, undefined, {
+          deferDetails: true, prefetchCode: getPublishedProjectCode,
+        });
         if (!active) return;
         if (!isProjectRecord(loaded)) throw new Error('This project has invalid code.');
         setProjectTab(loaded.is_published ? 'discussion' : 'documentation');
@@ -456,6 +462,12 @@ export default function Project() {
           comments: [],
           error: loadError instanceof Error ? loadError.message : String(loadError),
         });
+      })
+      .finally(() => {
+        if (!active) return;
+        // Kept pending until now so nobody can act on outdated comments.
+        setPendingVote('');
+        setDeletingCommentId('');
       });
 
     return () => { active = false; };
@@ -688,7 +700,6 @@ export default function Project() {
       setDiscussionRefresh(version => version + 1);
     } catch (voteError) {
       setDiscussionActionError(voteError instanceof Error ? voteError.message : String(voteError));
-    } finally {
       setPendingVote('');
     }
 
@@ -711,7 +722,6 @@ export default function Project() {
       setDiscussionRefresh(version => version + 1);
     } catch (deleteError) {
       setDiscussionActionError(deleteError instanceof Error ? deleteError.message : String(deleteError));
-    } finally {
       setDeletingCommentId('');
     }
   }
@@ -753,6 +763,10 @@ export default function Project() {
     setDiscussionActionError('');
     try {
       await updateComment(comment, body, session, supabase, contentRequest);
+      setDiscussionData(current => ({
+        ...current,
+        comments: current.comments.map(item => item.id === comment.id ? { ...item, body } : item),
+      }));
       cancelCommentEdit();
       setDiscussionRefresh(version => version + 1);
     } catch (updateError) {
@@ -821,6 +835,7 @@ export default function Project() {
   function openSettings() {
     setSettingTitle(project.title);
     setSettingPublished(project.is_published);
+    setSettingHidden(Boolean(project.is_hidden));
     setSettingTag(project.tags ?? 'other');
     setSettingCanvasWidth(String(getCanvasDimension(project.canvas_width ?? project.code?.canvasWidth)));
     setSettingCanvasHeight(String(getCanvasDimension(project.canvas_height ?? project.code?.canvasHeight)));
@@ -1032,6 +1047,7 @@ export default function Project() {
       const savedSettings = await saveProjectSettings(supabase, project, session, {
         title,
         is_published: settingPublished,
+        is_hidden: !settingPublished && settingHidden,
         canvas_width: canvasWidth,
         canvas_height: canvasHeight,
         tags: settingTag,
@@ -1332,7 +1348,7 @@ export default function Project() {
                 <label className="project-settings-visibility">
                   <span>
                     <strong>Published</strong>
-                    <small>Allow other users to view this project.</small>
+                    <small>Publish this project to the hot list for the community to see.</small>
                   </span>
                   <input
                     type="checkbox"
@@ -1340,6 +1356,11 @@ export default function Project() {
                     onChange={event => setSettingPublished(event.target.checked)}
                   />
                 </label>
+
+                {!settingPublished && <label className="project-settings-visibility">
+                  <span><strong>Hide project</strong><small>Keep this unpublished program off your profile.</small></span>
+                  <input type="checkbox" checked={settingHidden} onChange={event => setSettingHidden(event.target.checked)} />
+                </label>}
 
                 <label className="project-settings-visibility">
                   <span>
@@ -1436,63 +1457,65 @@ export default function Project() {
         contestRules={contestData.key === projectId ? contestData.contest?.rules : null}
       />
 
-      <ProjectLowerSection
-        documentationSection={documentationSection}
-        isNew={false}
-        isPublished={project.is_published}
-        identity={{ project, currentUserId, session, profile }}
-        tabs={{ projectTab, setProjectTab }}
-        discussion={{
-          discussionTabs,
-          discussionSectionRef,
-          discussionTab,
-          setDiscussionTab,
-          discussionError,
-          moderatorError,
-          discussionLoadError,
-          commentsLoading,
-          canStartHelpRequest,
-          startDiscussionSignIn,
-          commentSort,
-          setCommentSort,
-          threads,
-          sortedThreads,
-          commentText,
-          setCommentText,
-          submittingComment,
-          submitComment,
-          replyTo,
-          setReplyTo,
-          replyText,
-          setReplyText,
-          replyToComment,
-          setDiscussionActionError,
-          isModerator,
-          pendingVote,
-          voteOnComment,
-          deletingCommentId,
-          deleteComment,
-          editingCommentId,
-          editingCommentText,
-          setEditingCommentText,
-          submittingEdit,
-          submitCommentEdit,
-          editComment,
-          cancelCommentEdit,
-          pendingPinId,
-          canPinComments,
-          toggleCommentPin,
-          userInfoCache,
-        }}
-        spinOffs={{ hasSpinOffData, spinOffData }}
-        contest={{
-          contest: contestData.key === projectId ? contestData.contest : null,
-          entries: contestEntryData.key === contestData.contest?.id ? contestEntryData.entries : [],
-          hasEntriesData: contestEntryData.key === contestData.contest?.id,
-          entriesError: contestEntryData.key === contestData.contest?.id ? contestEntryData.error : '',
-          refreshEntries: () => setContestEntryRevision(value => value + 1),
-        }}
-      />
+      <Suspense fallback={null}>
+        <ProjectLowerSection
+          documentationSection={documentationSection}
+          isNew={false}
+          isPublished={project.is_published}
+          identity={{ project, currentUserId, session, profile }}
+          tabs={{ projectTab, setProjectTab }}
+          discussion={{
+            discussionTabs,
+            discussionSectionRef,
+            discussionTab,
+            setDiscussionTab,
+            discussionError,
+            moderatorError,
+            discussionLoadError,
+            commentsLoading,
+            canStartHelpRequest,
+            startDiscussionSignIn,
+            commentSort,
+            setCommentSort,
+            threads,
+            sortedThreads,
+            commentText,
+            setCommentText,
+            submittingComment,
+            submitComment,
+            replyTo,
+            setReplyTo,
+            replyText,
+            setReplyText,
+            replyToComment,
+            setDiscussionActionError,
+            isModerator,
+            pendingVote,
+            voteOnComment,
+            deletingCommentId,
+            deleteComment,
+            editingCommentId,
+            editingCommentText,
+            setEditingCommentText,
+            submittingEdit,
+            submitCommentEdit,
+            editComment,
+            cancelCommentEdit,
+            pendingPinId,
+            canPinComments,
+            toggleCommentPin,
+            userInfoCache,
+          }}
+          spinOffs={{ hasSpinOffData, spinOffData }}
+          contest={{
+            contest: contestData.key === projectId ? contestData.contest : null,
+            entries: contestEntryData.key === contestData.contest?.id ? contestEntryData.entries : [],
+            hasEntriesData: contestEntryData.key === contestData.contest?.id,
+            entriesError: contestEntryData.key === contestData.contest?.id ? contestEntryData.error : '',
+            refreshEntries: () => setContestEntryRevision(value => value + 1),
+          }}
+        />
+      </Suspense>
       {flagFormIsOpen && <FlagForm target={{ ...project }} targetType='program' setFlagFormIsOpen={setFlagFormIsOpen} />}
     </main>
   );

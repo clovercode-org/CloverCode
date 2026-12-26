@@ -4,30 +4,34 @@
  */
 import { HashRouter, createHashRouter, RouterProvider, Routes, Route, Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth, signIn, signOut } from './lib/AuthContext';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { supabase } from './lib/supabase';
 import { allUnreadCount } from './lib/content-api';
 import ProfileAvatar from './components/ProfileAvatar';
 import Home from './pages/Home';
-import Editor from './pages/Editor';
-import EditorJS from './pages/EditorJS';
-import AuthPage from './pages/AuthPage';
-import EditorShader from './pages/EditorShader';
 import NewProgramGate from './components/NewProgramGate';
-import Subscriptions from './pages/Subscriptions';
-import Project from './pages/Project';
-import Profile from './pages/profile/main';
-import EditProfile from './pages/EditProfile';
-import Notifications from './pages/Notifications';
 import RouteFallback from './components/RouteFallback';
 import CloverLoading from './components/CloverLoading';
-import ModCenter from './pages/ModCenter'
-import Documentation from './pages/Documentation';
 import DarkModeBtn from './components/DarkModeButton';
 import HamburgerMenu from './components/HamburgerMenu';
-import Contests from './pages/Contests';
-import CreateContest from './pages/CreateContest';
 import logo from './assets/logo.png';
+
+// Each page downloads when first visited, so opening one does not wait for all of them.
+const Editor = lazy(() => import('./pages/Editor'));
+const EditorJS = lazy(() => import('./pages/EditorJS'));
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const EditorShader = lazy(() => import('./pages/EditorShader'));
+const Subscriptions = lazy(() => import('./pages/Subscriptions'));
+const Project = lazy(() => import('./pages/Project'));
+const Profile = lazy(() => import('./pages/profile/main'));
+const EditProfile = lazy(() => import('./pages/EditProfile'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const ModCenter = lazy(() => import('./pages/ModCenter'));
+const Documentation = lazy(() => import('./pages/Documentation'));
+const Contests = lazy(() => import('./pages/Contests'));
+const CreateContest = lazy(() => import('./pages/CreateContest'));
+const Arcade = lazy(() => import('./pages/Arcade'));
+const ArcadeGame = lazy(() => import('./pages/ArcadeGame'));
 
 /**
  * Loads a user's profile, roles and standing. Reloads after `refreshProfile`.
@@ -241,6 +245,7 @@ function Nav() {
           <NavLink to="/" end>Browse Projects</NavLink>
           <NavLink to="/docs">Documentation</NavLink>
           <NavLink to="/contests">Contests</NavLink>
+          <NavLink to="/arcade">Arcade <span className="beta-tag">Beta</span></NavLink>
           {isModerator && <NavLink to='/mod-center'>Mod Center</NavLink>}
           {session && (
             <button
@@ -340,6 +345,7 @@ function Nav() {
         </nav>
         <HamburgerMenu
           isOpen={mobileMenuOpen}
+          hasUnread={unreadCount > 0}
           onClick={() => setMobileMenuOpen(open => !open)}
         />
       </header>
@@ -440,11 +446,13 @@ function Footer() {
   return (
     <footer className="site-footer">
       <div id="footer-flexbox">
-        <p className="footer-brand">
-          <strong>CloverCode</strong>
-          <span>Open-source community coding platform</span>
-        </p>
+        <div className="footer-brand">
+          <Link to="/" className="footer-home"><img src={logo} alt="" width="26" height="26" /><strong>CloverCode</strong></Link>
+          <span>Learn, build, and share.</span>
+        </div>
         <nav className="footer-links" aria-label="Footer">
+          <Link to="/docs" className="footer-link">Documentation</Link>
+          <a href={`${import.meta.env.BASE_URL}privacy.html`} className="footer-link">Privacy</a>
           <a
             href="https://opensource.org/license/mit"
             target="_blank"
@@ -494,14 +502,22 @@ function AppContent() {
     (isNotificationsOpen
       ? { ...location, pathname: '/', search: '', hash: '', state: null }
       : null);
+  const pageLocation = backgroundLocation || location;
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pageLocation.pathname]);
 
   return (
     <>
       <Nav />
       <div className="page-content">
+        <Suspense fallback={<CloverLoading label="Loading…" />}>
         <Routes location={backgroundLocation || location}>
           <Route path="/" element={<Home />} />
           <Route path="/contests" element={<Contests />} />
+          <Route path="/arcade" element={<Arcade />} />
+          <Route path="/arcade/:gameId" element={<ArcadeGame />} />
           <Route path="/contests/new" element={<CreateContest />} />
           <Route path="/new/html" element={newProgram(<Editor />)} />
           <Route path="/login" element={<AuthPage />} />
@@ -520,11 +536,14 @@ function AppContent() {
           <Route path="/docs/:sectionId/:entryId" element={<Documentation />} />
           <Route path="*" element={<RouteFallback loading={authLoading} />} />
         </Routes>
+        </Suspense>
       </div>
       {isNotificationsOpen && (
-        <Routes location={location}>
-          <Route path="/notifications" element={<Notifications />} />
-        </Routes>
+        <Suspense fallback={null}>
+          <Routes location={location}>
+            <Route path="/notifications" element={<Notifications />} />
+          </Routes>
+        </Suspense>
       )}
       <Footer />
     </>

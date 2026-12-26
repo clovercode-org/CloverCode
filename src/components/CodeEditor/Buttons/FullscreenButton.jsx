@@ -7,14 +7,15 @@
  * @function FullscreenButton
  * @memberof module:components/CodeEditor/FullscreenButton~
  */
-export default function FullscreenButton({ onClick, disabled = false }) {
+export default function FullscreenButton({ onClick, disabled = false, fullscreen = false }) {
   return (
     <button
       type="button"
       className="preview-fullscreen-action"
       onClick={onClick}
       disabled={disabled}
-      title="Show preview full screen"
+      title={fullscreen ? 'Exit full screen (Escape)' : 'Show preview full screen'}
+      aria-pressed={fullscreen}
     >
       <svg
         aria-hidden="true"
@@ -27,9 +28,9 @@ export default function FullscreenButton({ onClick, disabled = false }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
+        <path d={fullscreen ? 'M3 8h5V3m13 5h-5V3M3 16h5v5m13-5h-5v5' : 'M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5'} />
       </svg>
-      Full screen
+      {fullscreen ? 'Exit full screen' : 'Full screen'}
     </button>
   );
 }

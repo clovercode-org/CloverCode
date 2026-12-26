@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import MentionText from '../../components/MentionText';
 import { contentId, contentRequest } from '../../lib/content-api';
+import { UpdatesFeedSkeleton } from './ProfileUpdatesSkeleton';
 
 const MAX_UPDATE_LENGTH = 500;
 const PROFILE_UPDATES_PAGE_SIZE = 10;
@@ -20,11 +21,13 @@ export default function ProfileUpdates({
   initialPosts = [],
   initialHasMore = false,
   isOwnProfile,
+  initialError = '',
 }) {
   const [posts, setPosts] = useState(initialPosts);
   const [body, setBody] = useState('');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialError);
+  const [postsLoading, setPostsLoading] = useState(true);
   const [saved, setSaved] = useState(false);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -36,7 +39,9 @@ export default function ProfileUpdates({
 
   useEffect(() => {
     let active = true;
-    contentRequest(`/api/v2/profiles/${contentId(profile.id)}/posts?limit=100`)
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
+    contentRequest(`/api/v2/profiles/${contentId(profile.id)}/posts?limit=100`, { signal: controller.signal })
       .then(page => {
         if (!active) return;
         setPosts(current => {
@@ -51,8 +56,9 @@ export default function ProfileUpdates({
         setNewCursor(page.nextCursor);
         setNewHasMore(Boolean(page.nextCursor));
       })
-      .catch(loadError => { if (active) setError(loadError.message); });
-    return () => { active = false; };
+      .catch(loadError => { if (active) setError(loadError.name === 'AbortError' ? 'Updates took too long to load. Please refresh to try again.' : loadError.message); })
+      .finally(() => { window.clearTimeout(timeout); if (active) setPostsLoading(false); });
+    return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
   }, [profile.id]);
 
   /**
@@ -174,13 +180,12 @@ export default function ProfileUpdates({
     }
   }
 
-  if (!isOwnProfile && posts.length === 0) return null;
 
   return (
-    <section className="profile-updates" aria-labelledby="profile-updates-heading">
+    <section className={`profile-updates${isOwnProfile ? '' : ' profile-updates-public'}`} aria-labelledby="profile-updates-heading">
       <div className="profile-updates-feed">
         <h2 id="profile-updates-heading">{isOwnProfile ? 'Your updates' : 'Creator updates'}</h2>
-        {posts.length > 0 ? (
+        {postsLoading && posts.length === 0 ? <UpdatesFeedSkeleton /> : posts.length > 0 ? (
           <>
             <ul
               className="profile-update-list"
@@ -219,7 +224,7 @@ export default function ProfileUpdates({
             )}
           </>
         ) : (
-          <p className="profile-updates-empty">Your subscriber updates will appear here.</p>
+          <p className="profile-updates-empty">{isOwnProfile ? 'You haven’t posted any updates yet.' : 'This creator hasn’t posted any updates yet.'}</p>
         )}
         {error && <p className="profile-update-message profile-update-error" role="alert">{error}</p>}
       </div>
