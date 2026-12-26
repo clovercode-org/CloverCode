@@ -1,3 +1,4 @@
+import UiIcon from '../components/UiIcon';
 /**
  * Older profile page. Not currently imported anywhere; routes use profile/main.
  * @module pages/Profile
@@ -21,7 +22,7 @@ import FlagIcon from '@mui/icons-material/Flag';
  */
 function SubscriberIcon({isOwnProfile, subscribers}) {
   return (<div className='profile-subscribers'>
-    <span className='material-symbols-outlined'>group</span>
+    <UiIcon name="group" />
     <span className='subscribers-count'>{subscribers}</span>
   </div>)
 }

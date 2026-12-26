@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import clover from '../../assets/Avatars/Clover/cloverGreen.svg';
+import leaf from '../../assets/Avatars/Leaves/leafGreen.svg';
 
 // The companion's position is a function of scroll distance, not elapsed time.
 export default function ScrollJourney() {
@@ -21,6 +22,7 @@ export default function ScrollJourney() {
       progress.current.style.strokeDashoffset = String(length * (1 - fraction));
       companion.current.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${Math.sin(fraction * Math.PI * 6) * 18})`);
       container.current.style.setProperty('--journey-progress', String(fraction));
+      container.current.dataset.complete = String(distance > 0 && window.scrollY >= distance - 1);
     };
     const schedule = () => {
       if (frame === null) frame = requestAnimationFrame(update);
@@ -43,7 +45,10 @@ export default function ScrollJourney() {
       <path ref={track} className="scroll-journey-track" d="M36 25C-14 70 86 85 36 135S-14 215 36 275" />
       <path ref={progress} className="scroll-journey-progress" d="M36 25C-14 70 86 85 36 135S-14 215 36 275" />
       <circle cx="36" cy="275" r="5" className="scroll-journey-goal" />
-      <g ref={companion} className="scroll-journey-companion"><image href={clover} x="-22" y="-21" width="44" height="42" /></g>
+      <g ref={companion} className="scroll-journey-companion">
+        <image className="scroll-journey-leaf" href={leaf} x="-19" y="-23" width="38" height="46" />
+        <image className="scroll-journey-clover" href={clover} x="-22" y="-21" width="44" height="42" />
+      </g>
     </svg>
     <span className="scroll-journey-caption">keep growing</span>
   </div>;

@@ -87,10 +87,10 @@ export default function Landing() {
     <main id="main">
       <section className="landing-hero" aria-labelledby="landing-title">
         <div className="hero-orbit hero-orbit-one" aria-hidden="true" /><div className="hero-orbit hero-orbit-two" aria-hidden="true" />
-        <span className="hero-spark spark-one" aria-hidden="true">✳</span><span className="hero-spark spark-two" aria-hidden="true">✧</span><span className="hero-spark spark-three" aria-hidden="true">+</span>
+        <svg className="hero-spark spark-one" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2v28M2 16h28M6 6l20 20M6 26 26 6" stroke="currentColor" strokeWidth="1.5" /></svg><svg className="hero-spark spark-two" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2c2 9 5 12 14 14-9 2-12 5-14 14C14 21 11 18 2 16 11 14 14 11 16 2Z" stroke="currentColor" strokeWidth="1.5" /></svg><span className="hero-spark spark-three" aria-hidden="true">+</span>
         <HeroSky />
         <PlayfulAvatar character="leaf" className="hero-friend hero-friend-leaf" />
-        <PlayfulAvatar character="buzzlet" className="hero-friend hero-friend-clover" />
+        <PlayfulAvatar character="clover" className="hero-friend hero-friend-clover" />
         <PlayfulAvatar character="planet" className="hero-friend hero-friend-planet" />
         <PlayfulAvatar character="dino" className="hero-friend hero-friend-dino" />
         <PlayfulAvatar character="bird" className="hero-friend hero-friend-bird" />
