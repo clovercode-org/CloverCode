@@ -17703,6 +17703,12 @@
 
     function handleKeydown(e) {
       var code = getKeyCode(e);
+      // The preview prevents Space scrolling on keydown, which also suppresses
+      // the browser's keypress event. Dispatch it here so sketches still get 32.
+      if (code === 32) {
+        simulateKeyTyped(code, e);
+        return suppressKeyEvent(e);
+      }
       if (code === PConstants.DELETE || code === PConstants.BACKSPACE) {
         simulateKeyTyped(code, new Char(code));
         return suppressKeyEvent(e);
