@@ -34,7 +34,8 @@
 
   /* Tabs have no box, so only their text reacts. */
   :is(.project-main-tab, .home-page-main-tab, .console-tab, .discussion-tabs button,
-    .workspace-mobile-tabs button, .profile-project-tabs button, .subscription-main-tabs button):hover:not(:disabled) {
+    .workspace-mobile-tabs button, .profile-project-tabs button, .profile-project-sort button,
+    .subscription-main-tabs button):hover:not(:disabled):not(.is-active):not([aria-pressed='true']) {
     color: var(--primary);
     background-color: transparent !important;
   }
@@ -44,7 +45,7 @@
 
   /* Buttons without a box (marked by lib/ripple.js): only the text reacts.
      !important outranks the many per-page hover backgrounds. */
-  [data-text-hover][data-text-hover]:hover:not(:disabled) {
+  [data-text-hover][data-text-hover]:hover:not(:disabled):not(.is-active):not([aria-pressed='true']) {
     color: var(--primary) !important;
     background-color: transparent !important;
     box-shadow: none !important;
