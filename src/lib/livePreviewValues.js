@@ -27,7 +27,18 @@ function expressionValue(node, names) {
   return null;
 }
 
+let cachedPlan = null;
+
 export function prepareLiveValues(source, renderer) {
+  if (cachedPlan?.source === source && cachedPlan.renderer === renderer) return cachedPlan.plan;
+  const plan = buildLiveValues(source, renderer);
+  // React development checks and explicit Restart can request the identical plan.
+  // Keep just one large source rather than an unbounded cache of project code.
+  if (source.length >= 30000) cachedPlan = { source, renderer, plan };
+  return plan;
+}
+
+function buildLiveValues(source, renderer) {
   try {
     // Canvas 2D runs in a worker, not the window receiving live-value messages.
     if (renderer === 'ctx2d' || (!renderer && /^\/\/\/renderer:ctx2d\s*$/m.test(source))) return null;
@@ -120,18 +131,80 @@ export function prepareLiveValues(source, renderer) {
     slots.sort((a, b) => a.from - b.from);
     let instrumented = '', offset = 0;
     const parts = [];
-    const readSlot = (slot, index) => {
-      const cases = slot.names.map(identifier => `case ${JSON.stringify(identifier)}:return ${identifier};`).join('');
-      return `${name}Read(${index},function(${name}Key){switch(${name}Key){${cases}}})`;
+    const resolvers = new Map();
+    const insertions = new Map();
+    const scopeBody = scope => {
+      const block = scope?.block;
+      return block?.type === 'Program' || block?.type === 'BlockStatement' ? block
+        : /Function/.test(block?.type ?? '') && block.body?.type === 'BlockStatement' ? block.body : null;
     };
+    function sharedResolver(scope) {
+      if (resolvers.has(scope)) return resolvers.get(scope);
+      const body = scopeBody(scope);
+      if (!body) return null;
+      let parent = scope.upper;
+      while (parent && (!scopeBody(parent) || scopeBody(parent) === body)) parent = parent.upper;
+      const inherited = parent ? sharedResolver(parent) : null;
+      const names = new Set(inherited?.names ?? runtimeNumbers);
+      const visible = new Set(runtimeNumbers);
+      for (let current = scope; current; current = current.upper) {
+        current.variables.forEach(variable => { if (variable.name !== 'arguments') visible.add(variable.name); });
+      }
+      const declaredHere = new Set();
+      for (let current = scope; current && current !== parent; current = current.upper) {
+        current.variables.forEach(variable => declaredHere.add(variable.name));
+      }
+      const own = [...visible].filter(identifier => declaredHere.has(identifier) || !inherited?.names.has(identifier)).sort();
+      own.forEach(identifier => names.add(identifier));
+      const resolver = { name: `${name}Scope${resolvers.size}`, names };
+      resolvers.set(scope, resolver);
+      const cases = own.map(identifier => `case ${JSON.stringify(identifier)}:return ${identifier};`).join('');
+      const fallback = inherited ? `return ${inherited.name}(${name}Key);` : '';
+      const at = body.type === 'Program' ? body.end : body.end - 1;
+      const declaration = `\nfunction ${resolver.name}(${name}Key){switch(${name}Key){${cases}}${fallback}}\n`;
+      insertions.set(at, (insertions.get(at) ?? '') + declaration);
+      return resolver;
+    }
+    const readSlot = (slot, index) => {
+      const scope = scopes.filter(item => item.block.start <= slot.from && item.block.end >= slot.to)
+        .sort((a, b) => (a.block.end - a.block.start) - (b.block.end - b.block.start))[0];
+      const body = scopeBody(scope);
+      // Share lexical readers once per scope, instead of duplicating every visible
+      // variable thousands of times. Loop/default-parameter scopes retain inline readers.
+      if (body && ['Program', 'BlockStatement'].includes(body.type)
+        && slot.from >= body.start && slot.to <= body.end) {
+        return `${name}Read(${index},${sharedResolver(scope).name})`;
+      }
+      let parent = scope?.upper;
+      while (parent && !scopeBody(parent)) parent = parent.upper;
+      const inherited = parent ? sharedResolver(parent) : null;
+      const declaredHere = new Set();
+      for (let current = scope; current && current !== parent; current = current.upper) {
+        current.variables.forEach(variable => declaredHere.add(variable.name));
+      }
+      const inlineCases = slot.names.filter(identifier => declaredHere.has(identifier) || !inherited?.names.has(identifier))
+        .map(identifier => `case ${JSON.stringify(identifier)}:return ${identifier};`).join('');
+      const fallback = inherited ? `return ${inherited.name}(${name}Key);` : '';
+      return `${name}Read(${index},function(${name}Key){switch(${name}Key){${inlineCases}}${fallback}})`;
+    };
+    const replacements = slots.map(readSlot);
+    const declarations = [];
     slots.forEach((slot, index) => {
       const part = source.slice(offset, slot.from);
       parts.push(part);
-      instrumented += part + readSlot(slot, index);
+      declarations.push({ from: slot.from, to: slot.to, text: replacements[index] });
       offset = slot.to;
     });
-    instrumented += source.slice(offset);
     parts.push(source.slice(offset));
+    insertions.forEach((text, at) => declarations.push({ from: at, to: at, text }));
+    offset = 0;
+    const chunks = [];
+    for (const edit of declarations.sort((a, b) => a.from - b.from)) {
+      chunks.push(source.slice(offset, edit.from), edit.text);
+      offset = edit.to;
+    }
+    chunks.push(source.slice(offset));
+    instrumented = chunks.join('');
     const setters = slots.flatMap((slot, index) => slot.binding ? [`${index}:function(value){${slot.binding}=value;}`] : []);
     if (setters.length) instrumented += `\nwindow[${JSON.stringify(name + 'Setters')}] = {${setters.join(',')}};`;
     if (slots.some(slot => slot.replay)) {
@@ -140,7 +213,7 @@ export function prepareLiveValues(source, renderer) {
         for (let index = slots.length - 1; index >= 0; index--) {
           const slot = slots[index];
           if (slot.from < statement.start || slot.to > statement.end) continue;
-          text = text.slice(0, slot.from - statement.start) + readSlot(slot, index) + text.slice(slot.to - statement.start);
+          text = text.slice(0, slot.from - statement.start) + replacements[index] + text.slice(slot.to - statement.start);
         }
         return text;
       }).join('\n');

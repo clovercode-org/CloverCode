@@ -185,12 +185,8 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
     }
 
     let imports =
-        `<script src="https://cdn.jsdelivr.net/npm/p5@2.3.0/lib/p5.min.js"></script>`;
-
-    for (const scriptName of importedScripts) {
-        imports += `
-        <script type="text/javascript" src="${baseURL}/${scriptName}"></script>`;
-    }
+        `<script src="${baseURL}/p5.min.js"></script>
+         <script src="${baseURL}/p5Injector.js"></script>`;
         
     let codeWithBackend;
     

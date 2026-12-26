@@ -17219,7 +17219,9 @@
 
       // Wire up functions (Use DrawingPre properties names)
       for (var i in DrawingPre.prototype) {
-        if (DrawingPre.prototype.hasOwnProperty(i) && i.indexOf("$") < 0) {
+        // Shared drawing methods live on DrawingShared.prototype. They must be
+        // wired too (fill, stroke, text, etc.), not only DrawingPre's own keys.
+        if (i !== "constructor" && i.indexOf("$") < 0) {
           p[i] = drawing[i];
         }
       }

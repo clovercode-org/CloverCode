@@ -23,9 +23,13 @@ function createTheme(dark) {
       '.cm-content': { caretColor: colors.text },
       '.cm-cursor, .cm-dropCursor': { borderLeftColor: colors.text },
       '.cm-gutters': { color: colors.gutterText, backgroundColor: colors.gutter, borderColor: colors.border },
-      '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: colors.active },
-      '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': { backgroundColor: colors.selection },
+      // drawSelection paints underneath content; use a translucent active line
+      // so a single-line selection isn't hidden by an opaque line background.
+      '.cm-activeLine': { backgroundColor: dark ? '#ffffff0d' : '#00000008' },
+      '.cm-activeLineGutter': { backgroundColor: colors.active },
+      '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: colors.selection },
       '.cm-matchingBracket': { backgroundColor: colors.selection, outline: `1px solid ${colors.gutterText}` },
+      '&.cm-focused .cm-content ::selection, &.cm-focused .cm-content::selection': { backgroundColor: colors.selection },
     }, { dark }),
     syntaxHighlighting(HighlightStyle.define([
       { tag: tags.keyword, color: colors.keyword },
