@@ -1,5 +1,5 @@
 
-import settingsConfig from "./settings-config.js"
+import settingsConfig from "./config/settings-config.js"
 
 function Tab ({ tab, currentTab, setCurrentTab }) {
 

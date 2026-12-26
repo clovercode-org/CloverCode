@@ -1,68 +1,9 @@
 
-import { useState, useEffect } from 'react';
-
-import { supabase } from '../../lib/supabase.js';
-import settingsConfig from './settings-config.js';
-import settingsAppliers from './settings-appliers.js';
-import settingsFinders from './find-current-settings.js';
-
-function findCurrentSettings (data) {
-
-	const promises = [];
-
-	for (const i in settingsFinders) {
-		promises.push(
-			settingsFinders[i](data)
-				.then(res => {
-
-					console.log(res);
-					if (res != null) data.data[i] = res;
-
-				})
-		)
-	}
-
-	return Promise.all(promises).then(_ => {
-		return data.data
-	});
-}
-
-function getDefaultSettings (data) {
-	// Saved data may be missing settings that were added later
-
-	return { ...settingsConfig.defaults, ...data };
-}
+import { useState } from 'react';
 
 function getDisplayedSettings (settings, tab) {
 	if (tab === "all") return settings;
 	else return settings.filter(x => x.tab === tab);
-}
-
-function getOptions (settings, settingsData, setSettingsData, session) {
-
-	let result = [];
-
-	for (const i of settings) {
-		result.push(
-			<SettingsOption 
-				setting={i} 
-				key={i.id}
-				settingsData={settingsData}
-				setSettingsData={setSettingsData}
-				session={session}
-			/>
-		)
-	}
-
-	return result;
-}
-
-function LoginRequired () {
-	return (<p className="state-message">You must be logged in to view settings</p>);
-}
-
-function Loading () {
-	return (<p className="state-message">Loading settings…</p>);
 }
 
 function ErrorMessage ({ message, onAnimationEnd}) {
@@ -71,29 +12,15 @@ function ErrorMessage ({ message, onAnimationEnd}) {
 
 const optionSwitchers = (() => {
 
-	function applyValue(setting, value, data) {
-		return settingsAppliers[setting.id]({ value, ...data});
-	}
-
 	return {
-		selectInline (setting, settingsData, setSettingsData, setError, session) {
+		selectInline (data) {
 
-			function getClasses(value, current) {
-				const classes = ["settings-button", "settings-select-inline"];
+			const { setting, settingData, changeThisSetting, setError } = data;
 
-				if (value === current) classes.push("settings-button-active");
-
-				return classes.join(" ");
-			}
-
-			let value = settingsData[setting.id];
-			let setValue = newValue => {
-				setSettingsData(prev => ({ ...prev, [setting.id]: newValue }));
-			}
+			let value = settingData;
 
 			function onClick (value) {
-				applyValue(setting, value, { supabase, session})
-					.then(setValue)
+				changeThisSetting(value)
 					.then(_ => setError(""))
 					.catch(e => { setError(e.toString()) });
 			}
@@ -104,7 +31,7 @@ const optionSwitchers = (() => {
 
 				buttons.push(
 					<button 
-						className={getClasses(value, i)}
+						className={"settings-button settings-select-inline" + (value === i ? " active" : "")}
 						onClick={() => onClick(i)}
 						key={i}
 					>
@@ -128,131 +55,91 @@ const optionSwitchers = (() => {
 				</div>
 			)
 		},
-		shortText (setting, settingsData, setSettingsData, setError, session) {
+		shortText (data) {
 
+			const { setting, settingData, changeThisSetting, setError } = data;
 
-			let value = settingsData[setting.id];
-			let setValue = newValue => {
-				setSettingsData(prev => ({ ...prev, [setting.id]: newValue }));
-			}
+			function onSubmit (e) {
+				e.preventDefault();
+				const newValue = e.currentTarget.elements.settingValue.value;
 
-			function onSubmit (value) {
-				applyValue(setting, value, { supabase, session})
-					.then(setValue)
+				changeThisSetting(newValue)
 					.then(_ => setError(""))
 					.catch(e => { setError(e.toString()) });
 			}
 
 			const buttons = [];
 
-			const [inputValue, setInputValue] = useState(value);
-
 			return (
-				<div className="settings-short-text">
-					<input 
+				<form className="settings-short-text" onSubmit={onSubmit}>
+					<input
+						key={settingData}
 						type="text"
-						value={inputValue}
-						onChange={(e) => setInputValue(e.target.value)}
+						name="settingValue"
+						defaultValue={settingData ?? ""}
+						autoComplete="off"
+						spellCheck="off"
 					/>
-
-					<button
-						type="button"
-						onClick={_ => onSubmit(inputValue)}
-					>
-						Ok
-					</button>
-
-				</div>
-			)
+					<button type="submit">Ok</button>
+				</form>
+			);
 		},
 	}
 })();
 
-function SettingsOption ({ setting, settingsData, setSettingsData, session }) {
+function getOptions (data) {
+
+	const { displayedSettings, settingsData, changeSetting } = data;
+
+	let result = [];
+
+	for (const setting of displayedSettings) {
+
+		const settingData = settingsData[setting.id];
+
+		const changeThisSetting = value => changeSetting(setting.id, value);
+
+		result.push(
+			<SettingsOption
+				key={setting.id}
+				data={{ setting, settingData, changeThisSetting }}
+			/>
+		)
+	}
+
+	return result;
+}
+
+function SettingsOption ({ data }) {
+
+	const { setting } = data;
 
 	let [error, setError] = useState("");
+
+	const OptionSwitcher = optionSwitchers[setting.type];
 
 	return (
 		<div className="settings-option">
 			<span className="settings-name"> { setting.name } </span>
-			{optionSwitchers[setting.type](setting, settingsData, setSettingsData, setError, session)}
-			{error && <ErrorMessage message={error} onAnimationEnd={() => setError("")} />}
+			<OptionSwitcher {...data} setError={setError} />
+			<ErrorMessage message={error} onAnimationEnd={() => setError("")} />
 		</div>
 	)
 }
 
 const SettingsOptions = (() => {
 
-	function setAllSettings (userId, settings) {
-		try {
-			if (settings.notLoaded) return;
-			localStorage.setItem("settings-" + userId, JSON.stringify(settings));
-			return Promise.resolve({data: settings, success: true, error: null });
+	return function SettingsOptions ({ data }) {
 
-		} catch (e) {
+		const {
+			currentTab,
+			settingsConfig,
+			settingsData,
+			changeSetting,
+		} = data;
 
-			console.log("error setting settings to " + settings);
-			console.log(e);
-
-			return Promise.reject({ data: null, success: false, error: e });
-		}
-	}
-
-	function getAllSettings (userId) {
-		try {
-			const settings = JSON.parse(localStorage.getItem("settings-" + userId));
-			return Promise.resolve({data: settings, success: true, error: null });
-		} catch (e) {
-
-			console.log("error retreiving settings for user " + userId);
-			console.log(e);
-
-			return Promise.reject({ data: null, success: false, error: e });
-		}
-	}
-
-	return function SettingsOptions ({ session, currentTab }) {
-
-		if (!session?.user.id) return (<LoginRequired/>);
-
-		const [settingsData, setSettingsData] = useState({ notLoaded: true });
-
-		if (!currentTab) {
-			console.log("found no current tab. defaulting to \"all\"");
-			currentTab = "all";
-		}
-
-		useEffect(() => {
-
-			let active = true;
-
-			session?.user.id && 
-				getAllSettings(session.user.id)
-					.then(data => active ? data : Promise.reject("race condition"))
-					.then(data => data.data)
-					.then(
-						data => findCurrentSettings({ data, session, supabase })
-					)
-					.then(getDefaultSettings)
-					.then(setSettingsData)
-					.catch(e => e);
-			
-
-			return () => active = false;
-		}, [session]);
-
-		// Store the settings in localStorage when they are changed
-		useEffect(() => {
-			if (!settingsData || settingsData.notLoaded || !session?.user.id) return;
-			setAllSettings(session.user.id, settingsData);
-		}, [settingsData]);
-
-		if (!session?.user.id) return (<LoginRequired/>);
-		if (settingsData == null) return (<ErrorMessage message="error loading settings."/>)
-		if (settingsData.notLoaded) return (<Loading/>);
-		
 		const displayedSettings = getDisplayedSettings(settingsConfig.settings, currentTab);
-		const options = getOptions(displayedSettings, settingsData, setSettingsData, session);
+		const options = getOptions({ displayedSettings, settingsData, changeSetting });
 
 		return (
 			<section className="settings-options">

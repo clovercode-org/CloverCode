@@ -2,7 +2,7 @@
  * The user's code editor settings.
  * @module lib/editorSettings
  */
-import settingsConfig from '../pages/settings/settings-config.js';
+import settingsConfig from '../pages/settings/config/settings-config.js';
 
 /**
  * Reads the editor settings a user chose on the settings page.

@@ -1,16 +1,16 @@
 
-// Each applier function must be
-/*
 
- * Named after the id of the setting it represents,
- * Take the new value (or unchanged) of the setting to be applied
- * Returns a Promise
- * Resolve with the value that was applied if was successful
- * Rejects with a string error message (to be displayed to the user) if not successful
+/*
+ * There must be an applier function for each setting
+ 	* It can just return a resolved promise if nothing extra needs to be done
+
+ * Each function must
+	 * Take the new value (or unchanged) of the setting to be applied
+	 * Return a Promise
+	 	 * Resolve with the value that was applied if was successful
+		 * Rejects with a string error message (to be displayed to the user) if not successful
 
 */
-
-import { supabase } from '../../lib/supabase';
 
 const appliers = {
 	darkmode(data) {
