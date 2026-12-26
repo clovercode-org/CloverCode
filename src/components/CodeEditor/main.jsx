@@ -33,7 +33,6 @@ import { getDocumentationSection } from '../../lib/documentationSections';
 import Heading from './Heading';
 import ActionBar from './ActionBar';
 import Workspace from './Workspace';
-import DraftSettings from './DraftSettings';
 
 // Save
 import saveProgram from './save-program';
@@ -136,7 +135,7 @@ function draw() {
  * @function CodeEditor
  * @memberof module:components/CodeEditor/main~
  */
-export default function CodeEditor({ project, setProject, currentUserId, openHelpRequests, openSettings, openCollab, documentation, onDocumentationSectionChange, headingActions, authorSubscription, contestRules }) {
+export default function CodeEditor({ project, setProject, projectTab, setProjectTab, currentUserId, helpRequestCallbackRef, setProjectActionError, documentation, onDocumentationSectionChange, contestRules }) {
   const { session } = useAuth();
   const navigate = useNavigate();
   const isShaderMode = project?.type === 'shader' || project?.code?.kind === 'shader';
@@ -514,7 +513,7 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
 
   return (
     <div>
-      <Heading project={{ ...project, title: editorTitle }} documentation={documentation} actions={headingActions} subscription={authorSubscription} contestRules={contestRules} />
+      <Heading project={{ ...project, title: editorTitle }} documentation={documentation} setProjectActionError={setProjectActionError} contestRules={contestRules} />
       <Workspace
         type={projectType}
         data={{
@@ -561,24 +560,14 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
       />
       <ActionBar
         data={{
-          currentUserId, project,
-          openSettings: project?.newly_made ? () => setDraftDialog('settings') : openSettings,
-          openCollab: project?.newly_made ? () => setDraftDialog('contributors') : openCollab,
-          openHelpRequests, savingProject, save, editorReady, restartProgram, documentation,
+          project, setProject, projectTab, setProjectTab, onApply: settings => {
+            if (settings.title !== undefined) setEditorTitle(settings.title);
+            setProject(current => ({ ...current, ...settings }));
+          },
+          helpRequestCallbackRef, savingProject, save, editorReady, restartProgram, documentation,
           saveProjectError, saveProjectStatus,
         }}
       />
-      {project?.newly_made && draftDialog && <DraftSettings
-        key={draftDialog}
-        project={project}
-        title={editorTitle}
-        contributorsOnly={draftDialog === 'contributors'}
-        onClose={closeDraftDialog}
-        onApply={settings => {
-          if (settings.title !== undefined) setEditorTitle(settings.title);
-          setProject(current => ({ ...current, ...settings }));
-        }}
-      />}
     </div>
   );
 }

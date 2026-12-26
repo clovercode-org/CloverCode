@@ -119,17 +119,22 @@ export default function Comment({
   focused,
   onFocusedLoaded,
   form: { formPrompt, formAriaLabel, formId, formPlaceholder, onSubmit, onCancel, onTextChange, text, submitting } = {},
-  edit: { onEdit, showEdit, onEditSubmit, onEditTextChange, onEditCancel, submittingEdit, editingCommentId, editingCommentText } = {},
+  edit: { showEdit, onEditSubmit } = {},
   delete: { onDelete, showDelete, deletingCommentId } = {},
-  pin: { onTogglePin, showPin, pendingPinId } = {},
-  vote: { onVote, vote, pendingVoteId, voteCount } = {},
+  pin: { onTogglePin, showPin } = {},
+  vote: { onVote, vote, voteCount } = {},
   reply: { onReply, rootComment, level, repliesExpanded, setRepliesExpanded } = {},
 }) {
+  const [isBeingEdited, setIsBeingEdited] = useState(false);
+  const [isPendingVote, setIsPendingVote] = useState(false);
+  const [isPendingPin, setIsPendingPin] = useState(false);
+  const [editingCommentText, setEditingCommentText] = useState(false);
+  const [submittingEdit, setSubmittingEdit] = useState(false);
   const itemRef = useRef(null);
   const [highlighted, setHighlighted] = useState(false);
 
   useEffect(() => {
-    if(focused && itemRef.current){
+    if (focused && itemRef.current) {
       // 0ms timeout to queue the operation until rendering finishes
       requestAnimationFrame(() => {
         onFocusedLoaded(itemRef.current, comment.id, setHighlighted);
@@ -265,7 +270,10 @@ export default function Comment({
                 <button
                   className="comment-action"
                   type="button"
-                  onClick={() => onEdit(comment)}
+                  onClick={() => {
+                    setIsBeingEdited(true);
+                    setEditingCommentText(comment.body);
+                  }}
                 >
                   Edit
                 </button>
@@ -296,16 +304,16 @@ export default function Comment({
                   {pinMenuOpen && (
                     <div className="comment-more-options" role="menu">
                       <button
-                        disabled={pendingPinId === comment?.id}
+                        disabled={isPendingPin}
                         role="menuitem"
                         type="button"
                         onClick={() => {
                           setPinMenuOpen(false);
-                          onTogglePin(comment);
+                          onTogglePin(comment, setIsPendingPin);
                         }}
                       >
                         <PinIcon />
-                        {pendingPinId === comment?.id
+                        {isPendingPin
                           ? 'Saving…'
                           : comment.is_pinned ? 'Unpin Comment' : 'Pin Comment'}
                       </button>
@@ -315,11 +323,11 @@ export default function Comment({
               )}
 
               <button
-                className={`comment-vote${vote === 1 ? ' is-selected' : ''}${pendingVoteId === comment?.id ? ' comment-vote-wait' : ''}`}
+                className={`comment-vote${vote === 1 ? ' is-selected' : ''}${isPendingVote ? ' comment-vote-wait' : ''}`}
                 aria-label="Upvote"
                 aria-pressed={vote === 1}
-                disabled={pendingVoteId === comment?.id || comment.author_id === currentProfile?.userId}
-                onClick={() => onVote(comment, 1)}
+                disabled={isPendingVote || comment.author_id === currentProfile?.userId}
+                onClick={() => onVote(comment, 1, setIsPendingVote)}
               >
                 {/* upvote */}
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4 3.5 19h17L12 4Z" /></svg>
@@ -329,8 +337,8 @@ export default function Comment({
                 className={`comment-vote${vote === -1 ? ' is-selected' : ''}`}
                 aria-label="Downvote"
                 aria-pressed={vote === -1}
-                disabled={pendingVoteId === comment?.id || comment.author_id === currentProfile?.userId}
-                onClick={() => onVote(comment, -1)}
+                disabled={isPendingVote || comment.author_id === currentProfile?.userId}
+                onClick={() => onVote(comment, -1, setIsPendingVote)}
               >
                 {/* downvote */}
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 5 8.5 15L20.5 5h-17Z" /></svg>
@@ -363,27 +371,33 @@ export default function Comment({
             </div>
           </form>
         )}
-        {!isForm && editingCommentId === comment?.id && (
-          <form className="comment-edit-form" onSubmit={event => onEditSubmit(event, comment)}>
+        {!isForm && isBeingEdited && (
+          <form className="comment-edit-form" onSubmit={event => onEditSubmit(
+            event,
+            comment,
+            editingCommentText,
+            setSubmittingEdit,
+            setIsBeingEdited
+          )}>
             <textarea
               aria-label="Edit"
               maxLength={5000}
-              onChange={event => onEditTextChange(event.target.value)}
+              value={editingCommentText}
+              onChange={event => setEditingCommentText(event.target.value)}
               required
               rows={4}
-              value={editingCommentText}
             />
             <div className="comment-edit-actions">
               <button className="button-primary" disabled={submittingEdit} type="submit">
                 {submittingEdit ? 'Saving…' : 'Save'}
               </button>
-              <button className="comment-action" disabled={submittingEdit} onClick={onEditCancel} type="button">
+              <button className="comment-action" disabled={submittingEdit} onClick={() => setIsBeingEdited(false)} type="button">
                 Cancel
               </button>
             </div>
           </form>
         )}
-        {!isForm && editingCommentId !== comment?.id &&
+        {!isForm && !isBeingEdited &&
           <div>
             <p className="comment-body"><MentionText body={comment.body} format={parseFormatting} /></p>
             <div className="comment-actions">
