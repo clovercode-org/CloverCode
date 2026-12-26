@@ -33,7 +33,6 @@ import { getDocumentationSection } from '../../lib/documentationSections';
 import Heading from './Heading';
 import ActionBar from './ActionBar';
 import Workspace from './Workspace';
-import DraftSettings from './DraftSettings';
 
 // Save
 import saveProgram from './save-program';

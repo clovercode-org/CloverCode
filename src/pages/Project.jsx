@@ -3,18 +3,16 @@
  * @module pages/Project
  */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import CodeEditor from '../components/CodeEditor/main';
 import { useAuth } from '../lib/AuthContext';
 import { supabase } from '../lib/supabase';
-import { contentId, contentRequest } from '../lib/content-api';
 import { getPublishedProjectCode } from '../lib/project-storage';
 import { loadProject, ProjectNotFoundError } from '../lib/loadProject';
 import NotFound from './NotFound';
 import CloverLoading from '../components/CloverLoading';
 import { useProfileStatus } from '../App';
 import '../styles/project-skeleton.css';
-import handleSubscribe from './profile/subscribe';
 
 // Comments, documentation and other tabs download after the program, so they never hold it up.
 const ProjectLowerSection = lazy(() => import('./project-editor/ProjectLowerSection'));
