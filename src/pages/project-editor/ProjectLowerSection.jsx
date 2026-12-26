@@ -13,8 +13,8 @@ const projectTabs = [
   { id: 'discussion', label: 'Discussion' },
   { id: 'documentation', label: 'Documentation' },
   { id: 'spin-offs', label: 'Spin-offs' },
-  { id: 'guidelines', label: 'Guidelines' },
   { id: 'entries', label: 'Entries' },
+  { id: 'guidelines', label: 'Guidelines' },
 ];
 
 /**
@@ -59,6 +59,7 @@ export default function ProjectLowerSection({
             aria-selected={projectTab === tab.id}
             aria-controls="project-tab-content"
           >
+            { console.log(tab) }
             {tab.label}
           </button>
         ))}
