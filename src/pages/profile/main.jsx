@@ -159,8 +159,22 @@ export default function Profile() {
         <section className="profile-projects">
           <div className="section-heading">
             <h2>Programs</h2>
-            <div className="profile-project-sort" role="group" aria-label="Sort profile programs">
-              {[['recent', 'Recent'], ['top', 'Top']].map(([value, label]) => <button key={value} type="button" aria-pressed={projectSort === value} onClick={() => setProjectSort(value)}>{label}</button>)}
+            <div
+              className="profile-project-sort"
+              data-active-index={projectSort === 'recent' ? '0' : '1'}
+              role="group"
+              aria-label="Sort profile programs"
+            >
+              {[['recent', 'Recent'], ['top', 'Top']].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={projectSort === value}
+                  onClick={() => setProjectSort(value)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
 
