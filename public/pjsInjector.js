@@ -162,7 +162,7 @@ SOFTWARE.
 				if (Object.prototype.hasOwnProperty.call(window.__cloverImages || {}, source)) {
 					return window.__cloverImages[source];
 				}
-				if (window.location.href.includes("kasandbox.org"))
+				if (window.location.href.includes("kasandbox.org")) {
 					source = "https://cdn.kastatic.org/third_party/javascript-khansrc/live-editor/build/images/" + source + ".png";
 				}
 				else if (!source.startsWith(assetRoot + 'images')) {
@@ -671,8 +671,8 @@ SOFTWARE.
 	 * @memberof module:preview/exporter~
 	 */
 	window.runPJS = async function(program, compiledProgram = null) {
-
 		const programString = program.toString();
+		console.log(programString);
 		// Find all getImage() or loadImage() calls to preload before the program starts
 		(function() {
 			const imageURLs = [
