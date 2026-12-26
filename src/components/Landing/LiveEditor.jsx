@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Workspace from '../CodeEditor/Workspace';
 import RestartButton from '../CodeEditor/Buttons/RestartButton';
 import buildJs from '../../lib/JSCodeBuilder';
+import useLivePreview from '../../lib/useLivePreview';
 import { arcadeStarter } from './arcadeStarter';
 import { bundleProjectFiles, getStarterContent, isHtmlFile, normalizeFileName, sortFilesForTabs } from '../../lib/projectFiles';
 
@@ -80,6 +81,7 @@ function HtmlDemo({ active }) {
     <div className="landing-demo-toolbar"><span>No account needed. Changes here are just for fun.</span><button type="button" className="landing-text-button" onClick={reset}>Reset demo</button></div>
     <Workspace type="html" data={{
       workspaceActive: active,
+      autoRetryPreview: true,
       editorTitle, setEditorTitle, editorReady: true, files, activeFileName, setActiveFileName,
       entryFile: 'index.html', previewVersion, previewRef, liveCode, canvasWidth: 420, canvasHeight: 420,
       addFile, renameFile, deleteFile,
@@ -100,8 +102,7 @@ function HtmlDemo({ active }) {
 }
 
 const sketches = {
-  pjs: `///renderer:pjs
-// Paddle garden: move your mouse to bounce the ball.
+  pjs: `// Paddle garden: move your mouse to bounce the ball.
 var x = 210, y = 100, vx = 3, vy = 3, score = 0;
 draw = function () {
   background(24, 39, 48);
@@ -123,8 +124,7 @@ draw = function () {
   textSize(12);
   text("Move your mouse to catch the ball", 20, 405);
 };`,
-  p5: `///renderer:p5
-// Click to plant flowers. Try changing petal size or colors.
+  p5: `// Click to plant flowers. Try changing petal size or colors.
 const flowers = [{x: 210, y: 190, color: 180}];
 function setup() { createCanvas(420, 420); }
 function mousePressed() {
@@ -148,8 +148,7 @@ function draw() {
   fill(45, 85, 55); noStroke(); textSize(14);
   text('Click anywhere to plant a flower', 20, 30);
 }`,
-  ctx2d: `///renderer:ctx2d
-// Neon mountain drive. Change speed or colors to remix it.
+  ctx2d: `// Neon mountain drive. Change speed or colors to remix it.
 let time = 0;
 const speed = 3;
 function draw() {
@@ -183,26 +182,26 @@ function SketchDemo({ initialRenderer, active }) {
   const [previewVersion, setPreviewVersion] = useState(0);
   const [renderer, setRenderer] = useState(initialRenderer);
   const [source, setSource] = useState(sketches[initialRenderer]);
-  const [settled, setSettled] = useState(source);
   const [title, setTitle] = useState({ pjs: 'Paddle garden', p5: 'Plant a little garden', ctx2d: 'Neon mountain drive' }[initialRenderer]);
   const [notice, setNotice] = useState('Play in the preview, or change the code to make it yours.');
   const previewRef = useRef(null);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(source), 350);
-    return () => clearTimeout(timer);
-  }, [source]);
-  const code = useMemo(() => ({ format: 'single', source: buildJs(420, 420, title, settled) }), [settled, title]);
+  const input = useMemo(() => ({
+    editedSource: source, files: starterFiles, projectType: 'js', projectKey: initialRenderer,
+    canvasWidth: 420, canvasHeight: 420, editorTitle: title, jsRenderer: renderer,
+  }), [source, initialRenderer, title, renderer]);
+  const [settled, flushPreview] = useLivePreview(input, previewRef);
+  const code = useMemo(() => ({ format: 'single', source: buildJs(420, 420, settled.editorTitle, settled.editedSource, settled.livePlan, settled.jsRenderer) }), [settled]);
   return <div className="landing-live-workspace">
-    <div className="landing-demo-toolbar"><span>A live sketch you can change.</span><button type="button" className="landing-text-button" onClick={() => { setSource(sketches[renderer]); setSettled(sketches[renderer]); }}>Reset demo</button></div>
-    <Workspace type="js" data={{ workspaceActive: active, editorTitle: title, setEditorTitle: setTitle, editorReady: true, editedSource: source, setEditedSource: setSource,
+    <div className="landing-demo-toolbar"><span>A live sketch you can change.</span><button type="button" className="landing-text-button" onClick={() => { setSource(sketches[renderer]); flushPreview({ ...input, editedSource: sketches[renderer] }); setPreviewVersion(version => version + 1); }}>Reset demo</button></div>
+    <Workspace type="js" data={{ workspaceActive: active, autoRetryPreview: true, editorTitle: title, setEditorTitle: setTitle, editorReady: true, editedSource: source, setEditedSource: setSource,
       previewRef, previewVersion, liveCode: code, canvasWidth: 420, canvasHeight: 420, jsRenderer: renderer,
-      changeJsRenderer: next => { setRenderer(next); setSource(sketches[next]); setSettled(sketches[next]); },
+      changeJsRenderer: next => { setRenderer(next); setSource(sketches[next]); flushPreview({ ...input, editedSource: sketches[next], jsRenderer: next }); },
       setSaveProjectError: setNotice, setSaveProjectStatus: () => {}, saveFromShortcut: () => setNotice('Open the full editor to save your sketch.'),
     }} />
     <div className="project-action-bar">
       <div className="project-action-right">
         <RestartButton restartProgram={() => {
-          setSettled(source);
+          flushPreview(input);
           setPreviewVersion(version => version + 1);
         }} />
       </div>

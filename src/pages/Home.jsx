@@ -1,3 +1,4 @@
+import UiIcon from '../components/UiIcon';
 /**
  * Home page: project browsing and search.
  * @module pages/Home
@@ -222,7 +223,7 @@ export default function Home() {
             <div className="program-search-panel">
               <div className="program-search-row">
                 <div className="program-search-input">
-                  <span className="material-symbols-outlined" aria-hidden="true">search</span>
+                  <UiIcon name="search" />
                   <input
                     id="program-search"
                     type="search"
@@ -262,11 +263,9 @@ export default function Home() {
                   aria-controls="advanced-program-filters"
                   onClick={() => setAdvancedOpen(open => !open)}
                 >
-                  <span className="material-symbols-outlined" aria-hidden="true">tune</span>
+                  <UiIcon name="tune" />
                   Advanced filters
-                  <span className="material-symbols-outlined advanced-filter-chevron" aria-hidden="true">
-                    expand_more
-                  </span>
+                  <UiIcon name="expand_more" className="advanced-filter-chevron" />
                 </button>
               </div>
                 <div

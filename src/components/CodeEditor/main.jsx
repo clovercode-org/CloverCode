@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import buildJs, { getJsRenderer, setJsRenderer } from '../../lib/JSCodeBuilder';
+import buildJs, { getProjectJsRenderer, stripRendererDirective } from '../../lib/JSCodeBuilder';
 import useUnsavedWarning from "../../lib/useUnsavedWarning";
 import useLivePreview from '../../lib/useLivePreview';
 import {
@@ -42,7 +42,7 @@ function buildPreviewCode(input) {
   return {
     format: 'single',
     source: input.projectType === 'js'
-      ? buildJs(input.canvasWidth, input.canvasHeight, input.editorTitle, input.editedSource, input.livePlan)
+      ? buildJs(input.canvasWidth, input.canvasHeight, input.editorTitle, input.editedSource, input.livePlan, input.jsRenderer)
       : bundleProjectFiles(
         input.isShaderMode ? input.liveShaderProjectFiles : input.files,
         input.safePreviewEntry,
@@ -156,8 +156,9 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
   const [previewEntry, setPreviewEntry] = useState(initialHtmlState.entry);
 
   const [editedSource, setEditedSource] = useState(() =>
-    projectType === 'js' ? getJsSource(project?.code) : ''
+    projectType === 'js' ? stripRendererDirective(getJsSource(project?.code)) : ''
   );
+  const [jsRenderer, setJsRenderer] = useState(() => getProjectJsRenderer(project));
 
   const [savingProject, setSavingProject] = useState(false);
   const saveInProgress = useRef(false);
@@ -174,7 +175,6 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
   );
   const [shaderPaused, setShaderPaused] = useState(false);
 
-  const jsRenderer = projectType === 'js' ? getJsRenderer(editedSource) : 'p5';
   const documentationSection = getDocumentationSection(project, {
     renderer: projectType === 'js' ? jsRenderer : undefined,
     activeFileName,
@@ -216,14 +216,14 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
 
   const projectKey = project?.id ?? (project?.newly_made ? '__new__' : '');
   const previewInput = useMemo(() => ({
-    canvasHeight, canvasWidth, editedSource, editorTitle, files,
+    canvasHeight, canvasWidth, editedSource, editorTitle, files, jsRenderer,
     isShaderMode, liveShaderProjectFiles, projectType, safePreviewEntry, projectKey,
-  }), [canvasHeight, canvasWidth, editedSource, editorTitle, files, isShaderMode, liveShaderProjectFiles, projectType, safePreviewEntry, projectKey]);
+  }), [canvasHeight, canvasWidth, editedSource, editorTitle, files, jsRenderer, isShaderMode, liveShaderProjectFiles, projectType, safePreviewEntry, projectKey]);
   const [settledPreview, flushPreview] = useLivePreview(previewInput, previewRef);
   const liveCode = useMemo(() => buildPreviewCode(settledPreview), [settledPreview]);
 
   // null means "take a fresh snapshot of the saved code on the next render"
-  const snapshot = JSON.stringify([editedSource, files, shaderBufferOptions,
+  const snapshot = JSON.stringify([editedSource, jsRenderer, files, shaderBufferOptions,
     project?.newly_made ? [editorTitle, project.canvas_width, project.canvas_height,
       project.tags, project.is_published, project.is_hidden, project.pendingContributors] : null]);
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
@@ -256,7 +256,8 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
     setSavedSnapshot(null);
 
     if (projectType === 'js') {
-      setEditedSource(getJsSource(project?.code));
+      setEditedSource(stripRendererDirective(getJsSource(project?.code)));
+      setJsRenderer(getProjectJsRenderer(project));
     } else {
       const parsed = parseHtmlProjectFiles(project?.code);
       const defaultActiveFile = isShaderMode
@@ -437,8 +438,9 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
    */
   function changeJsRenderer(nextRenderer) {
     if (projectType !== 'js') return;
-    setEditedSource(current => setJsRenderer(current, nextRenderer));
-    setPreviewVersion(version => version + 1);
+    if (!['pjs', 'p5', 'ctx2d'].includes(nextRenderer)) return;
+    setJsRenderer(nextRenderer);
+    flushPreview({ ...previewInput, jsRenderer: nextRenderer });
     clearSaveNotices();
   }
 
@@ -467,7 +469,7 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
 
         previewRef, editorTitle,
         liveCode: buildPreviewCode(previewInput),
-        editedSource, shouldSaveAsSpinOff: spinoff,
+        editedSource, jsRenderer, shouldSaveAsSpinOff: spinoff,
 
         // Without these, saving an HTML project flattened every file into one bundled page.
         editedFiles: projectType !== 'js' ? (isShaderMode ? savedShaderProjectFiles : files) : undefined,
