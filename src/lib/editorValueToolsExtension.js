@@ -39,6 +39,7 @@ class ValueTools {
     this.closeOnScroll = () => this.close();
     view.scrollDOM.addEventListener('scroll', this.closeOnScroll);
     window.addEventListener('resize', this.closeOnScroll);
+    document.addEventListener('fullscreenchange', this.closeOnScroll);
   }
 
   /**
@@ -422,7 +423,12 @@ class ValueTools {
       });
       paint(false);
     }
-    document.body.append(dom);
+    // Native fullscreen only displays descendants of its fullscreen element.
+    // The fallback expanded workspace also has its own stacking context.
+    const fullscreen = document.fullscreenElement;
+    const host = fullscreen?.contains(this.view.dom) ? fullscreen
+      : this.view.dom.closest('.is-workspace-fullscreen') ?? document.body;
+    host.append(dom);
     this.view.requestMeasure({
       read: view => ({ coords: view.coordsAtPos(target.from), end: view.coordsAtPos(target.to), width: dom.offsetWidth, height: dom.offsetHeight }),
       write: ({ coords, end, width, height }) => {
@@ -447,6 +453,7 @@ class ValueTools {
     document.removeEventListener('keydown', this.closeEscape);
     this.view.scrollDOM.removeEventListener('scroll', this.closeOnScroll);
     window.removeEventListener('resize', this.closeOnScroll);
+    document.removeEventListener('fullscreenchange', this.closeOnScroll);
   }
 }
 

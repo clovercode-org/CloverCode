@@ -80,6 +80,8 @@ function HtmlDemo({ active }) {
   return <div className="landing-live-workspace">
     <div className="landing-demo-toolbar"><span>No account needed. Changes here are just for fun.</span><button type="button" className="landing-text-button" onClick={reset}>Reset demo</button></div>
     <Workspace type="html" data={{
+      matchPreviewHeight: true,
+      allowFullscreen: false,
       workspaceActive: active,
       autoRetryPreview: true,
       editorTitle, setEditorTitle, editorReady: true, files, activeFileName, setActiveFileName,
@@ -193,7 +195,7 @@ function SketchDemo({ initialRenderer, active }) {
   const code = useMemo(() => ({ format: 'single', source: buildJs(420, 420, settled.editorTitle, settled.editedSource, settled.livePlan, settled.jsRenderer) }), [settled]);
   return <div className="landing-live-workspace">
     <div className="landing-demo-toolbar"><span>A live sketch you can change.</span><button type="button" className="landing-text-button" onClick={() => { setSource(sketches[renderer]); flushPreview({ ...input, editedSource: sketches[renderer] }); setPreviewVersion(version => version + 1); }}>Reset demo</button></div>
-    <Workspace type="js" data={{ workspaceActive: active, autoRetryPreview: true, editorTitle: title, setEditorTitle: setTitle, editorReady: true, editedSource: source, setEditedSource: setSource,
+    <Workspace type="js" data={{ allowFullscreen: false, matchPreviewHeight: true, workspaceActive: active, autoRetryPreview: true, editorTitle: title, setEditorTitle: setTitle, editorReady: true, editedSource: source, setEditedSource: setSource,
       previewRef, previewVersion, liveCode: code, canvasWidth: 420, canvasHeight: 420, jsRenderer: renderer,
       changeJsRenderer: next => { setRenderer(next); setSource(sketches[next]); flushPreview({ ...input, editedSource: sketches[next], jsRenderer: next }); },
       setSaveProjectError: setNotice, setSaveProjectStatus: () => {}, saveFromShortcut: () => setNotice('Open the full editor to save your sketch.'),
