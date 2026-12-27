@@ -602,7 +602,7 @@ window.addEventListener('message', async event => {
       ref={previewFrameRef}
       title="Project preview"
       tabIndex={0}
-      sandbox="allow-scripts"
+      sandbox="allow-scripts allow-pointer-lock"
       srcDoc={previewDoc}
       style={{
         width: scaleCanvasToFit ? '100%' : viewportWidth,
