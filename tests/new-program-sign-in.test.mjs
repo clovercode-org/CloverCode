@@ -39,14 +39,14 @@ function renderGate(session, loading = false) {
       createElement('div', null, 'Program editor'))));
 }
 
-test('signed-out and loading visitors cannot reach a new-program editor', () => {
+test('signed-out and loading visitors can edit a new program without signing in', () => {
   const signedOut = renderGate(null);
-  assert.match(signedOut, /Log in to create a program/);
-  assert.doesNotMatch(signedOut, /Program editor/);
+  assert.match(signedOut, /Program editor/);
+  assert.doesNotMatch(signedOut, /Log in to create a program/);
 
   const loading = renderGate(null, true);
-  assert.match(loading, /Checking sign-in/);
-  assert.doesNotMatch(loading, /Program editor/);
+  assert.match(loading, /Program editor/);
+  assert.doesNotMatch(loading, /Checking sign-in/);
 });
 
 test('signed-in visitors can reach a new-program editor', () => {
@@ -62,14 +62,15 @@ test('losing a session keeps an open editor mounted and offers sign-in in anothe
   assert.match(html, /log in in another tab/);
 });
 
-test('missing user IDs never show Save as an owner action', () => {
-  const renderSave = (session, authorId) => {
+test('guests can save new drafts but never get owner Save on existing programs', () => {
+  const renderSave = (session, authorId, newlyMade = false) => {
     authState.session = session;
     return renderToString(createElement(SaveButton, {
-      project: { author_id: authorId }, savingProject: false, editorReady: true, saveProgram() {},
+      project: { author_id: authorId, newly_made: newlyMade }, savingProject: false, editorReady: true, saveProgram() {},
     }));
   };
   try {
+    assert.match(renderSave(null, undefined, true), /Save/);
     assert.doesNotMatch(renderSave(null, undefined), /Save/);
     assert.doesNotMatch(renderSave({ user: {} }, undefined), /Save/);
     assert.doesNotMatch(renderSave({ user: { id: 'other-user' } }, 'user-1'), /Save/);
