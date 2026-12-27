@@ -33,6 +33,7 @@ import { getDocumentationSection } from '../../lib/documentationSections';
 import Heading from './Heading';
 import ActionBar from './ActionBar';
 import Workspace from './Workspace';
+import SaveSignInPrompt from './Modals/SaveSignInPrompt';
 
 // Save
 import saveProgram from './save-program';
@@ -160,6 +161,8 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
   const [jsRenderer, setJsRenderer] = useState(() => getProjectJsRenderer(project));
 
   const [savingProject, setSavingProject] = useState(false);
+  const [saveSignInOpen, setSaveSignInOpen] = useState(false);
+  const closeSaveSignIn = useCallback(() => setSaveSignInOpen(false), []);
   const saveInProgress = useRef(false);
   const saveShortcutRef = useRef(() => {});
   const [editorTitle, setEditorTitle] = useState(project?.title ?? 'New Project');
@@ -460,6 +463,11 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
    * @memberof module:components/CodeEditor/main~
    */
   async function save(spinoff = false) {
+    if (!session?.user?.id) {
+      setSaveSignInOpen(true);
+      return;
+    }
+    setSaveSignInOpen(false);
     if (saveInProgress.current || savingProject) return;
     saveInProgress.current = true;
     try {
@@ -485,7 +493,7 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
 
   useLayoutEffect(() => {
     saveShortcutRef.current = () => {
-      if (editorReady && currentUserId && currentUserId === project?.author_id) void save();
+      if (editorReady && (project?.newly_made || (currentUserId && currentUserId === project?.author_id))) void save();
     };
   });
 
@@ -568,6 +576,7 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
           saveProjectError, saveProjectStatus,
         }}
       />
+      {saveSignInOpen && !session?.user?.id && <SaveSignInPrompt onClose={closeSaveSignIn} />}
       </Workspace>
     </div>
   );

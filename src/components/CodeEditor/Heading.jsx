@@ -116,7 +116,7 @@ function AuthorBar({ project }) {
 		let active = true;
 		const timeout = window.setTimeout(() => {
 			active = false;
-			setAuthorSubscription({ hasLoaded: true, count: null });
+			setSubscriberCountData({ hasLoaded: true, count: null });
 		}, 10000);
 
 		contentRequest(`/api/v2/profiles/${contentId(project?.author_id)}/subscription`, { session })
@@ -145,6 +145,10 @@ function AuthorBar({ project }) {
 		} finally {
 			setSubscriptionSaving(false);
 		}
+	}
+
+	if (!project?.author_id) {
+		return <div className="project-above-bar"><span className="project-author-pill">Guest draft · Not saved</span></div>;
 	}
 
 	return (
