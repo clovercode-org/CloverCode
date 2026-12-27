@@ -105,6 +105,16 @@ function parseFormatting(text) {
 }
 
 /**
+ * Writes to the shared author cache, or removes the entry when `info` is undefined.
+ * @function cacheAuthor
+ * @memberof module:components/Comment~
+ */
+function cacheAuthor(cache, id, info) {
+  if (info === undefined) delete cache[id];
+  else cache[id] = info;
+}
+
+/**
  * Renders a comment with its author card, votes and actions, or the form for writing one.
  * @param {Object} props The comment plus grouped `form`, `edit`, `delete`, `pin`, `vote` and `reply` options.
  * @function Comment
@@ -119,26 +129,52 @@ export default function Comment({
   focused,
   onFocusedLoaded,
   form: { formPrompt, formAriaLabel, formId, formPlaceholder, onSubmit, onCancel, onTextChange, text, submitting } = {},
-  edit: { onEdit, showEdit, onEditSubmit, onEditTextChange, onEditCancel, submittingEdit, editingCommentId, editingCommentText } = {},
+  edit: { showEdit, onEditSubmit } = {},
   delete: { onDelete, showDelete, deletingCommentId } = {},
-  pin: { onTogglePin, showPin, pendingPinId } = {},
-  vote: { onVote, vote, pendingVoteId, voteCount } = {},
+  pin: { onTogglePin, showPin } = {},
+  vote: { onVote, vote, voteCount } = {},
   reply: { onReply, rootComment, level, repliesExpanded, setRepliesExpanded } = {},
 }) {
+  const [isBeingEdited, setIsBeingEdited] = useState(false);
+  const [isPendingVote, setIsPendingVote] = useState(false);
+  const [isPendingPin, setIsPendingPin] = useState(false);
+  const [editingCommentText, setEditingCommentText] = useState(false);
+  const [submittingEdit, setSubmittingEdit] = useState(false);
   const itemRef = useRef(null);
   const [highlighted, setHighlighted] = useState(false);
 
   useEffect(() => {
-    if(focused && itemRef.current){
+    if (focused && itemRef.current) {
       // 0ms timeout to queue the operation until rendering finishes
       requestAnimationFrame(() => {
         onFocusedLoaded(itemRef.current, comment.id, setHighlighted);
       });
     }
-  }, []);
-
-  const [pinMenuOpen, setPinMenuOpen] = useState(false);
+  }, [focused, comment.id, onFocusedLoaded]);
   
+  const [pinMenuOpen, setPinMenuOpen] = useState(false);
+  const [following, setFollowing] = useState(comment.viewer_subscribed);
+  const [followSaving, setFollowSaving] = useState(false);
+
+  /**
+   * Follows or unfollows this thread.
+   * @function toggleFollow
+   * @memberof module:components/Comment~
+   */
+  async function toggleFollow() {
+    setFollowSaving(true);
+    try {
+      const result = await contentRequest(`/api/v2/comments/${contentId(comment.id)}/subscription`, {
+        method: following ? 'DELETE' : 'PUT',
+      });
+      setFollowing(result.viewerSubscribed);
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setFollowSaving(false);
+    }
+  }
+
   // Updating `updateTrigger` forces the author info to update.
   // Technically we could update the userInfoCache, but that would
   // rerender the entire discussion forums, which is super undesirable.
@@ -149,10 +185,10 @@ export default function Comment({
    * Loads the author's details once, into the shared `userInfoCache`.
    * @function loadData
    * @memberof module:components/Comment~
-   */
+   */  
   function loadData() {
     if (!(comment.author_id in userInfoCache)) {
-      userInfoCache[comment.author_id] = null;
+      cacheAuthor(userInfoCache, comment.author_id, null);
       Promise.all([
         supabase.from('profiles')
           .select('id,username,bio,project_moderators(role)')
@@ -161,19 +197,19 @@ export default function Comment({
         supabase.rpc('get_profile_subscription', { profile_id: comment.author_id })
       ]).then(([generalInfo, subInfo]) => {
         if (generalInfo.error || subInfo.error) {
-          userInfoCache[comment.author_id] = { error: true };
+          cacheAuthor(userInfoCache, comment.author_id, { error: true });
           forceUpdate();
           return;
         }
-        userInfoCache[comment.author_id] = {
+        cacheAuthor(userInfoCache, comment.author_id, {
           username: generalInfo.data.username,
           bio: generalInfo.data.bio,
           isSubscribed: subInfo.data.is_subscribed,
           subscriberCount: subInfo.data.subscriber_count,
-        };
+        });
         forceUpdate();
       }).catch(() => {
-        userInfoCache[comment.author_id] = { error: true };
+        cacheAuthor(userInfoCache, comment.author_id, { error: true });
         forceUpdate();
       });
     } else {
@@ -187,7 +223,7 @@ export default function Comment({
    * @memberof module:components/Comment~
    */
   function reloadData() {
-    delete userInfoCache[comment.author_id];
+    cacheAuthor(userInfoCache, comment.author_id);
     forceUpdate();
     loadData();
   }
@@ -265,7 +301,10 @@ export default function Comment({
                 <button
                   className="comment-action"
                   type="button"
-                  onClick={() => onEdit(comment)}
+                  onClick={() => {
+                    setIsBeingEdited(true);
+                    setEditingCommentText(comment.body);
+                  }}
                 >
                   Edit
                 </button>
@@ -296,16 +335,16 @@ export default function Comment({
                   {pinMenuOpen && (
                     <div className="comment-more-options" role="menu">
                       <button
-                        disabled={pendingPinId === comment?.id}
+                        disabled={isPendingPin}
                         role="menuitem"
                         type="button"
                         onClick={() => {
                           setPinMenuOpen(false);
-                          onTogglePin(comment);
+                          onTogglePin(comment, setIsPendingPin);
                         }}
                       >
                         <PinIcon />
-                        {pendingPinId === comment?.id
+                        {isPendingPin
                           ? 'Saving…'
                           : comment.is_pinned ? 'Unpin Comment' : 'Pin Comment'}
                       </button>
@@ -314,12 +353,25 @@ export default function Comment({
                 </div>
               )}
 
+              {!comment.parent_id && currentProfile?.userId && following !== undefined && (
+                <button
+                  className={`comment-vote${following ? ' is-selected' : ''}`}
+                  type="button"
+                  aria-label="Notify me about replies"
+                  aria-pressed={following}
+                  title={following ? 'Stop reply notifications' : 'Notify me about replies'}
+                  disabled={followSaving}
+                  onClick={toggleFollow}
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2Zm7-6v-5a7 7 0 0 0-5-6.7V3a2 2 0 0 0-4 0v1.3A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z" /></svg>
+                </button>
+              )}
               <button
-                className={`comment-vote${vote === 1 ? ' is-selected' : ''}${pendingVoteId === comment?.id ? ' comment-vote-wait' : ''}`}
+                className={`comment-vote${vote === 1 ? ' is-selected' : ''}${isPendingVote ? ' comment-vote-wait' : ''}`}
                 aria-label="Upvote"
                 aria-pressed={vote === 1}
-                disabled={pendingVoteId === comment?.id || comment.author_id === currentProfile?.userId}
-                onClick={() => onVote(comment, 1)}
+                disabled={isPendingVote || comment.author_id === currentProfile?.userId}
+                onClick={() => onVote(comment, 1, setIsPendingVote)}
               >
                 {/* upvote */}
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4 3.5 19h17L12 4Z" /></svg>
@@ -329,8 +381,8 @@ export default function Comment({
                 className={`comment-vote${vote === -1 ? ' is-selected' : ''}`}
                 aria-label="Downvote"
                 aria-pressed={vote === -1}
-                disabled={pendingVoteId === comment?.id || comment.author_id === currentProfile?.userId}
-                onClick={() => onVote(comment, -1)}
+                disabled={isPendingVote || comment.author_id === currentProfile?.userId}
+                onClick={() => onVote(comment, -1, setIsPendingVote)}
               >
                 {/* downvote */}
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 5 8.5 15L20.5 5h-17Z" /></svg>
@@ -363,27 +415,33 @@ export default function Comment({
             </div>
           </form>
         )}
-        {!isForm && editingCommentId === comment?.id && (
-          <form className="comment-edit-form" onSubmit={event => onEditSubmit(event, comment)}>
+        {!isForm && isBeingEdited && (
+          <form className="comment-edit-form" onSubmit={event => onEditSubmit(
+            event,
+            comment,
+            editingCommentText,
+            setSubmittingEdit,
+            setIsBeingEdited
+          )}>
             <textarea
               aria-label="Edit"
               maxLength={5000}
-              onChange={event => onEditTextChange(event.target.value)}
+              value={editingCommentText}
+              onChange={event => setEditingCommentText(event.target.value)}
               required
               rows={4}
-              value={editingCommentText}
             />
             <div className="comment-edit-actions">
               <button className="button-primary" disabled={submittingEdit} type="submit">
                 {submittingEdit ? 'Saving…' : 'Save'}
               </button>
-              <button className="comment-action" disabled={submittingEdit} onClick={onEditCancel} type="button">
+              <button className="comment-action" disabled={submittingEdit} onClick={() => setIsBeingEdited(false)} type="button">
                 Cancel
               </button>
             </div>
           </form>
         )}
-        {!isForm && editingCommentId !== comment?.id &&
+        {!isForm && !isBeingEdited &&
           <div>
             <p className="comment-body"><MentionText body={comment.body} format={parseFormatting} /></p>
             <div className="comment-actions">
