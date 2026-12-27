@@ -237,7 +237,7 @@ function ContributorsBar({ project }) {
  * @function Heading
  * @memberof module:components/CodeEditor/Heading~
  */
-export default function Heading({ project, setProject, documentation, contestRules, setProjectActionError }) {
+export default function Heading({ project, documentation, contestRules, setProjectActionError }) {
 	return (
 		<section className="project-heading">
 			<div className="project-heading-content">
@@ -258,7 +258,7 @@ export default function Heading({ project, setProject, documentation, contestRul
 				) : (
 					<>
 						<AuthorBar project={project} />
-						<ContributorsBar project={project} setProject={setProject} />
+						<ContributorsBar project={project} />
 						{contestRules && <p className="contest-program-rules-text">{contestRules}</p>}
 					</>
 				)}

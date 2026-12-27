@@ -559,7 +559,7 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
           canvasWidth,
           canvasHeight,
         }}
-      >
+      />
       <ActionBar
         data={{
           project, setProject, projectTab, setProjectTab, onApply: settings => {
