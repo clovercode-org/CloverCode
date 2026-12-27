@@ -81,7 +81,6 @@ export async function loadProject(client, id, userId, loadCode = getProjectCode,
     if (stored && !data.is_published && member) shareProjectCode(client, data.id, code);
     return {
       ...data,
-      ...(deferDetails ? { detailsLoading: true } : {}),
       canvas_width: code?.canvasWidth,
       canvas_height: code?.canvasHeight,
       code,

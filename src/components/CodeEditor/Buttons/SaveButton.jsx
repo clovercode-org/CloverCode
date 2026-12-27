@@ -3,17 +3,20 @@
  * @module components/CodeEditor/SaveButton
  */
 
-// Display the save button, with conditions
+import { useAuth } from "../../../lib/AuthContext";
+
 /**
- * Shown only to the signed-in author.
- * @param {Object} props `userId`, `project`, `savingProject`, `editorReady` and `saveProgram`.
+ * Renders the save control for the signed-in project author.
+ * @param {Object} props
  * @function SaveButton
  * @memberof module:components/CodeEditor/SaveButton~
+ * @returns {JSX.Element|null}
  */
-export default function SaveButton({ userId, project, savingProject, editorReady, saveProgram }) {
+export default function SaveButton({ project, savingProject, editorReady, saveProgram }) {
+  const { session } = useAuth();
 
-  if (!project) return null;
-  if (!userId || userId !== project.author_id) return null;
+  if (!project || !session) return null;
+  if (session.user.id !== project.author_id) return null;
 
   const disabled = savingProject || !editorReady;
 
