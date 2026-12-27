@@ -25,18 +25,21 @@ function getProfile(profiles) {
 
 /**
  * @param {Object} props `project`.
- * @function UnpublishedBadge
+ * @function VisibilityBadge
  * @memberof module:components/CodeEditor/Heading~
  */
-function UnpublishedBadge({ project }) {
+function VisibilityBadge ({ project, currentUserId }) {
 	if (project.newly_made) return null;
-	if (project.is_published) return null;
+	const published = Boolean(project.is_published);
+	if (published && (!currentUserId || currentUserId !== project.author_id)) return null;
+	const label = published ? 'Published' : project.is_hidden ? 'Hidden' : 'Unpublished';
+	const description = published ? 'This project is visible to the public.'
+		: project.is_hidden ? 'Only the author and contributors can see this project.'
+			: 'Accessible by direct link, but not listed on the public profile or hot list.';
 
 	return (
-		<span className="unpublished-badge" title={project.is_hidden
-			? 'Only you and your contributors can see this project.'
-			: 'Accessible by direct link, but not listed on your public profile. Publish it in the settings.'}>
-			Unpublished
+		<span className={published ? 'published-badge' : 'unpublished-badge'} title={description}>
+			{label}
 		</span>
 	)
 }
@@ -113,7 +116,7 @@ function AuthorBar({ project }) {
 		let active = true;
 		const timeout = window.setTimeout(() => {
 			active = false;
-			setAuthorSubscription({ hasLoaded: true, count: null });
+			setSubscriberCountData({ hasLoaded: true, count: null });
 		}, 10000);
 
 		contentRequest(`/api/v2/profiles/${contentId(project?.author_id)}/subscription`, { session })
@@ -142,6 +145,10 @@ function AuthorBar({ project }) {
 		} finally {
 			setSubscriptionSaving(false);
 		}
+	}
+
+	if (!project?.author_id) {
+		return <div className="project-above-bar"><span className="project-author-pill">Guest draft · Not saved</span></div>;
 	}
 
 	return (
@@ -237,11 +244,11 @@ function ContributorsBar({ project }) {
  * @function Heading
  * @memberof module:components/CodeEditor/Heading~
  */
-export default function Heading({ project, documentation, contestRules, setProjectActionError }) {
+export default function Heading({ project, currentUserId, documentation, contestRules, setProjectActionError }) {
 	return (
 		<section className="project-heading">
 			<div className="project-heading-content">
-				<UnpublishedBadge project={project} />
+				{!documentation && <VisibilityBadge project={project} currentUserId={currentUserId} />}
 				<div className="project-title-row">
 					<Title project={project} />
 					{(!documentation && project.is_published) && <ProjectHeaderActions project={project} setProjectActionError={setProjectActionError} />}

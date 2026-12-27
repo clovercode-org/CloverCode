@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** Expand the existing panel, keeping its iframe and running program mounted. */
-export default function usePreviewFullscreen(panelRef, previewRef) {
+export default function usePreviewFullscreen(panelRef, previewRef, { nativeFullscreen = true } = {}) {
   const [fullscreen, setFullscreen] = useState(false);
   const returnFocus = useRef(null);
   const exit = useCallback(async () => {
@@ -21,12 +21,12 @@ export default function usePreviewFullscreen(panelRef, previewRef) {
     returnFocus.current = document.activeElement;
     setFullscreen(true);
     try {
-      if (panel.requestFullscreen) await panel.requestFullscreen();
+      if (nativeFullscreen && panel.requestFullscreen) await panel.requestFullscreen();
     } catch {
       // Mobile browsers may not support element fullscreen. Keep the same-tab overlay.
     }
     panel.querySelector('.preview-fullscreen-action')?.focus({ preventScroll: true });
-  }, [panelRef]);
+  }, [panelRef, nativeFullscreen]);
 
   useEffect(() => {
     if (!fullscreen) return;

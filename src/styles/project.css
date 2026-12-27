@@ -2014,12 +2014,6 @@
   zoom: 1;
 }
 
-.preview-panel.is-fullscreen .workspace-preview-scaler.fills-preview {
-  flex: 1 1 auto;
-  width: 100%;
-  height: 100%;
-}
-
 .panel-title {
   color: var(--ink);
   font-size: 13px;
@@ -2038,6 +2032,7 @@
 }
 
 .preview-frame.preview-frame-canvas {
+  position: relative;
   flex: 0 0 auto;
   min-height: 0;
   height: var(--preview-height);

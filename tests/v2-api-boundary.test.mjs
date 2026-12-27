@@ -39,7 +39,7 @@ test('migrated features retain their V2 entry points', () => {
     ['src/lib/storage.js', ['/api/v2/images/uploads']],
     ['src/pages/Home.jsx', ['/api/v2/discovery/projects']],
     ['src/components/FlagForm.jsx', ['/api/v2/reports']],
-    ['src/pages/Project.jsx', ['/api/v2/projects/${contentId(project.id)}/vote']],
+    ['src/components/CodeEditor/Buttons/VoteButton.jsx', ['/api/v2/projects/${contentId(project.id)}/vote']],
     ['src/lib/comment-actions.js', ['/api/v2/projects/${encodeURIComponent(projectId)}/comments']],
     ['src/pages/Subscriptions.jsx', ['/api/v2/me/subscriptions']],
     ['src/pages/Notifications.jsx', ['/api/v2/me/notifications']],
