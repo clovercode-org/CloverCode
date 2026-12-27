@@ -12,6 +12,7 @@ import { contentId, contentRequest } from '../../lib/content-api';
 import { useAuth } from '../../lib/AuthContext';
 import handleSubscribe from '../../pages/profile/subscribe';
 import { supabase } from '../../lib/supabase';
+import SpinOffIcon from "../../assets/fork.svg?react";
 
 /**
  * @param {Object|Object[]} profiles A joined profile, possibly wrapped in an array.
@@ -28,7 +29,7 @@ function getProfile(profiles) {
  * @function VisibilityBadge
  * @memberof module:components/CodeEditor/Heading~
  */
-function VisibilityBadge ({ project, currentUserId }) {
+function VisibilityBadge({ project, currentUserId }) {
 	if (project.newly_made) return null;
 	const published = Boolean(project.is_published);
 	if (published && (!currentUserId || currentUserId !== project.author_id)) return null;
@@ -89,6 +90,60 @@ function formatExactProgramDate(value) {
 		second: '2-digit',
 		timeZoneName: 'short',
 	});
+}
+
+/**
+ * Spin-off info.
+ * @param {Object} props `project`.
+ * @function ParentProjectInfo
+ * @memberof module:components/CodeEditor/Heading~
+ */
+function ParentProjectInfo({ project }) {
+	const [parentProjectInfo, setParentProjectInfo] = useState({ hasLoaded: false, data: null, error: '' });
+
+	// Load parent project info
+	useEffect(() => {
+		if (!project?.parent_project_id) return;
+		let active = true;
+		setParentProjectInfo({ hasLoaded: false, contest: null, error: '' });
+		console.log(project.parent_project_id)
+		supabase
+			.from('projects')
+			.select('id,title,author_id,profiles(id,username,project_moderators(role))')
+			.eq('id', project.parent_project_id)
+			.maybeSingle()
+			.then(({ data, error: queryError }) => {
+				if (!active) return;
+				setParentProjectInfo({
+					hasLoaded: true,
+					data: queryError ? null : data,
+					error: queryError?.message ?? '',
+				});
+			})
+			.catch(queryError => {
+				if (!active) return;
+				setParentProjectInfo({
+					hasLoaded: true,
+					data: null,
+					error: queryError instanceof Error ? queryError.message : String(queryError),
+				});
+			});
+
+		return () => { active = false; };
+	}, [project?.parent_project_id]);
+
+	if (!project?.parent_project_id) return null;
+
+	return (
+		<p className="project-parent-info">
+			<SpinOffIcon />
+			Spin-off of <Link className="project-parent-link" to={`/project/${project.parent_project_id}`}>{parentProjectInfo.data?.title}</Link> by&nbsp;
+			<Link className="project-parent-link" to={`/profile/${parentProjectInfo.data?.author_id}`}>
+				{getProfile(parentProjectInfo.data?.profiles)?.username}
+				<RoleBadges roles={getProfile(parentProjectInfo.data?.profiles)?.project_moderators} />
+			</Link>
+		</p>
+	);
 }
 
 /**
@@ -253,6 +308,7 @@ export default function Heading({ project, setProject, currentUserId, documentat
 					<Title project={project} />
 					{(!documentation && project.is_published) && <ProjectHeaderActions project={project} setProjectActionError={setProjectActionError} />}
 				</div>
+				<ParentProjectInfo project={project} />
 				{documentation ? (
 					<div className="docs-editor-information">
 						<p className="docs-eyebrow">ProcessingJS · {documentation.categoryTitle}</p>

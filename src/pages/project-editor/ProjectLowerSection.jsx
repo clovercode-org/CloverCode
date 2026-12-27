@@ -59,7 +59,6 @@ export default function ProjectLowerSection({
             aria-selected={projectTab === tab.id}
             aria-controls="project-tab-content"
           >
-            { console.log(tab) }
             {tab.label}
           </button>
         ))}
