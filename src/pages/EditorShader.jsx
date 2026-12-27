@@ -34,11 +34,12 @@ export default function EditorShader() {
 
   const userId = session?.user.id;
   const username = profileStatus?.username || 'Not signed in';
+  const avatarUrl = profileStatus?.avatar_url;
   const project = useMemo(() => ({
     ...draft,
     author_id: userId,
-    profiles: { id: userId, username, project_moderators: [] },
-  }), [draft, userId, username]);
+    profiles: { id: userId, username, avatar_url: avatarUrl, project_moderators: [] },
+  }), [draft, userId, username, avatarUrl]);
 
   return (
     <main className="project-page">

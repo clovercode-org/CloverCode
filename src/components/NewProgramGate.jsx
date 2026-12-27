@@ -1,5 +1,5 @@
 /**
- * Requires sign-in to start a program.
+ * Keeps drafts available regardless of sign-in state.
  * @module components/NewProgramGate
  */
 import { Link } from 'react-router-dom';
@@ -26,22 +26,9 @@ export function NewProgramGateView({ session, loading, refreshSession, returnTo,
     }
   }
 
-  if (loading && !wasSignedIn) {
-    return <main className="project-page"><p className="state-message">Checking sign-in…</p></main>;
-  }
-
-  if (!session && !wasSignedIn) {
-    return (
-      <main className="project-page">
-        <h1>Log in to create a program</h1>
-        <p><Link to="/login" state={{ returnTo }}>Log in</Link> to start a new program.</p>
-      </main>
-    );
-  }
-
   return (
     <>
-      <p className="state-message" role="alert" hidden={Boolean(session)}>
+      <p className="state-message" role="alert" hidden={Boolean(session) || loading || !wasSignedIn}>
         You are signed out. Your draft is still in this tab. Keep it open and{' '}
         <Link to="/login" state={{ returnTo }} target="_blank" rel="noopener noreferrer">
           log in in another tab

@@ -120,13 +120,18 @@ export default function Workspace({ type, data, children }) {
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 760px)').matches));
   const previewContainerRef = useRef(null);
   const previewPanelRef = useRef(null);
-  const { fullscreen, toggleFullscreen } = usePreviewFullscreen(previewPanelRef, previewRef);
+  // Keep HTML's previously scaled iframe out of the native fullscreen top layer:
+  // some browsers retain its old compositor hit-test coordinates after promotion.
+  const { fullscreen, toggleFullscreen } = usePreviewFullscreen(previewPanelRef, previewRef, {
+    nativeFullscreen: type !== 'html',
+  });
   const workspaceRef = useRef(null);
   const splitRef = useRef(null);
   const { fullscreen: workspaceFullscreen, toggleFullscreen: toggleWorkspaceFullscreen } = usePreviewFullscreen(workspaceRef, previewRef);
   const [editorShare, setEditorShare] = useState(50);
   const [resizing, setResizing] = useState(false);
   const [previewBounds, setPreviewBounds] = useState(null);
+  const initialSplitRef = useRef(null);
   const finderRef = useRef({ open: false, query: null });
   useEffect(() => {
     try {
@@ -146,9 +151,11 @@ export default function Workspace({ type, data, children }) {
   const visibleFiles = files.filter(file => !hiddenFileNames.has(file.name.toLowerCase()));
   const canvasWidth = data.canvasWidth ?? 400;
   const canvasHeight = data.canvasHeight ?? 400;
-  const fillPreview = fullscreen && type === 'html';
+  // HTML sketches may cache innerWidth/innerHeight for mouse conversion at
+  // startup. Preserve that logical viewport when expanding the running page.
   const previewScale = previewBounds
-    ? Math.min(1, previewBounds.width / canvasWidth, previewBounds.height / canvasHeight) : 1;
+    ? Math.min(fullscreen && type === 'html' ? Infinity : 1,
+      previewBounds.width / canvasWidth, previewBounds.height / canvasHeight) : 1;
 
   const updateSplit = event => {
     const bounds = splitRef.current?.getBoundingClientRect();
@@ -172,6 +179,29 @@ export default function Workspace({ type, data, children }) {
     observer.observe(container);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    const split = splitRef.current;
+    const container = previewContainerRef.current;
+    if (!split || !container || isMobile || fullscreen || workspaceFullscreen
+      || !workspaceActive || typeof ResizeObserver === 'undefined') return;
+    const key = `${projectId ?? 'new'}:${type}:${canvasWidth}:${canvasHeight}`;
+    if (initialSplitRef.current === key) return;
+    const observer = new ResizeObserver(() => {
+      const availableWidth = split.clientWidth - 12; // Divider width.
+      const availableHeight = container.clientHeight;
+      if (availableWidth <= 0 || availableHeight <= 0) return;
+      // Match the initial pane to the canvas's height-constrained display width.
+      // Afterwards only the user's divider actions change the split.
+      const fittedWidth = canvasWidth * Math.min(1, availableHeight / canvasHeight) + 2;
+      initialSplitRef.current = key;
+      setEditorShare(Math.max(20, Math.min(80, (1 - fittedWidth / availableWidth) * 100)));
+      observer.disconnect();
+    });
+    observer.observe(split);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [projectId, type, canvasWidth, canvasHeight, isMobile, fullscreen, workspaceFullscreen, workspaceActive]);
 
   useEffect(() => {
     if (workspaceActive && (!isMobile || mobilePanel === 'code')) codeRef.current?.view?.requestMeasure();
@@ -1075,10 +1105,10 @@ export default function Workspace({ type, data, children }) {
           </div>
         </div>
         <div className="preview-frame preview-frame-canvas" ref={previewContainerRef}>
-          <div className={`workspace-preview-scaler${fillPreview ? ' fills-preview' : ''}`} style={!fillPreview ? {
+          <div className="workspace-preview-scaler" style={{
             width: canvasWidth * previewScale, height: canvasHeight * previewScale,
-          } : undefined}>
-          <div style={fillPreview ? { width: '100%', height: '100%' } : {
+          }}>
+          <div style={{
             width: canvasWidth, height: canvasHeight,
             transform: `scale(${previewScale})`, transformOrigin: 'top left',
           }}>
@@ -1089,7 +1119,6 @@ export default function Workspace({ type, data, children }) {
             viewerId={viewerId}
             autoRetry={data.autoRetryPreview ?? false}
             active={workspaceActive}
-            scaleCanvasToFit={fullscreen && type === 'html'}
             {...liveCode}
             captureEnabled
             onConsole={hasConsole ? handleConsole : undefined}
