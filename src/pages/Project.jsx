@@ -102,7 +102,7 @@ export default function Project() {
 
     void fetchProject();
     return () => { active = false; };
-  }, [authLoading, id, session, loadRevision]);
+  }, [authLoading, id, session?.user.id, loadRevision]);
 
   // Load profiles
   useEffect(() => {
