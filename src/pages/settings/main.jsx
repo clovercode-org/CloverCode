@@ -19,8 +19,6 @@ function applySettings (data) {
 
 	const promises = [];
 
-	console.log(data);
-	
 	for (const i in data.settings) {
 		
 		if (data.previousSettings[i] === data.settings[i]) continue;
@@ -29,9 +27,9 @@ function applySettings (data) {
 
 		let p = Promise.resolve();
 
-		if (settingsValidators[i]) p.then(() => settingsValidators[i](validatorData));
+		if (settingsValidators[i]) p = p.then(() => settingsValidators[i](validatorData));
 
-		p.then(settingsAppliers[i](validatorData));
+		p = p.then(() => settingsAppliers[i](validatorData));
 
 		promises.push(p);
 	}
@@ -139,24 +137,26 @@ export default function Settings () {
 	}, [session])
 
 	const _changeSetting = (settingId, value) => {
+		const settings = { ...getUnsavedSettings(), [settingId]: value };
+
 		return changeSetting({
-			settingId, value, settingsConfig, settingsData, unsavedSettings, setUnsavedSettings,
-			validatorData: { session, supabase, },
-		});
+				settingId, value, settingsConfig, settingsData, unsavedSettings, setUnsavedSettings,
+				validatorData: { session, supabase, },
+			})
+			.then(() => _applySettings(settings))
+			.catch(e => console.error("Failed to change setting:", e));
 	}
 
-	const _applySettings = () => {
-		const settings = getUnsavedSettings();
+	const _applySettings = (settings = getUnsavedSettings()) => {
+
 		
 		return applySettings({
 			previousSettings: settingsData,
 			settings, settingsConfig,
 			validatorData: { session, supabase, },
-		}).then(_ => {
-			saveSettings(settings, session);
-		}).then(_ => {
-			load(_ => false);
-		});
+		})
+		.then(_ => saveSettings(settings, session))
+		.then(_ => load(_ => false));
 	}
 
 	const optionsData = {
