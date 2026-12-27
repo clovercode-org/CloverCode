@@ -6,7 +6,7 @@
 import { useAuth } from "../../../lib/AuthContext";
 
 /**
- * Renders the save control for the signed-in project author.
+ * Saves a new draft or an existing project owned by the signed-in author.
  * @param {Object} props
  * @function SaveButton
  * @memberof module:components/CodeEditor/SaveButton~
@@ -15,8 +15,8 @@ import { useAuth } from "../../../lib/AuthContext";
 export default function SaveButton({ project, savingProject, editorReady, saveProgram }) {
   const { session } = useAuth();
 
-  if (!project || !session?.user?.id) return null;
-  if (session.user.id !== project.author_id) return null;
+  if (!project) return null;
+  if (!project.newly_made && (!session?.user?.id || session.user.id !== project.author_id)) return null;
 
   const disabled = savingProject || !editorReady;
 
