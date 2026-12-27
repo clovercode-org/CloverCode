@@ -516,7 +516,7 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
 
   return (
     <div>
-      <Heading project={{ ...project, title: editorTitle }} documentation={documentation} actions={headingActions} subscription={authorSubscription} contestRules={contestRules} />
+      <Heading project={{ ...project, title: editorTitle }} currentUserId={currentUserId} documentation={documentation} actions={headingActions} subscription={authorSubscription} contestRules={contestRules} />
       <Workspace
         type={projectType}
         data={{
