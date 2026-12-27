@@ -71,7 +71,17 @@ export function installMusicPlayback(target) {
       track.removeEventListener('timeupdate', updateFade);
     };
 
-    const playback = Promise.resolve(track.paused ? track.play() : undefined)
+    // `paused === false` does not prove playback started: play() may still be
+    // pending or have been interrupted during a menu-to-game transition. Always
+    // request playback and observe its promise, including on autoplay retries.
+    let request;
+    try {
+      // Keep this synchronous with the user gesture for strict autoplay policies.
+      request = track.play();
+    } catch (error) {
+      request = Promise.reject(error);
+    }
+    const playback = Promise.resolve(request)
       .then(() => { if (ticket === revision) updateFade(); return track; })
       .catch(error => {
         if (ticket !== revision) return track;
@@ -85,11 +95,11 @@ export function installMusicPlayback(target) {
           if (ticket === revision) target.playMusic(track);
         };
         cancelRetry = () => {
-          window.removeEventListener('pointerdown', retry);
-          window.removeEventListener('keydown', retry);
+          window.removeEventListener('pointerdown', retry, true);
+          window.removeEventListener('keydown', retry, true);
         };
-        window.addEventListener('pointerdown', retry);
-        window.addEventListener('keydown', retry);
+        window.addEventListener('pointerdown', retry, true);
+        window.addEventListener('keydown', retry, true);
         return track;
       });
     // Existing programs often ignore the return value; callers can still catch
