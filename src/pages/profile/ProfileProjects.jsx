@@ -40,7 +40,7 @@ export default function ProfileProjects({ data }) {
 			{session?.user.id === profile.id && !project.is_published && (
 			<span className="unpublished-badge" title={project.is_hidden
 			? 'Only you and your contributors can see this project.'
-			: 'Visible on your profile, but not on the hot list. Change this in the project settings.'}>{project.is_hidden ? 'Hidden' : 'Unpublished'}</span>
+			: 'Accessible by direct link, but not listed on your public profile. Change this in the project settings.'}>{project.is_hidden ? 'Hidden' : 'Unpublished'}</span>
 			)}
 			{session?.user.id === profile.id && project.is_published && (
 			<span className="published-badge" title="This project is visible to the public.">Published</span>

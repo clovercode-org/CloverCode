@@ -560,7 +560,7 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
           canvasWidth,
           canvasHeight,
         }}
-      />
+      >
       <ActionBar
         data={{
           currentUserId, project,
@@ -570,6 +570,7 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
           saveProjectError, saveProjectStatus,
         }}
       />
+      </Workspace>
       {project?.newly_made && draftDialog && <DraftSettings
         key={draftDialog}
         project={project}
