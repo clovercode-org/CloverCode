@@ -253,7 +253,7 @@ export default function Collab({ project, setProject, onApply }) {
       setProject(current => current ? {
         ...current,
         project_contributors: (current.project_contributors ?? []).filter(contributor =>
-          getProfile(contributor.profiles)?.id !== profileId),
+          (contributor.user_id ?? getProfile(contributor.profiles)?.id) !== profileId),
       } : current);
       if (profileId === session?.user.id) {
         setCollabStatus('You are no longer a contributor to this project.');
