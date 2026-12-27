@@ -79,7 +79,7 @@ function getExtensionsForFile(fileName, isJsMode) {
  * @function Workspace
  * @memberof module:components/CodeEditor/Workspace~
  */
-export default function Workspace({ type, data }) {
+export default function Workspace({ type, data, children }) {
   const {
     editorTitle,
     setEditorTitle,
@@ -121,7 +121,12 @@ export default function Workspace({ type, data }) {
   const previewContainerRef = useRef(null);
   const previewPanelRef = useRef(null);
   const { fullscreen, toggleFullscreen } = usePreviewFullscreen(previewPanelRef, previewRef);
-  const [previewAvailableWidth, setPreviewAvailableWidth] = useState(null);
+  const workspaceRef = useRef(null);
+  const splitRef = useRef(null);
+  const { fullscreen: workspaceFullscreen, toggleFullscreen: toggleWorkspaceFullscreen } = usePreviewFullscreen(workspaceRef, previewRef);
+  const [editorShare, setEditorShare] = useState(50);
+  const [resizing, setResizing] = useState(false);
+  const [previewBounds, setPreviewBounds] = useState(null);
   const finderRef = useRef({ open: false, query: null });
   useEffect(() => {
     try {
@@ -141,8 +146,14 @@ export default function Workspace({ type, data }) {
   const visibleFiles = files.filter(file => !hiddenFileNames.has(file.name.toLowerCase()));
   const canvasWidth = data.canvasWidth ?? 400;
   const canvasHeight = data.canvasHeight ?? 400;
-  const wideCanvas = canvasWidth > 600;
-  const previewScale = isMobile && previewAvailableWidth ? Math.min(1, previewAvailableWidth / canvasWidth) : 1;
+  const fillPreview = fullscreen && type === 'html';
+  const previewScale = previewBounds
+    ? Math.min(1, previewBounds.width / canvasWidth, previewBounds.height / canvasHeight) : 1;
+
+  const updateSplit = event => {
+    const bounds = splitRef.current?.getBoundingClientRect();
+    if (bounds?.width) setEditorShare(Math.max(20, Math.min(80, (event.clientX - bounds.left) / bounds.width * 100)));
+  };
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 760px)');
@@ -155,8 +166,8 @@ export default function Workspace({ type, data }) {
     const container = previewContainerRef.current;
     if (!container || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(entries => {
-      const width = entries[0]?.contentRect.width;
-      if (width > 0) setPreviewAvailableWidth(width);
+      const bounds = entries[0]?.contentRect;
+      if (bounds?.width > 0 && bounds.height > 0) setPreviewBounds({ width: bounds.width, height: bounds.height });
     });
     observer.observe(container);
     return () => observer.disconnect();
@@ -306,8 +317,8 @@ export default function Workspace({ type, data }) {
   const editorKey = isJsMode ? 'js-editor' : `html-file:${activeFile?.name ?? entryFile}`;
   const workspaceClassName = [
     'project-workspace',
-    'sized-canvas-workspace',
-    wideCanvas ? 'wide-canvas-workspace' : '',
+    'resizable-workspace',
+    resizing ? 'is-resizing' : '',
   ].filter(Boolean).join(' ');
   // Memoised so CodeMirror isn't reconfigured with a fresh array on every keystroke.
   const activeName = activeFile?.name;
@@ -419,7 +430,7 @@ export default function Workspace({ type, data }) {
   }
 
   return (
-    <>
+    <div ref={workspaceRef} className={`program-workspace${workspaceFullscreen ? ' is-workspace-fullscreen' : ''}`}>
     <div className="workspace-mobile-tabs" role="tablist" aria-label="Program workspace" hidden={!isMobile}>
       {['preview', 'code'].map(panel => <button key={panel} type="button" role="tab"
         id={`${workspaceId}-${panel}-tab`} aria-controls={`${workspaceId}-${panel}`}
@@ -436,9 +447,12 @@ export default function Workspace({ type, data }) {
       </button>)}
     </div>
     <section
+      ref={splitRef}
       className={workspaceClassName}
       aria-label="Program"
       style={{
+        '--editor-share': `${editorShare}fr`,
+        '--canvas-share': `${100 - editorShare}fr`,
         '--preview-width': `calc(${canvasWidth}px + 2px)`,
         '--preview-height': `${canvasHeight}px`,
         '--preview-aspect-ratio': `${canvasWidth} / ${canvasHeight}`,
@@ -959,7 +973,7 @@ export default function Workspace({ type, data }) {
           ref={codeRef}
           key={editorKey}
           value={editorValue}
-          height={`${canvasHeight}px`}
+          height="100%"
           extensions={editorExtensions}
           basicSetup={editorBasicSetup}
           theme={editorSyntaxThemes[editorTheme]}
@@ -987,6 +1001,34 @@ export default function Workspace({ type, data }) {
         />
       </section>
 
+      <div className="workspace-divider" role="separator" tabIndex={isMobile ? -1 : 0}
+        aria-label="Resize editor and preview" aria-orientation="vertical"
+        aria-valuemin={20} aria-valuemax={80} aria-valuenow={Math.round(editorShare)}
+        aria-controls={`${workspaceId}-code ${workspaceId}-preview`}
+        title="Drag to resize editor and preview; double-click to reset"
+        onDoubleClick={() => setEditorShare(50)}
+        onKeyDown={event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          event.preventDefault();
+          setEditorShare(current => event.key === 'Home' ? 20 : event.key === 'End' ? 80
+            : Math.max(20, Math.min(80, current + (event.key === 'ArrowLeft' ? -2 : 2))));
+        }}
+        onPointerDown={event => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          event.currentTarget.focus();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setResizing(true);
+          updateSplit(event);
+        }}
+        onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) updateSplit(event); }}
+        onPointerUp={event => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+          setResizing(false);
+        }}
+        onLostPointerCapture={() => setResizing(false)}
+        onPointerCancel={() => setResizing(false)}
+      />
       <section ref={previewPanelRef} className={`workspace-panel preview-panel${fullscreen ? ' is-fullscreen' : ''}`} aria-label="Preview"
         id={`${workspaceId}-preview`} hidden={isMobile && mobilePanel !== 'preview'}
         role={isMobile ? 'tabpanel' : undefined} aria-labelledby={isMobile ? `${workspaceId}-preview-tab` : undefined}>
@@ -1022,23 +1064,24 @@ export default function Workspace({ type, data }) {
               </button>
             </div>
           )}
-          {type === 'html' && (
+          <div className="preview-heading-actions">
+            <FullscreenButton workspace onClick={toggleWorkspaceFullscreen}
+              fullscreen={workspaceFullscreen} disabled={fullscreen} />
             <FullscreenButton
               onClick={toggleFullscreen}
               fullscreen={fullscreen}
-              disabled={!editorReady}
+              disabled={!editorReady || workspaceFullscreen}
             />
-          )}
+          </div>
         </div>
-        <div className="preview-frame preview-frame-canvas" ref={previewContainerRef}
-          style={isMobile && !fullscreen ? { height: canvasHeight * previewScale } : undefined}>
-          <div className="workspace-preview-scaler" style={isMobile && !fullscreen ? {
+        <div className="preview-frame preview-frame-canvas" ref={previewContainerRef}>
+          <div className={`workspace-preview-scaler${fillPreview ? ' fills-preview' : ''}`} style={!fillPreview ? {
             width: canvasWidth * previewScale, height: canvasHeight * previewScale,
           } : undefined}>
-          <div style={fullscreen ? { width: '100%', height: '100%' } : isMobile ? {
+          <div style={fillPreview ? { width: '100%', height: '100%' } : {
             width: canvasWidth, height: canvasHeight,
             transform: `scale(${previewScale})`, transformOrigin: 'top left',
-          } : undefined}>
+          }}>
           <SandboxPreview
             key={previewVersion}
             ref={previewRef}
@@ -1062,6 +1105,7 @@ export default function Workspace({ type, data }) {
       </section>
     </section>
     {hasConsole && <ConsolePanel ref={consoleRef} lintSource={lintSource} onJump={jumpToProblem} onCommand={code => previewRef.current?.runCommand(code)} />}
-    </>
+    {children}
+    </div>
   );
 }
