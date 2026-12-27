@@ -9,7 +9,15 @@ import CollabModal from "../Modals/CollabModal";
 import { supabase } from '../../../lib/supabase';
 import { contentId, contentRequest } from '../../../lib/content-api';
 
-
+/**
+ * @param {Object|Object[]} profiles
+ * @returns {Object}
+ * @function getProfile
+ * @memberof module:components/CodeEditor/Collab~
+ */
+function getProfile(profiles) {
+  return Array.isArray(profiles) ? profiles[0] : profiles;
+}
 
 /**
  * Renders contributor management for owners and contributors.
