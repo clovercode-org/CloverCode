@@ -14,6 +14,7 @@ import Home from './pages/Home';
 import NewProgramGate from './components/NewProgramGate';
 import RouteFallback from './components/RouteFallback';
 import CloverLoading from './components/CloverLoading';
+import NotificationsLoading from './components/NotificationsLoading';
 import DarkModeBtn from './components/DarkModeButton';
 import HamburgerMenu from './components/HamburgerMenu';
 import logo from './assets/logo.png';
@@ -27,7 +28,8 @@ const Subscriptions = lazy(() => import('./pages/Subscriptions'));
 const Project = lazy(() => import('./pages/Project'));
 const Profile = lazy(() => import('./pages/profile/main'));
 const EditProfile = lazy(() => import('./pages/EditProfile'));
-const Notifications = lazy(() => import('./pages/Notifications'));
+const loadNotificationsPage = () => import('./pages/Notifications');
+const Notifications = lazy(loadNotificationsPage);
 const ModCenter = lazy(() => import('./pages/ModCenter'));
 const Documentation = lazy(() => import('./pages/Documentation'));
 const Contests = lazy(() => import('./pages/Contests'));
@@ -285,6 +287,8 @@ function Nav() {
                   : `Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
                 className="nav-account-notifications"
                 to="/notifications"
+                onPointerEnter={() => { void loadNotificationsPage().catch(() => {}); }}
+                onFocus={() => { void loadNotificationsPage().catch(() => {}); }}
                 state={{ backgroundLocation: notificationBackground }}
                 onClick={event => { event.currentTarget.closest('details').open = false; }}
               >
@@ -538,7 +542,7 @@ function AppContent() {
         </RecoverableBoundary>
       </div>
       {isNotificationsOpen && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<NotificationsLoading />}>
           <Routes location={location}>
             <Route path="/notifications" element={<Notifications />} />
           </Routes>

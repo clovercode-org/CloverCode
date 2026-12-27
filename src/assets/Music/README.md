@@ -1,5 +1,54 @@
 # CloverCode game music
 
+## Uploaded electro collection — AleXZavesa
+
+The generated WAV compositions have been removed and replaced by the four
+unmodified MP3s supplied by the project owner:
+
+| Picker name | Duration |
+| --- | --- |
+| `electro/alexzavesa-cyberpunk` | 113.76 seconds |
+| `electro/alexzavesa-dark` | 59.61 seconds |
+| `electro/alexzavesa-evgeny` | 166.90 seconds |
+| `electro/alexzavesa-techno` | 99.34 seconds |
+
+Credit: **AleXZavesa**, https://pixabay.com/users/alexzavesa-24262182/.
+The creator profile also credits Evgeny Bardyuzha on the Rattle collaboration;
+the supplied evgeny filename is retained without inventing a verified track URL.
+These uploads use the **Pixabay Content License**, not CC0. Standalone
+distribution is restricted: review the asset-library use before deployment and
+retain the original download/license records. See `licenses/alexzavesa.txt` and
+https://pixabay.com/service/license-summary/.
+
+Music is bundled by URL, not embedded. The sound-effect generator no longer
+creates music. The game shuffles Cyberpunk, Dark, Evgeny, and Techno during
+flight and retains the original `menu/stage-select` theme for the menu. Each
+track plays once per shuffled batch, with no immediate repeat across batches.
+Rotation uses native `ended` events with `loop: false`; the next track starts
+from the beginning with its own fade-in, and the previous track's fade is canceled.
+
+## Playback in HTML, p5.js, and ProcessingJS
+
+```js
+var music = getMusic('electro/alexzavesa-cyberpunk');
+playMusic(music, { loop: true, volume: 0.4, fadeIn: 1.2, fadeOut: 0.5 });
+```
+
+`fadeIn` and `fadeOut` are nonnegative numbers of seconds (default `0`, disabled).
+`fadeIn` starts at zero volume before playback, ramps up on start/resume, and
+repeats after each native loop wrap. New playlist tracks use their own fade-in.
+`fadeOut` fades the final part of a loop or one-shot track. Each fade is capped
+at half the track duration. With both enabled, the quieter gain wins if they
+overlap. They insert no delay/silent interval and do not crossfade two tracks.
+Omitted options retain their previous values; use `fadeIn: 0` or `fadeOut: 0`
+to disable a fade. Fade timing follows the audio clock, not the game's draw loop.
+`pauseMusic()` cancels fading and pauses; `stopMusic()` also rewinds. Switching
+tracks cancels the old fade and starts the new track's fade-in. `playMusic` returns a promise resolving to the audio
+element; keep the result of `getMusic` for `.addEventListener('ended', nextTrack)`
+when building a playlist with `loop: false`. Do not call playback every frame.
+
+## Existing third-party collection
+
 Eight tracks by **Kistol**, **Juhani Junkala (SubspaceAudio)**, and **Cleyton
 Kauffman**, released by their artists under **CC0** on OpenGameArt. These are not
 Minecraft recordings. Downloaded audio is unmodified.

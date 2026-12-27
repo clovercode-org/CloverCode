@@ -15,6 +15,19 @@ try {
 }
 
 const descriptions = {
+  'electro/thrust': 'Ship thrust engine loop turbine rumble movement steering boost',
+  'electro/laser': 'Electro laser short bright synth shot zap',
+  'electro/beam': 'Electro beam charged electric weapon burst',
+  'electro/impact': 'Electro impact electronic hit damage',
+  'electro/explosion': 'Electro explosion deep distorted synth crash',
+  'electro/pickup': 'Electro pickup crystal collect bright blip',
+  'electro/combo': 'Electro combo crystal reward shimmer',
+  'electro/power-up': 'Electro power up rising synth upgrade',
+  'electro/warning': 'Electro warning pulsing radar alarm',
+  'electro/click': 'Electro click interface button tick',
+  'electro/confirm': 'Electro confirm success interface chime',
+  'electro/back': 'Electro back cancel descending interface tone',
+  'electro/error': 'Electro error denied electric buzz',
   'retro/coin': 'Coin pickup collect reward jingle',
   'retro/jump1': 'Arcade jump bounce platformer',
   'retro/jump2': 'Soft jump spring bounce platformer',

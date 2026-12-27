@@ -1140,6 +1140,7 @@ export default function Workspace({ type, data, children }) {
             autoRetry={data.autoRetryPreview ?? false}
             active={workspaceActive}
             {...liveCode}
+            enableProgramAudio={type === 'html'}
             captureEnabled
             onConsole={hasConsole ? handleConsole : undefined}
             programCode={isJsMode ? editedSource : undefined}

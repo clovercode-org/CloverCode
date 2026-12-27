@@ -6,6 +6,7 @@
 import RoleBadges from '../RoleBadges';
 import { Link, useNavigate } from 'react-router-dom';
 import ProfileAvatar from '../ProfileAvatar';
+import DocumentationNote from '../DocumentationNote';
 import ProjectHeaderActions from './ProjectHeaderActions';
 import { useEffect, useState } from 'react';
 import { contentId, contentRequest } from '../../lib/content-api';
@@ -258,7 +259,7 @@ export default function Heading({ project, setProject, currentUserId, documentat
 						<p className="docs-eyebrow">ProcessingJS · {documentation.categoryTitle}</p>
 						<p><code>{documentation.signature}</code></p>
 						<p>{documentation.description}</p>
-						{documentation.note && <p className="docs-callout">{documentation.note}</p>}
+						<DocumentationNote note={documentation.note} />
 						<p className="docs-note">Edit the code below to experiment. The preview runs automatically.
 							{' '}Save creates your own program; it does not change this reference example.</p>
 					</div>

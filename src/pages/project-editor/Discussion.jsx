@@ -5,14 +5,15 @@
 import { useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import Comment from '../../components/Comment';
 import CommentThread from '../../components/CommentThread';
-import { contentRequest } from '../../lib/content-api';
+import { contentId, contentRequest } from '../../lib/content-api';
+import { discussionCategory } from '../../lib/discussionLinks';
 import { supabase } from '../../lib/supabase';
 import ProjectSectionSkeleton from '../../components/ProjectSectionSkeleton';
 import { buildThreads, sortThreads } from '../../lib/discussions';
 import { createComment, removeComment, setCommentPin, updateComment } from '../../lib/comment-actions';
 import { saveCommentVote } from '../../lib/comment-votes';
 import { loadProjectComments } from '../../lib/community-comments';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 /**
  * Returns the comment ID supplied by the `comment` URL parameter.
@@ -20,8 +21,8 @@ import { useNavigate } from 'react-router-dom';
  * @memberof module:pages/project-editor/Discussion~
  * @returns {?string} The requested comment ID, or `null` if none was supplied.
  */
-function getFocusedCommentId() {
-  const params = new URLSearchParams(location.href.split("?")[1] || "");
+function getFocusedCommentId(search) {
+  const params = new URLSearchParams(search);
   const cmt = params.get("comment");
   
   return cmt;
@@ -33,7 +34,6 @@ const discussionTabs = [
   { id: 'tips_thanks', label: 'Comments' },
 ];
 
-let focused = false;
 /**
  * Scrolls to and highlights a URL-linked comment once.
  * @param {HTMLElement} commentDOM
@@ -43,15 +43,6 @@ let focused = false;
  * @memberof module:pages/project-editor/Discussion~
  * @returns {void}
  */
-const onFocusedLoaded = (commentDOM, commentId, setHighlighted) => {
-  if(focused == commentId) return;
-  commentDOM.scrollIntoView({
-    behavior: "smooth",
-    block: "center",
-  });
-  setHighlighted(true);
-  focused = commentId;
-}
 
 /**
  * Renders all project discussions.
@@ -71,8 +62,38 @@ export default function Discussion({
   helpRequestCallbackRef,
 }) {
   const navigate = useNavigate();
-  const focusId = getFocusedCommentId();
-  const [discussionTab, setDiscussionTab] = useState('tips_thanks');
+  const location = useLocation();
+  const focusId = getFocusedCommentId(location.search);
+  const params = new URLSearchParams(location.search);
+  const hintedCategory = params.get('category');
+  const linkKey = `${project?.id}:${location.key}:${focusId ?? ''}`;
+  const [tabChoice, setTabChoice] = useState(null);
+  const [resolvedLink, setResolvedLink] = useState(null);
+  const discussionTab = tabChoice?.key === linkKey ? tabChoice.tab
+    : resolvedLink?.key === linkKey ? resolvedLink.tab : discussionCategory(hintedCategory);
+  const setDiscussionTab = useCallback(tab => setTabChoice({ key: linkKey, tab }), [linkKey, setTabChoice]);
+  const focusedRef = useRef(null);
+  const onFocusedLoaded = useCallback((element, commentId, setHighlighted) => {
+    const key = `${linkKey}:${commentId}`;
+    if (focusedRef.current === key) return;
+    focusedRef.current = key;
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setHighlighted(true);
+  }, [linkKey]);
+
+  useEffect(() => {
+    if (!focusId || hintedCategory || !project?.id) return;
+    let active = true;
+    // Older links contain only an ID; discover which discussion contains it.
+    const legacy = supabase.from('project_comments').select('category')
+      .eq('id', focusId).eq('project_id', project.id).maybeSingle();
+    const fresh = contentRequest(`/api/v2/comments/${contentId(focusId)}`, { session }).catch(() => null);
+    void Promise.all([Promise.resolve(legacy).catch(() => null), fresh]).then(([old, newer]) => {
+      const row = old?.data || newer?.comment || newer;
+      if (active && row?.category) setResolvedLink({ key: linkKey, tab: discussionCategory(row.category) });
+    });
+    return () => { active = false; };
+  }, [focusId, hintedCategory, project?.id, session, linkKey]);
   const [commentSort, setCommentSort] = useState('recent');
   const [submittingComment, setSubmittingComment] = useState(false);
   const [commentText, setCommentText] = useState('');
@@ -86,14 +107,15 @@ export default function Discussion({
   const userInfoCache = useRef({});
   const discussionSectionRef = useRef({});
 
-  const comments = discussionData.comments;
+  const discussionKey = `${project?.id}:${discussionTab}`;
+  const comments = useMemo(() => discussionData.key === discussionKey ? discussionData.comments : [], [discussionData, discussionKey]);
   const threads = useMemo(() => buildThreads(comments), [comments]);
   const sortedThreads = useMemo(() => sortThreads(threads, commentSort), [threads, commentSort]);
 
   const isProjectOwner = project?.author_id === session?.user.id;
   const canPinComments = isProjectOwner, canStartHelpRequest = isProjectOwner;
-  const commentsLoading = Boolean(project?.is_published && !discussionData.hasLoaded);
-  const discussionLoadError = project.hasLoaded ? discussionData.error : '';
+  const commentsLoading = Boolean(project?.is_published && (!discussionData.hasLoaded || discussionData.key !== discussionKey));
+  const discussionLoadError = discussionData.key === discussionKey ? discussionData.error : '';
   const discussionError = discussionActionError || discussionLoadError;
   const isModerator = Boolean(moderatorCheck.hasLoaded && moderatorCheck.isModerator);
   const moderatorError = moderatorCheck.hasLoaded ? moderatorCheck.error : '';
@@ -106,6 +128,7 @@ export default function Discussion({
       .then(comments => {
         if (!active) return;
         setDiscussionData({
+          key: `${project.id}:${discussionTab}`,
           hasLoaded: true,
           comments,
           error: '',
@@ -114,6 +137,7 @@ export default function Discussion({
       .catch(loadError => {
         if (!active) return;
         setDiscussionData({
+          key: `${project.id}:${discussionTab}`,
           hasLoaded: true,
           comments: [],
           error: loadError instanceof Error ? loadError.message : String(loadError),
@@ -148,7 +172,7 @@ export default function Discussion({
   }, [session]);
 
   // Switches to the help tab and scrolls to it
-  helpRequestCallbackRef.current = useCallback(() => {
+  const openHelpRequest = useCallback(() => {
     setDiscussionTab('help');
     setReplyTo(null);
     setCommentText('');
@@ -157,7 +181,15 @@ export default function Discussion({
     window.requestAnimationFrame(() => {
       discussionSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-  }, []);
+  }, [setDiscussionTab]);
+
+  useEffect(() => {
+    if (!helpRequestCallbackRef) return;
+    helpRequestCallbackRef.current = openHelpRequest;
+    return () => {
+      if (helpRequestCallbackRef.current === openHelpRequest) helpRequestCallbackRef.current = null;
+    };
+  }, [helpRequestCallbackRef, openHelpRequest]);
 
   /**
    * Posts a comment or reply after checking authentication and account standing.
@@ -220,13 +252,20 @@ export default function Discussion({
    * @memberof module:pages/project-editor/Discussion~
    * @returns {void}
    */
-  function replyToComment(comment) {
+  function replyToComment(comment, thread = comment) {
     if (!session) {
       navigate("/login");
       return;
     }
-    setReplyTo(comment);
-    setReplyText('');
+    setReplyTo(thread);
+    const author = Array.isArray(comment.profiles) ? comment.profiles[0] : comment.profiles;
+    setReplyText(author?.username ? `@${author.username} ` : '');
+    window.requestAnimationFrame(() => {
+      const input = document.getElementById(`reply-${thread.id}`);
+      input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      input?.focus({ preventScroll: true });
+      input?.setSelectionRange(input.value.length, input.value.length);
+    });
   }
 
   /**
@@ -380,9 +419,10 @@ export default function Discussion({
                 submitting: submittingComment
               }}
             /> : <p className="help-request-note">Only the program owner can create a help request. You can still reply to an existing request.</p>
-          : <button className="comment-signin" onClick={() => navigate("/login")}>Sign in</button>}
+          : <button className="comment-signin" onClick={() => navigate("/login")}>Sign in to join the discussion</button>}
         {!discussionLoadError && !commentsLoading && threads.length > 0 && (
           <div className="comments-toolbar">
+            <span className="comments-total">{threads.length} {threads.length === 1 ? 'thread' : 'threads'}</span>
             <label htmlFor="comment-sort">Sort by:</label>
             <select
               id="comment-sort"
