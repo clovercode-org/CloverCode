@@ -262,6 +262,7 @@
 
 .resizable-workspace > .workspace-panel { min-height: 0; }
 .resizable-workspace > .preview-panel { width: 100%; justify-self: stretch; }
+.resizable-workspace > .preview-panel:not(.is-fullscreen) { align-self: start; max-height: 100%; }
 .resizable-workspace .panel-heading { flex-shrink: 0; }
 .resizable-workspace .project-editor-panel > :has(> .cm-editor) {
   flex: 1 1 0;
