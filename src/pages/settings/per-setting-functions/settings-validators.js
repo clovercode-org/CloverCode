@@ -24,5 +24,16 @@ export default {
 
 				return value;
 			});
-	}
+	},
+
+	defaultlanguage(data) {
+		const value = data.value;
+		return Promise.reject("not implemented");
+	},
+
+	receivenotifications(data) {
+		const value = data.value;
+		return Promise.reject("not implemented");
+	},
+
 }

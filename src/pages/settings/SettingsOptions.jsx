@@ -6,7 +6,8 @@ function getDisplayedSettings (settings, tab) {
 	else return settings.filter(x => x.tab === tab);
 }
 
-function ErrorMessage ({ message, onAnimationEnd}) {
+function ErrorMessage ({ message, onAnimationEnd }) {
+	if (!message) return null;
 	return (<p className="settings-error" onAnimationEnd={onAnimationEnd}> {message} </p>);
 }
 

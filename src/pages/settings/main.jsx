@@ -4,6 +4,7 @@ import { useAuth } from '../../lib/AuthContext'
 import { supabase } from '../../lib/supabase'
 
 import loadSettings from '../../lib/load-settings.ts';
+import saveSettings from '../../lib/save-settings.ts';
 import settingsConfig from './config/settings-config.js';
 
 import settingsFinders from './per-setting-functions/settings-finders.js';
@@ -14,9 +15,28 @@ import SettingsHero from './SettingsHero';
 import SettingsTabBar from './SettingsTabBar';
 import SettingsOptions from './SettingsOptions';
 
+function applySettings (data) {
 
-function applySettings (settings) {
+	const promises = [];
 
+	console.log(data);
+	
+	for (const i in data.settings) {
+		
+		if (data.previousSettings[i] === data.settings[i]) continue;
+
+		const validatorData = {...data.validatorData, value: data.settings[i]}
+
+		let p = Promise.resolve();
+
+		if (settingsValidators[i]) p.then(() => settingsValidators[i](validatorData));
+
+		p.then(settingsAppliers[i](validatorData));
+
+		promises.push(p);
+	}
+
+	return Promise.all(promises);
 }
 
 function validateSetting (data) {
@@ -57,6 +77,24 @@ function LoadingError ({ message }) {
 	return (<p className="state-message">Error loading settings. { message } </p>)
 }
 
+function ActionBar ({ data }) {
+	const { unsavedSettings, applySettings } = data;
+
+	if (unsavedSettings.length === 0) return null;
+
+	return (
+		<div className="settings-action-bar">
+			<p> You Have Unsaved Settings. </p>
+			<button
+				type="button"
+				onClick={() => applySettings()}
+			>
+				Apply Changes
+			</button>
+		</div>
+	);
+}
+
 export default function Settings () {
 	
 	const { session } = useAuth();
@@ -70,39 +108,62 @@ export default function Settings () {
 	// Array of ["id", "value"] for settings
 	const [unsavedSettings, setUnsavedSettings] = useState([]);
 
-	useEffect(() => {
+	const getUnsavedSettings = _ => {return { ...settingsData, ...Object.fromEntries(unsavedSettings) }}
 
-		let canceled = false;
+	function load (getCanceled) {
+		setStatus("loading");
+		setError("");
+		setSettingsData(null);
+		setUnsavedSettings([]);
 
 		loadSettings(session)
 			.then(data => {
-				if (canceled) return;
+				if (getCanceled()) return;
 				setSettingsData(data);
 				setStatus("loaded");
 			})
 			.catch(e => {
-				if (canceled) return;
+				if (getCanceled()) return;
 				setError(e.message || e.toString());
 				setStatus("error");
 			})
+	}
+
+	useEffect(() => {
+
+		let canceled = false;
+
+		load(() => canceled);
 
 		return () => { canceled = true; };
-
 	}, [session])
 
-	
-
-	const _changeSetting = (settingId, value) =>
-		changeSetting({
+	const _changeSetting = (settingId, value) => {
+		return changeSetting({
 			settingId, value, settingsConfig, settingsData, unsavedSettings, setUnsavedSettings,
 			validatorData: { session, supabase, },
 		});
+	}
+
+	const _applySettings = () => {
+		const settings = getUnsavedSettings();
+		
+		return applySettings({
+			previousSettings: settingsData,
+			settings, settingsConfig,
+			validatorData: { session, supabase, },
+		}).then(_ => {
+			saveSettings(settings, session);
+		}).then(_ => {
+			load(_ => false);
+		});
+	}
 
 	const optionsData = {
 		session,
 		currentTab,
 		settingsConfig,
-		settingsData: { ...settingsData, ...Object.fromEntries(unsavedSettings) },
+		settingsData: getUnsavedSettings(),
 		changeSetting: _changeSetting,
 	}
 
@@ -117,12 +178,17 @@ export default function Settings () {
 					currentTab={currentTab}
 					setCurrentTab={setCurrentTab}
 				/>
+
+				<div className="setings-right-side">
+
+					<ActionBar data={{ unsavedSettings, applySettings: _applySettings }} />
 				
-				{status === "loading" && <LoadingOptionsMessage />}
-				{status === "error" && <LoadingError message={error}/>}
-				{unsavedSettings.length > 0 && <p>unsaved settings</p>}
-				{status === "loaded" && <SettingsOptions data={optionsData}/>}
+					{status === "loading" && <LoadingOptionsMessage />}
+					{status === "error" && <LoadingError message={error}/>}
+					
+					{status === "loaded" && <SettingsOptions data={optionsData}/>}
 				
+				</div>
 				
 			</div>
 		</main>
