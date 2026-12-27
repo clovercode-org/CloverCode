@@ -9,15 +9,26 @@ let vite;
 let NewProgramGate;
 let NewProgramGateView;
 let SaveButton;
+let authState;
 
 before(async () => {
   vite = await createServer({
+    plugins: [{
+      name: 'test-auth-context',
+      enforce: 'pre',
+      load(id) {
+        if (id.replaceAll('\\', '/').endsWith('/src/lib/AuthContext.jsx')) {
+          return 'export const authState = { session: null }; export const useAuth = () => authState;';
+        }
+      },
+    }],
     server: { middlewareMode: true },
     appType: 'custom',
     optimizeDeps: { noDiscovery: true, entries: [] },
   });
   ({ default: NewProgramGate, NewProgramGateView } = await vite.ssrLoadModule('/src/components/NewProgramGate.jsx'));
   ({ default: SaveButton } = await vite.ssrLoadModule('/src/components/CodeEditor/Buttons/SaveButton.jsx'));
+  ({ authState } = await vite.ssrLoadModule('/src/lib/AuthContext.jsx'));
 });
 
 after(async () => { await vite?.close(); });
@@ -52,13 +63,18 @@ test('losing a session keeps an open editor mounted and offers sign-in in anothe
 });
 
 test('missing user IDs never show Save as an owner action', () => {
-  const project = { author_id: undefined };
-  const renderSave = userId => renderToString(createElement(SaveButton, {
-    userId, project, savingProject: false, editorReady: true, saveProgram() {},
-  }));
-  assert.doesNotMatch(renderSave(undefined), /Save/);
-  assert.match(renderToString(createElement(SaveButton, {
-    userId: 'user-1', project: { author_id: 'user-1' },
-    savingProject: false, editorReady: true, saveProgram() {},
-  })), /Save/);
+  const renderSave = (session, authorId) => {
+    authState.session = session;
+    return renderToString(createElement(SaveButton, {
+      project: { author_id: authorId }, savingProject: false, editorReady: true, saveProgram() {},
+    }));
+  };
+  try {
+    assert.doesNotMatch(renderSave(null, undefined), /Save/);
+    assert.doesNotMatch(renderSave({ user: {} }, undefined), /Save/);
+    assert.doesNotMatch(renderSave({ user: { id: 'other-user' } }, 'user-1'), /Save/);
+    assert.match(renderSave({ user: { id: 'user-1' } }, 'user-1'), /Save/);
+  } finally {
+    authState.session = null;
+  }
 });

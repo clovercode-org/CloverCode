@@ -15,7 +15,7 @@ import { useAuth } from "../../../lib/AuthContext";
 export default function SaveButton({ project, savingProject, editorReady, saveProgram }) {
   const { session } = useAuth();
 
-  if (!project || !session) return null;
+  if (!project || !session?.user?.id) return null;
   if (session.user.id !== project.author_id) return null;
 
   const disabled = savingProject || !editorReady;
