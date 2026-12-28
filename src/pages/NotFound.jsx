@@ -61,13 +61,13 @@ export default function NotFound() {
           We went looking for a four-leaf clover to guide you back, but we haven&apos;t drawn one yet.
           Guess this page isn&apos;t feeling lucky!
         </p>
-        <Link className="not-found__home-link" to="/">
+        <Link className="not-found__home-link" to="/browse">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z" />
           </svg>
           <span>Go Home</span>
         </Link>
-        <Link className="not-found__browse-link" to="/">
+        <Link className="not-found__browse-link" to="/browse">
           Back to Browse <span aria-hidden="true">→</span>
         </Link>
       </section>

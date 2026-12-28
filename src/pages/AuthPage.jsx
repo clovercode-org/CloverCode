@@ -123,7 +123,7 @@ export default function AuthPage() {
   const signup = location.pathname === '/register';
   const returnTo = /^\/new\/(html|js|pjs|shader)$/.test(location.state?.returnTo ?? '')
     ? location.state.returnTo
-    : '/';
+    : '/browse';
 
   if (session) return <Navigate to={returnTo} replace />;
 

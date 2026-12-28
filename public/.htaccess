@@ -1,0 +1,19 @@
+# Clean URLs for CloverCode. Uploaded to public_html with each deploy.
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Send typed or bookmarked .html addresses to the clean ones.
+  RewriteCond %{THE_REQUEST} \s/+index\.html[\s?]
+  RewriteRule ^index\.html$ / [R=301,L]
+  RewriteCond %{THE_REQUEST} \s/+privacy\.html[\s?]
+  RewriteRule ^privacy\.html$ /privacy [R=301,L]
+  RewriteRule ^privacy/?$ privacy.html [L]
+
+  # Anything that isn't a real file or folder is a page inside the app.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_URI} !^/assets/
+  RewriteRule ^ app/index.html [L]
+</IfModule>

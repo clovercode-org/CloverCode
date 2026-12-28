@@ -60,7 +60,10 @@ def main():
         ftp.prot_p()
         ftp.set_pasv(True)
         root = ftp.pwd()
-        for path in assets + pages:
+        # The URL rules go last, once the pages they point to are in place.
+        rules = [path for path in assets if path.name == ".htaccess"]
+        assets = [path for path in assets if path not in rules]
+        for path in assets + pages + rules:
             upload(ftp, root, build, path)
     print(f"Uploaded {len(files)} files ({sum(p.stat().st_size for p in files)} bytes) to the hosted site")
 

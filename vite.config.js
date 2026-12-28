@@ -19,6 +19,27 @@ const jsWithJsx = {
   },
 }
 
+// Local copy of the rewrite rules in public/.htaccess, for `dev` and `preview`.
+function cleanUrls() {
+  let base
+  const rewrite = (req, _res, next) => {
+    const [path, query] = req.url.split(/\?(.*)/s)
+    const route = path.startsWith(base) ? path.slice(base.length) : null
+    if (route === 'privacy') req.url = `${base}privacy.html`
+    // Vite's own URLs and real files contain a dot or start with "@".
+    else if (route && !/^(@|src\/|node_modules\/|assets\/|app\/?$)|\./.test(route)) {
+      req.url = `${base}app/index.html${query ? `?${query}` : ''}`
+    }
+    next()
+  }
+  return {
+    name: 'clean-urls',
+    configResolved(config) { base = config.base },
+    configureServer(server) { server.middlewares.use(rewrite) },
+    configurePreviewServer(server) { server.middlewares.use(rewrite) },
+  }
+}
+
 export default defineConfig({
   // GitHub Pages uses a subpath; CloverCode hosting sets the domain root.
   base: process.env.DEPLOY_BASE_PATH || '/KACP-Alternative-WIP/',
@@ -57,7 +78,7 @@ export default defineConfig({
       logLevels: ['log', 'info', 'warn', 'error', 'debug'],
     },
   },
-  plugins: [jsWithJsx, react(), svgr()],
+  plugins: [cleanUrls(), jsWithJsx, react(), svgr()],
   build: {
     rollupOptions: {
       // Two pages: the cover page at the site root, and the app at /app/

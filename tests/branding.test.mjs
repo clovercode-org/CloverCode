@@ -21,12 +21,12 @@ test('navigation and both page favicons use the shared Clover logo', async () =>
 test('navigation marks documentation subpages active without highlighting Browse Projects', async () => {
   const source = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.ok(source.includes('<NavLink to="/docs">Documentation</NavLink>'));
-  assert.ok(source.includes('<NavLink to="/" end>Browse Projects</NavLink>'));
-  for (const path of ['/docs', '/docs/processingjs', '/docs/processingjs/rect', '/']) {
+  assert.ok(source.includes('<NavLink to="/browse" end>Browse Projects</NavLink>'));
+  for (const path of ['/docs', '/docs/processingjs', '/docs/processingjs/rect', '/browse']) {
     const render = (to, end) => renderToString(createElement(MemoryRouter, { initialEntries: [path] },
       createElement(NavLink, { to, end }, 'Link')));
     assert.equal(render('/docs').includes('aria-current="page"'), path.startsWith('/docs'));
-    assert.equal(render('/', true).includes('aria-current="page"'), path === '/');
+    assert.equal(render('/browse', true).includes('aria-current="page"'), path === '/browse');
   }
 });
 

@@ -6,7 +6,7 @@ export default function NotificationsLoading({ onClose }) {
   const navigate = useNavigate();
   const close = onClose || (() => {
     const background = location.state?.backgroundLocation;
-    navigate(background ? `${background.pathname}${background.search || ''}` : '/', { replace: true });
+    navigate(background ? `${background.pathname}${background.search || ''}` : '/browse', { replace: true });
   });
   return <main className="notifications-page" aria-label="Notifications">
     <section className="notifications-card" aria-busy="true">
