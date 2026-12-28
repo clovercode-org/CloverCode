@@ -70,14 +70,13 @@ function Game({ game, userId, loading }) {
 
   return (
     <main className="arcade">
-      <p><Link className="back-link" to="/arcade">Back to Arcade</Link></p>
-      <div className="project-title-row">
-        <h1>{game.title}</h1>
+      <div className="arcade-navigation">
+        <Link className="back-link" to="/arcade">Back to Arcade</Link>
         {board?.best != null && <span>Your best: {board.best}{rank ? ` (rank #${rank})` : ''}</span>}
       </div>
 
+      <ArcadeProgram game={game} />
       <section className="arcade-card" aria-label="Game">
-        <ArcadeProgram game={game} />
         <div className="arcade-stage">
           <canvas ref={canvasRef} width={game.width} height={game.height} aria-label={game.title} />
           {status === 'playing' && game.hud && <p className="arcade-hud">{game.hud(hud)}</p>}

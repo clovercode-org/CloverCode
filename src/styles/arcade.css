@@ -12,6 +12,17 @@
   vertical-align: middle;
 }
 .arcade { width: min(900px, 100% - 32px); margin: 32px auto; }
+.arcade-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.arcade-navigation .back-link { margin-bottom: 0; }
 .arcade-card {
   margin-top: 24px;
   overflow: hidden;
@@ -19,7 +30,7 @@
   border-radius: var(--bigger-radius);
   background: var(--surface);
 }
-.arcade-card-title, .arcade-controls, .arcade-program {
+.arcade-card-title, .arcade-controls {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -28,9 +39,8 @@
   padding: 14px 20px;
 }
 .arcade-card-title h2 { margin: 0; }
-.arcade-program .project-above-bar { margin-top: 0; }
-.arcade-program .project-heading-actions { gap: 16px; }
-.arcade-program [role="alert"] { flex-basis: 100%; margin: 0; color: var(--urgent); }
+.arcade .project-heading h1 a { color: inherit; text-decoration: none; }
+.arcade .project-heading h1 a:hover { text-decoration: underline; }
 .arcade-card-title span, .arcade-controls, .arcade-note { color: var(--muted); }
 .arcade-stage { position: relative; background: #101329; }
 .arcade-stage canvas { display: block; width: 100%; height: auto; touch-action: none; }

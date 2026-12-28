@@ -16,19 +16,28 @@ test('Arcade shows program controls only for the matching project', async t => {
   });
   t.after(() => vite.close());
   const { ProgramBar } = await vite.ssrLoadModule('/src/arcade/ArcadeProgram.jsx');
-  const game = { projectId: 'original', author: 'Creator' };
-  const project = { id: 'original', author_id: 'player', profiles: { username: 'Creator' } };
+  const game = { projectId: 'original', title: 'Game', author: 'Creator' };
+  const project = {
+    id: 'original', title: 'Published game', is_published: true,
+    author_id: 'player', profiles: { username: 'Creator' },
+    created_at: '2026-12-01T12:00:00Z', updated_at: '2026-12-02T12:00:00Z',
+  };
   const render = row => renderToStaticMarkup(createElement(MemoryRouter, null,
     createElement(ProgramBar, { game, project: row })));
 
   const bar = render(project);
-  assert.match(bar, /href="\/project\/original"/);
+  assert.match(bar, /<h1><a [^>]*href="\/project\/original"[^>]*>Published game<\/a><\/h1>/);
+  assert.match(bar, /Report this program/);
+  assert.match(bar, /Star this program/);
+  assert.match(bar, /Created /);
+  assert.match(bar, /Updated /);
+  assert.ok(bar.includes(project.created_at) && bar.includes(project.updated_at));
   assert.match(bar, /href="\/profile\/player"/);
   assert.match(bar, /Loading subscribers/);
   assert.match(bar, /Vote Up/);
 
-  for (const row of [null, { ...project, id: 'previous' }]) {
+  for (const row of [null, { ...project, id: 'previous' }, { ...project, is_published: false }]) {
     assert.match(render(row), /by Creator/);
-    assert.doesNotMatch(render(row), /href=|Vote Up|Loading subscribers/);
+    assert.doesNotMatch(render(row), /href=|Vote Up|Loading subscribers|Star this program|Report this program/);
   }
 });
