@@ -42,7 +42,7 @@ export default function Notifications() {
     const background = location.state?.backgroundLocation;
     navigate(background
       ? `${background.pathname}${background.search || ''}${background.hash || ''}`
-      : '/',
+      : '/browse',
     { replace: true });
   }, [location.state?.backgroundLocation, navigate, modMessageOpen]);
 
@@ -201,7 +201,7 @@ export default function Notifications() {
      * @memberof module:pages/Notifications~
      */
     function openPage(id) {
-      window.open(import.meta.env.BASE_URL + "app/#/"+ id, "_blank", "noopener,noreferrer");
+      window.open(import.meta.env.BASE_URL + id, "_blank", "noopener,noreferrer");
     }
 
     if (notification.notification_type === 'contributor_invite') {

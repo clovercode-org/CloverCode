@@ -3,7 +3,6 @@
  * @module pages/profile/main
  */
 import { useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom';
 import { useAuth } from '../../lib/AuthContext'
 import { supabase } from '../../lib/supabase'
 import handleSubscribe from './subscribe';
@@ -24,8 +23,7 @@ import loadProfile from '../../lib/load-profile.ts';
  * @function Profile
  * @memberof module:pages/profile/main~
  */
-export default function Profile() {
-  const { id } = useParams()
+export default function Profile({ id }) {
   const { session, loading: authLoading, profileRevision } = useAuth()
   const sessionRef = useRef(session);
   const [profile, setProfile] = useState(null)

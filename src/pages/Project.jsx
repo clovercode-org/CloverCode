@@ -187,7 +187,7 @@ export default function Project() {
           <h1>Unavailable</h1>
           <p role="alert">{error || 'This project doesn’t exist or isn’t available to you.'}</p>
           <button className="button-secondary" type="button" onClick={() => setLoadRevision(value => value + 1)}>Try again</button>
-          <Link className="button-primary" to="/">Browse</Link>
+          <Link className="button-primary" to="/browse">Browse</Link>
         </section>
       </main>
     );

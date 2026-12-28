@@ -23,7 +23,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import timeAgo from '../lib/timeAgo'
 
-const baseURL = `${import.meta.env.BASE_URL}app/#/`;
+const baseURL = import.meta.env.BASE_URL;
 /**
  * Confirmation dialog for a moderator action.
  * @param {Object} props `actionName`, `action` and `setVerifyOpen`.
@@ -574,9 +574,9 @@ const ModCenter = () => {
                         const reporterProfile = report.profiles;
                         const target = targets[index] ?? {};
                         const targetHref = report.target_type === 'program'
-                            ? `${import.meta.env.BASE_URL}app/#/project/${report.target_id}`
+                            ? `${import.meta.env.BASE_URL}project/${report.target_id}`
                             : report.target_type === 'user'
-                              ? `${import.meta.env.BASE_URL}app/#/profile/${report.target_id}`
+                              ? `${import.meta.env.BASE_URL}profile/${report.target_id}`
                               : null;
                         const targetName = target.title ?? target.username ?? (report.target_type === 'post' ? 'comment' : 'Reported content');
                         // console.log(target)
@@ -585,7 +585,7 @@ const ModCenter = () => {
                                 <div className='report-log-title'>
                                     <ProfileAvatar avatarUrl={reporterProfile?.avatar_url} />
                                     <h3>
-                                        <a href={`${import.meta.env.BASE_URL}app/#/profile/${report.reporter_id}`}>{reporterProfile?.username ?? 'Member'}</a>
+                                        <a href={`${import.meta.env.BASE_URL}profile/${report.reporter_id}`}>{reporterProfile?.username ?? 'Member'}</a>
                                         {' '}reported on {report.target_type}{' '}
                                         {targetHref
                                             ? <a target="_blank" rel="noreferrer" href={targetHref}>{targetName}</a>

@@ -21,7 +21,7 @@ export default function Nav() {
   const location = useLocation()
   const notificationBackground = location.pathname === '/notifications'
     ? location.state?.backgroundLocation ??
-      { ...location, pathname: '/', search: '', hash: '', state: null }
+      { ...location, pathname: '/browse', search: '', hash: '', state: null }
     : location
   const profileStatus = useProfileStatus(userId)
   const communityUsername = profileStatus?.username
@@ -68,9 +68,9 @@ export default function Nav() {
 
   return (
     <header className="site-header">
-      <Link className="brand" to="/">KACL</Link>
+      <Link className="brand" to="/browse">KACL</Link>
       <nav className="site-nav" aria-label="Main navigation">
-        <Link to="/">Browse</Link>
+        <Link to="/browse">Browse</Link>
         <Link to="/contests">Contests</Link>
         <Link className="nav-create" to="/new">New</Link>
         {session

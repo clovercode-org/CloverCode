@@ -178,7 +178,7 @@ export default function Settings({ project, setProject, projectTab, setProjectTa
       }
 
       setSettingOpen(false);
-      navigate('/');
+      navigate('/browse');
     } catch (deleteError) {
       setSettingError(deleteError instanceof Error ? deleteError.message : String(deleteError));
     } finally {
