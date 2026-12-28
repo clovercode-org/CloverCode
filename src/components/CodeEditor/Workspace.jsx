@@ -154,11 +154,11 @@ export default function Workspace({ type, data, children }) {
   const canvasWidth = data.canvasWidth ?? 400;
   const canvasHeight = data.canvasHeight ?? 400;
   const matchPreviewHeight = Boolean(data.matchPreviewHeight) && !workspaceFullscreen && !fullscreen;
-  // HTML sketches may cache innerWidth/innerHeight for mouse conversion at
-  // startup. Preserve that logical viewport when expanding the running page.
+  // Full screen HTML programs get a real window that size (and a resize event)
+  // instead of a magnified picture of the small one, which blurred canvases.
+  const fillScreen = fullscreen && type === 'html';
   const previewScale = previewBounds
-    ? Math.min(fullscreen && type === 'html' ? Infinity : 1,
-      previewBounds.width / canvasWidth, previewBounds.height / canvasHeight) : 1;
+    ? Math.min(1, previewBounds.width / canvasWidth, previewBounds.height / canvasHeight) : 1;
 
   const updateSplit = event => {
     const bounds = splitRef.current?.getBoundingClientRect();
@@ -1129,10 +1129,10 @@ export default function Workspace({ type, data, children }) {
         </div>
         <div className="preview-frame preview-frame-canvas" ref={previewContainerRef}
           style={!fullscreen ? { flex: '0 0 auto', height: canvasHeight * previewScale } : undefined}>
-          <div className="workspace-preview-scaler" style={{
+          <div className="workspace-preview-scaler" style={fillScreen ? { width: '100%', height: '100%' } : {
             width: canvasWidth * previewScale, height: canvasHeight * previewScale,
           }}>
-          <div style={{
+          <div style={fillScreen ? { width: '100%', height: '100%' } : {
             width: canvasWidth, height: canvasHeight,
             transform: `scale(${previewScale})`, transformOrigin: 'top left',
           }}>
@@ -1150,6 +1150,7 @@ export default function Workspace({ type, data, children }) {
             programCode={isJsMode ? editedSource : undefined}
             viewportWidth={canvasWidth}
             viewportHeight={canvasHeight}
+            scaleCanvasToFit={fillScreen}
             shaderBufferOptions={type === 'shader' ? shaderBufferOptions : undefined}
             shaderPaused={type === 'shader' ? shaderPaused : false}
           />
