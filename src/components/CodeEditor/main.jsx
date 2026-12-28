@@ -493,7 +493,11 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
 
   useLayoutEffect(() => {
     saveShortcutRef.current = () => {
-      if (editorReady && (project?.newly_made || (currentUserId && currentUserId === project?.author_id))) void save();
+      const isOwner = Boolean(currentUserId && currentUserId === project?.author_id);
+      const isContributor = Boolean(currentUserId && project?.project_contributors?.some(
+        contributor => contributor.user_id === currentUserId
+      ));
+      if (editorReady && (project?.newly_made || isOwner || isContributor)) void save();
     };
   });
 

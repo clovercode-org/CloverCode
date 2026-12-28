@@ -151,6 +151,7 @@ export default function Workspace({ type, data, children }) {
   const visibleFiles = files.filter(file => !hiddenFileNames.has(file.name.toLowerCase()));
   const canvasWidth = data.canvasWidth ?? 400;
   const canvasHeight = data.canvasHeight ?? 400;
+  const matchPreviewHeight = Boolean(data.matchPreviewHeight) && !workspaceFullscreen && !fullscreen;
   // HTML sketches may cache innerWidth/innerHeight for mouse conversion at
   // startup. Preserve that logical viewport when expanding the running page.
   const previewScale = previewBounds
@@ -172,13 +173,28 @@ export default function Workspace({ type, data, children }) {
   useEffect(() => {
     const container = previewContainerRef.current;
     if (!container || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(entries => {
-      const bounds = entries[0]?.contentRect;
-      if (bounds?.width > 0 && bounds.height > 0) setPreviewBounds({ width: bounds.width, height: bounds.height });
-    });
+    const split = splitRef.current;
+    const heading = previewPanelRef.current?.querySelector('.panel-heading');
+    const measure = () => {
+      const width = container.clientWidth;
+      // Use the workspace's available height, not the fitted frame's height,
+      // so shrinking the panel cannot feed back into the next scale calculation.
+      const height = fullscreen ? container.clientHeight
+        : (matchPreviewHeight ? Math.max(300, Math.min(window.innerHeight * .7, 820))
+          : split?.clientHeight ?? 0) - (heading?.offsetHeight ?? 42) - 2;
+      if (width > 0 && height > 0) setPreviewBounds(current =>
+        current?.width === width && current?.height === height ? current : { width, height });
+    };
+    const observer = new ResizeObserver(measure);
     observer.observe(container);
-    return () => observer.disconnect();
-  }, []);
+    if (split) observer.observe(split);
+    if (heading) observer.observe(heading);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [fullscreen, matchPreviewHeight]);
 
   useEffect(() => {
     const split = splitRef.current;
@@ -189,7 +205,8 @@ export default function Workspace({ type, data, children }) {
     if (initialSplitRef.current === key) return;
     const observer = new ResizeObserver(() => {
       const availableWidth = split.clientWidth - 12; // Divider width.
-      const availableHeight = container.clientHeight;
+      const heading = previewPanelRef.current?.querySelector('.panel-heading');
+      const availableHeight = split.clientHeight - (heading?.offsetHeight ?? 42) - 2;
       if (availableWidth <= 0 || availableHeight <= 0) return;
       // Match the initial pane to the canvas's height-constrained display width.
       // Afterwards only the user's divider actions change the split.
@@ -481,6 +498,7 @@ export default function Workspace({ type, data, children }) {
       className={workspaceClassName}
       aria-label="Program"
       style={{
+        height: matchPreviewHeight ? canvasHeight * previewScale + 44 : undefined,
         '--editor-share': `${editorShare}fr`,
         '--canvas-share': `${100 - editorShare}fr`,
         '--preview-width': `calc(${canvasWidth}px + 2px)`,
@@ -1060,6 +1078,7 @@ export default function Workspace({ type, data, children }) {
         onPointerCancel={() => setResizing(false)}
       />
       <section ref={previewPanelRef} className={`workspace-panel preview-panel${fullscreen ? ' is-fullscreen' : ''}`} aria-label="Preview"
+        style={!fullscreen ? { height: `calc(${canvasHeight * previewScale}px + 44px)` } : undefined}
         id={`${workspaceId}-preview`} hidden={isMobile && mobilePanel !== 'preview'}
         role={isMobile ? 'tabpanel' : undefined} aria-labelledby={isMobile ? `${workspaceId}-preview-tab` : undefined}>
         <div className="panel-heading">
@@ -1094,7 +1113,7 @@ export default function Workspace({ type, data, children }) {
               </button>
             </div>
           )}
-          <div className="preview-heading-actions">
+          {data.allowFullscreen !== false && <div className="preview-heading-actions">
             <FullscreenButton workspace onClick={toggleWorkspaceFullscreen}
               fullscreen={workspaceFullscreen} disabled={fullscreen} />
             <FullscreenButton
@@ -1102,9 +1121,10 @@ export default function Workspace({ type, data, children }) {
               fullscreen={fullscreen}
               disabled={!editorReady || workspaceFullscreen}
             />
-          </div>
+          </div>}
         </div>
-        <div className="preview-frame preview-frame-canvas" ref={previewContainerRef}>
+        <div className="preview-frame preview-frame-canvas" ref={previewContainerRef}
+          style={!fullscreen ? { flex: '0 0 auto', height: canvasHeight * previewScale } : undefined}>
           <div className="workspace-preview-scaler" style={{
             width: canvasWidth * previewScale, height: canvasHeight * previewScale,
           }}>
@@ -1120,6 +1140,7 @@ export default function Workspace({ type, data, children }) {
             autoRetry={data.autoRetryPreview ?? false}
             active={workspaceActive}
             {...liveCode}
+            enableProgramAudio={type === 'html'}
             captureEnabled
             onConsole={hasConsole ? handleConsole : undefined}
             programCode={isJsMode ? editedSource : undefined}

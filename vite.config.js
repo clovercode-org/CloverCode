@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react'
+import svgr from 'vite-plugin-svgr';
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, transformWithOxc } from 'vite'
@@ -56,7 +57,7 @@ export default defineConfig({
       logLevels: ['log', 'info', 'warn', 'error', 'debug'],
     },
   },
-  plugins: [jsWithJsx, react()],
+  plugins: [jsWithJsx, react(), svgr()],
   build: {
     rollupOptions: {
       // Two pages: the cover page at the site root, and the app at /app/

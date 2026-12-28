@@ -1,0 +1,13 @@
+CloverCode original electro sound effects
+
+The electro/ sound effects, including the loopable thrust engine, were
+synthesized for this project by scripts/generate_electro_audio.py.
+No third-party samples, melodies, recordings, or sound packs were used.
+
+These generated effects and recordings are dedicated to the public domain
+under CC0 1.0 Universal. Attribution is appreciated but not required.
+License text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+The generator source remains under the repository's source-code license.
+
+This notice does not cover the uploaded AlexZavesa MP3s. See alexzavesa.txt.

@@ -6,12 +6,14 @@
 import RoleBadges from '../RoleBadges';
 import { Link, useNavigate } from 'react-router-dom';
 import ProfileAvatar from '../ProfileAvatar';
+import DocumentationNote from '../DocumentationNote';
 import ProjectHeaderActions from './ProjectHeaderActions';
 import { useEffect, useState } from 'react';
 import { contentId, contentRequest } from '../../lib/content-api';
 import { useAuth } from '../../lib/AuthContext';
 import handleSubscribe from '../../pages/profile/subscribe';
 import { supabase } from '../../lib/supabase';
+import SpinOffIcon from "../../assets/fork.svg?react";
 
 /**
  * @param {Object|Object[]} profiles A joined profile, possibly wrapped in an array.
@@ -28,7 +30,7 @@ function getProfile(profiles) {
  * @function VisibilityBadge
  * @memberof module:components/CodeEditor/Heading~
  */
-function VisibilityBadge ({ project, currentUserId }) {
+function VisibilityBadge({ project, currentUserId }) {
 	if (project.newly_made) return null;
 	const published = Boolean(project.is_published);
 	if (published && (!currentUserId || currentUserId !== project.author_id)) return null;
@@ -49,8 +51,9 @@ function VisibilityBadge ({ project, currentUserId }) {
  * @function Title
  * @memberof module:components/CodeEditor/Heading~
  */
-function Title({ project }) {
-	return (<h1> {project?.title ?? "New Project"} </h1>);
+function Title({ project, to }) {
+	const title = project?.title ?? "New Project";
+	return <h1>{to ? <Link to={to} title="View program">{title}</Link> : title}</h1>;
 }
 
 /**
@@ -89,6 +92,60 @@ function formatExactProgramDate(value) {
 		second: '2-digit',
 		timeZoneName: 'short',
 	});
+}
+
+/**
+ * Spin-off info.
+ * @param {Object} props `project`.
+ * @function ParentProjectInfo
+ * @memberof module:components/CodeEditor/Heading~
+ */
+function ParentProjectInfo({ project }) {
+	const [parentProjectInfo, setParentProjectInfo] = useState({ hasLoaded: false, data: null, error: '' });
+
+	// Load parent project info
+	useEffect(() => {
+		if (!project?.parent_project_id) return;
+		let active = true;
+		setParentProjectInfo({ hasLoaded: false, contest: null, error: '' });
+		console.log(project.parent_project_id)
+		supabase
+			.from('projects')
+			.select('id,title,author_id,profiles(id,username,project_moderators(role))')
+			.eq('id', project.parent_project_id)
+			.maybeSingle()
+			.then(({ data, error: queryError }) => {
+				if (!active) return;
+				setParentProjectInfo({
+					hasLoaded: true,
+					data: queryError ? null : data,
+					error: queryError?.message ?? '',
+				});
+			})
+			.catch(queryError => {
+				if (!active) return;
+				setParentProjectInfo({
+					hasLoaded: true,
+					data: null,
+					error: queryError instanceof Error ? queryError.message : String(queryError),
+				});
+			});
+
+		return () => { active = false; };
+	}, [project?.parent_project_id]);
+
+	if (!project?.parent_project_id) return null;
+
+	return (
+		<p className="project-parent-info">
+			<SpinOffIcon />
+			Spin-off of <Link className="project-parent-link" to={`/project/${project.parent_project_id}`}>{parentProjectInfo.data?.title}</Link> by&nbsp;
+			<Link className="project-parent-link" to={`/profile/${parentProjectInfo.data?.author_id}`}>
+				{getProfile(parentProjectInfo.data?.profiles)?.username}
+				<RoleBadges roles={getProfile(parentProjectInfo.data?.profiles)?.project_moderators} />
+			</Link>
+		</p>
+	);
 }
 
 /**
@@ -244,21 +301,22 @@ function ContributorsBar({ project }) {
  * @function Heading
  * @memberof module:components/CodeEditor/Heading~
  */
-export default function Heading({ project, currentUserId, documentation, contestRules, setProjectActionError }) {
+export default function Heading({ project, setProject, currentUserId, documentation, contestRules, setProjectActionError, titleTo }) {
 	return (
 		<section className="project-heading">
 			<div className="project-heading-content">
 				{!documentation && <VisibilityBadge project={project} currentUserId={currentUserId} />}
 				<div className="project-title-row">
-					<Title project={project} />
+					<Title project={project} to={titleTo} />
 					{(!documentation && project.is_published) && <ProjectHeaderActions project={project} setProjectActionError={setProjectActionError} />}
 				</div>
+				<ParentProjectInfo project={project} />
 				{documentation ? (
 					<div className="docs-editor-information">
 						<p className="docs-eyebrow">ProcessingJS · {documentation.categoryTitle}</p>
 						<p><code>{documentation.signature}</code></p>
 						<p>{documentation.description}</p>
-						{documentation.note && <p className="docs-callout">{documentation.note}</p>}
+						<DocumentationNote note={documentation.note} />
 						<p className="docs-note">Edit the code below to experiment. The preview runs automatically.
 							{' '}Save creates your own program; it does not change this reference example.</p>
 					</div>

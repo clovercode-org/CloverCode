@@ -8,10 +8,34 @@
  * @param {string} signature
  * @param {string} description
  * @param {string} example Sketch code.
- * @param {string} [note]
+ * @param {string|Object[]} [note] Plain text or titled bullet-list sections.
  * @returns {Object}
  */
 const entry = (id, signature, description, example, note = '') => ({ id, signature, description, example, note });
+
+const musicNotes = [
+  { title: 'Load and play', items: [
+    'Available in ProcessingJS, p5.js, and HTML script files. Use getMusic(name), then playMusic(track, options).',
+    'Click the quoted name in getMusic() to browse the picker. Search electro, arcade, menu, ambient, or piano.',
+    'Click or press a key to enable audio. Blocked autoplay retries after an interaction. Call playMusic when changing tracks, not every frame.',
+  ] },
+  { title: 'Playback options', items: [
+    'loop: true repeats the track. false plays once (the initial default).',
+    'volume: 0 to 1 sets the maximum volume. restart: true rewinds before playing.',
+    'Omitted options keep their previous values. Starting a different track pauses the previous track.',
+  ] },
+  { title: 'Fade-in and fade-out', items: [
+    'fadeIn: 1.2 ramps up over 1.2 seconds on start/resume and after each loop wrap. It also applies when you start a new playlist track.',
+    'fadeOut: 0.5 ramps down during the final half-second of a loop or one-shot track.',
+    'Both values are seconds and default to 0 (disabled). Set either option to 0 to disable an earlier fade.',
+    'Each fade is capped at half the track duration. The quieter gain wins if fades overlap. Fades add no silent delay and do not crossfade tracks.',
+  ] },
+  { title: 'Pause, stop, and playlists', items: [
+    'pauseMusic(track) keeps the position; playMusic(track) resumes with a fade-in. stopMusic(track) also rewinds.',
+    'Omit track from pauseMusic() or stopMusic() to control the active track. Pause, stop, and track changes cancel old fades.',
+    'getMusic() returns an audio element. With loop: false, use its ended event to start the next track. playMusic() returns a promise resolving to that element.',
+  ] },
+];
 
 export const processingCategories = [
   {
@@ -72,7 +96,7 @@ export const processingCategories = [
       entry('width', 'width / height', 'Read the canvas dimensions. Change canvas size through project settings.', 'textSize(24);\ntext(width + " × " + height, 120, 80);\nellipse(width / 2, height / 2, 140, 140);'),
       entry('draw', 'draw = function() { }', 'Assign a function that runs each frame to animate your program.', 'var x = 0;\ndraw = function() {\n    background(240, 248, 245);\n    ellipse(x, 200, 60, 60);\n    x = (x + 2) % width;\n};'),
       entry('playSound', 'playSound(sound)', 'Play an audio asset loaded with getSound. Trigger playback with a user interaction.', 'textSize(22);\ntext("Click the canvas for a sound", 35, 200);\nmouseClicked = function() {\n    playSound(getSound("retro/coin"));\n};', 'Load an effect with getSound(name). Click its quoted name for the searchable sound picker and preview player. playSound(sound, volume) accepts a volume from 0 to 1. Local effects are included in generated programs.'),
-      entry('playMusic', 'playMusic(music, options*) / pauseMusic(music*)', 'Play or resume background music. Options are loop, volume (0–1), and restart.', 'var music = getMusic("piano/bluebonnet");\ntextSize(22);\ntext("Click to play or resume", 55, 180);\ntext("Press a key to pause", 65, 220);\nmouseClicked = function() {\n    playMusic(music, { loop: true, volume: 0.4 });\n};\nkeyPressed = function() {\n    pauseMusic(music);\n};', 'Load a track with getMusic(name); click its quoted name for the music picker. Search arcade, battle, menu, ambient, or piano in the picker. pauseMusic(music) pauses, playMusic(music) resumes, and stopMusic(music) stops and rewinds. Omit the track from pauseMusic/stopMusic to control the active track. loop: true repeats when the track ends; loop: false plays to the end once. Looping is off initially. Omitted options keep their previous values. restart: true rewinds before playing. Starting a different track pauses the previous one. If the browser blocks autoplay, playback retries on the next click or keypress. Avoid calling it every frame in draw().'),
+      entry('playMusic', 'playMusic(music, options*) / pauseMusic(music*)', 'Play or resume background music. Options are loop, volume (0–1), restart, fadeIn, and fadeOut (seconds).', 'var music = getMusic("electro/alexzavesa-cyberpunk");\ntextSize(22);\ntext("Click to play or resume", 55, 180);\ntext("Press a key to pause", 65, 220);\nmouseClicked = function() {\n    playMusic(music, { loop: true, volume: 0.4, fadeIn: 1.2, fadeOut: 0.5 });\n};\nkeyPressed = function() {\n    pauseMusic(music);\n};', musicNotes),
       entry('Program.restart', 'Program.restart()', 'Reload the preview to restart the program.', 'textSize(22);\ntext("Click to restart", 115, 200);\nmouseClicked = function() {\n    Program.restart();\n};'),
     ],
   },
@@ -179,7 +203,7 @@ export function filterProcessingCategories(search) {
   return processingCategories.map(category => ({
     ...category,
     entries: category.entries.filter(item =>
-      `${category.title} ${item.signature} ${item.description} ${item.note}`.toLowerCase().includes(term)),
+      `${category.title} ${item.signature} ${item.description} ${typeof item.note === 'string' ? item.note : JSON.stringify(item.note)}`.toLowerCase().includes(term)),
   })).filter(category => category.entries.length > 0);
 }
 

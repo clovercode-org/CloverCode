@@ -8,6 +8,8 @@ import { getDocumentationSection } from '../../lib/documentationSections';
 import Discussion from './Discussion';
 import SpinOffs from './SpinOffs';
 import Entries from './Entries';
+import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 const projectTabs = [
   { id: 'discussion', label: 'Discussion' },
@@ -44,6 +46,11 @@ export default function ProjectLowerSection({
     contestData
   }={},
 }) {
+  const location = useLocation();
+  const [dismissedLink, setDismissedLink] = useState(null);
+  const linkedDiscussion = new URLSearchParams(location.search).has('comment')
+    && dismissedLink !== location.key;
+  const activeTab = linkedDiscussion && isPublished ? 'discussion' : projectTab;
   return (
     <section className="project-lower-section">
       <div className="project-main-tabs" role="tablist" aria-label="Program information">
@@ -51,21 +58,20 @@ export default function ProjectLowerSection({
           (tab.id !== "spin-offs" || !isNew) &&
           (tab.id !== "entries" || contestData?.contest)) &&
           <button
-            className={`project-main-tab${projectTab === tab.id ? ' is-active' : ''}`}
+            className={`project-main-tab${activeTab === tab.id ? ' is-active' : ''}`}
             id={`project-tab-${tab.id}`}
             key={tab.id}
-            onClick={() => setProjectTab(tab.id)}
+            onClick={() => { setDismissedLink(location.key); setProjectTab(tab.id); }}
             role="tab"
-            aria-selected={projectTab === tab.id}
+            aria-selected={activeTab === tab.id}
             aria-controls="project-tab-content"
           >
-            { console.log(tab) }
             {tab.label}
           </button>
         ))}
       </div>
-      <div id="project-tab-content" role="tabpanel" aria-labelledby={`project-tab-${projectTab}`}>
-        {(projectTab === 'discussion' && isPublished) && 
+      <div id="project-tab-content" role="tabpanel" aria-labelledby={`project-tab-${activeTab}`}>
+        {(activeTab === 'discussion' && isPublished) &&
           <Discussion
             session={session}
             project={project}
@@ -73,19 +79,19 @@ export default function ProjectLowerSection({
             helpRequestCallbackRef={helpRequestCallbackRef}
           />
         }
-        {projectTab === 'documentation' && (
+        {activeTab === 'documentation' && (
           <DocumentationSections key={documentationSection ?? getDocumentationSection(project)}
             showNavigation={false}
             initialSection={documentationSection ?? getDocumentationSection(project)} />
         )}
-        {projectTab === 'guidelines' && (<section className="project-tab-message"><Guidelines /></section>)}
-        {projectTab === 'spin-offs' && (
+        {activeTab === 'guidelines' && (<section className="project-tab-message"><Guidelines /></section>)}
+        {activeTab === 'spin-offs' && (
           <SpinOffs
             session={session}
             project={project}
           />
         )}
-        {projectTab === 'entries' && (
+        {activeTab === 'entries' && (
           <Entries
             project={project}
             contestData={contestData}

@@ -28,5 +28,18 @@
   "rpg/treasure": 1.08,
   "ui/hover": 0.055,
   "ui/back": 0.16,
-  "ui/error": 0.4
+  "ui/error": 0.4,
+  "electro/laser": 0.16,
+  "electro/beam": 0.38,
+  "electro/impact": 0.2,
+  "electro/explosion": 0.75,
+  "electro/pickup": 0.17,
+  "electro/combo": 0.3,
+  "electro/power-up": 0.58,
+  "electro/warning": 0.55,
+  "electro/click": 0.065,
+  "electro/confirm": 0.23,
+  "electro/back": 0.16,
+  "electro/error": 0.28,
+  "electro/thrust": 2.0
 }
