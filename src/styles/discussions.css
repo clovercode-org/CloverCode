@@ -376,7 +376,8 @@
   max-width: min(320px, calc(100vw - 40px));
 }
 
-.comment:has(.comment-avatar:hover) .comment-author-info-wrapper, .comment-author-info-wrapper:hover {
+.comment:has(.comment-avatar:hover, .comment-author-name:hover) .comment-author-info-wrapper,
+.comment-author-info-wrapper:hover {
   display: block;
 }
 
