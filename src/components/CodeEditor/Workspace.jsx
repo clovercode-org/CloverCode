@@ -21,6 +21,7 @@ import { editorControlIcon } from '../../lib/editorControlIcon';
 import { editorCommentFolding } from '../../lib/editorCommentFolding';
 import { editorDocComments } from '../../lib/editorDocComments';
 import { editorFoldMemory } from '../../lib/editorFoldMemory';
+import { editorUnfoldScroll } from '../../lib/editorUnfoldScroll';
 import { foldAll, foldGutter } from '@codemirror/language';
 import { Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
@@ -380,7 +381,7 @@ export default function Workspace({ type, data, children }) {
   const editorExtensions = useMemo(
     () => [
       ...getExtensionsForFile(activeName, isJsMode), editorValueTools, editorSearch,
-      editorFoldGutter, editorFoldKeymap, editorCommentFolding, foldMemory, editorDocComments, EditorView.lineWrapping, saveKeymap,
+      editorFoldGutter, editorFoldKeymap, editorCommentFolding, foldMemory, editorUnfoldScroll, editorDocComments, EditorView.lineWrapping, saveKeymap,
     ],
     [activeName, isJsMode, saveKeymap, foldMemory],
   );
