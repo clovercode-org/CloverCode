@@ -48,8 +48,8 @@ export async function loadProject(client, id, userId, loadCode = getProjectCode,
   const early = prefetchCode?.(id).catch(() => null);
   const { data, error, status } = await client.from('projects')
     .select(deferDetails
-      ? 'id,title,author_id,is_published,is_hidden,vote_count,tags,created_at,updated_at,code,project_contributors(user_id)'
-      : 'id,title,author_id,is_published,is_hidden,vote_count,tags,created_at,updated_at,code,profiles(id,username,avatar_url,project_moderators(role)),project_contributors(user_id,profiles(id,username,avatar_url))')
+      ? 'id,title,author_id,is_published,is_hidden,vote_count,tags,created_at,updated_at,code,parent_project_id,project_contributors(user_id)'
+      : 'id,title,author_id,is_published,is_hidden,vote_count,tags,created_at,updated_at,code,parent_project_id,profiles(id,username,avatar_url,project_moderators(role)),project_contributors(user_id,profiles(id,username,avatar_url))')
     .eq('id', id)
     .maybeSingle();
 
