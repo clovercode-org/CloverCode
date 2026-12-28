@@ -12,7 +12,7 @@
 const containsPinnedComment = comment => comment.is_pinned || comment.replies.some(containsPinnedComment);
 
 /**
- * Groups comments under their top-level comment. Threads with pinned replies sort those first.
+ * Groups replies under their actual parent, preserving conversation context.
  * @param {Object[]} comments
  * @returns {Object[]}
  * @function buildThreads
@@ -31,8 +31,8 @@ export function buildThreads(comments) {
       root = byId.get(root.parent_id);
     }
 
-    if (root.id === comment.id) roots.push(comment);
-    else root.replies.push(comment);
+    if (root.id === comment.id || visited.has(root.id) || !byId.has(comment.parent_id)) roots.push(comment);
+    else byId.get(comment.parent_id).replies.push(comment);
   }
 
   // /**
@@ -62,6 +62,11 @@ export function buildThreads(comments) {
   // }
 
   // roots.forEach(sortReplies);
+  const sortReplies = comment => {
+    comment.replies.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    comment.replies.forEach(sortReplies);
+  };
+  roots.forEach(sortReplies);
   return roots;
 }
 

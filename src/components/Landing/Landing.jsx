@@ -99,7 +99,7 @@ export default function Landing() {
           <div className="landing-hero-actions">{session ? <><a className="landing-button" href="./app/#/">Browse Programs</a><button className="landing-button landing-button-secondary" type="button" onClick={handleLogout} disabled={loggingOut}>{loggingOut ? 'Logging out…' : 'Logout'}</button></> : <a className="landing-button landing-button-secondary" href="#programs">Take a look around</a>}</div>
           {logoutError && <p className="landing-logout-error" role="alert">{logoutError}</p>}
           <div className="landing-social-orbs" aria-label="Find our community">
-            <a className="landing-social-orb social-discord" href="https://discord.gg/fhcRTHWc" target="_blank" rel="noopener noreferrer" aria-label="Join our Discord"><img src="https://cdn.simpleicons.org/discord/ffffff" alt="" /></a>
+            <a className="landing-social-orb social-discord" href="https://discord.gg/BkyUUKtfp2" target="_blank" rel="noopener noreferrer" aria-label="Join our Discord"><img src="https://cdn.simpleicons.org/discord/ffffff" alt="" /></a>
             <a className="landing-social-orb social-khan" href="https://www.khanacademy.org/computing" target="_blank" rel="noopener noreferrer" aria-label="Learn on Khan Academy"><img src="https://cdn.simpleicons.org/khanacademy/ffffff" alt="" /></a>
             <a className="landing-social-orb social-github" href={repository} target="_blank" rel="noopener noreferrer" aria-label="CloverCode on GitHub"><img src="https://cdn.simpleicons.org/github/ffffff" alt="" /></a>
           </div>

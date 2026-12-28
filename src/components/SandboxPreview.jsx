@@ -7,6 +7,7 @@ import { consoleBridgeScript } from '../lib/consoleBridge';
 import { previewLoadingScript } from '../lib/previewLoading';
 import { protectProjectPreview } from '../lib/projectMediaPolicy';
 import CloverLoading from './CloverLoading';
+import { programAudioScript } from '../lib/programAudio';
 
 const CONSOLE_LEVELS = ['log', 'info', 'warn', 'error', 'debug', 'input', 'result', 'repl-error'];
 const MAX_THUMBNAIL_LENGTH = 300_000;
@@ -102,6 +103,7 @@ const SandboxPreview = forwardRef(function SandboxPreview(
     source,
     captureEnabled = false,
     scaleCanvasToFit = false,
+    enableProgramAudio = false,
     viewportWidth = 480,
     viewportHeight = 480,
     projectId,
@@ -287,7 +289,10 @@ window.addEventListener('message', async event => {
   const loadingChannel = loadingIdentity.channel;
   const baseScripts = captureEnabled ? `${storageScript}${keepWebglScript}${captureScript}` : storageScript;
   // First in <head>, so it also catches syntax errors in the program.
-  const headScripts = `${previewLoadingScript(loadingChannel)}${hasConsole ? consoleBridgeScript : ''}${baseScripts}`;
+  const audioScript = useMemo(() => enableProgramAudio
+    ? programAudioScript(typeof window === 'undefined' ? 'http://localhost' : window.location.origin, import.meta.env.BASE_URL)
+    : '', [enableProgramAudio]);
+  const headScripts = `${previewLoadingScript(loadingChannel)}${hasConsole ? consoleBridgeScript : ''}${baseScripts}${audioScript}`;
 
   const isSingleFile = format === 'single';
   const rawDoc = isSingleFile ? addToHead(source, headScripts) : `<!doctype html><html><head>${headScripts}<style>${css}</style></head>
@@ -437,7 +442,7 @@ window.addEventListener('message', async event => {
       const srcdoc = programDocument.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
       const documentWithBase = `<!doctype html><meta charset="utf-8"><title>Preview</title>
 <style>html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style>
-<iframe sandbox="allow-scripts" srcdoc="${srcdoc}"></iframe>`;
+<iframe sandbox="allow-scripts allow-pointer-lock" srcdoc="${srcdoc}"></iframe>`;
       let previewUrl;
 
       if (typeof Blob !== 'undefined' && typeof URL.createObjectURL === 'function') {

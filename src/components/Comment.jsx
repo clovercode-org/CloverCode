@@ -133,7 +133,7 @@ export default function Comment({
   delete: { onDelete, showDelete, deletingCommentId } = {},
   pin: { onTogglePin, showPin } = {},
   vote: { onVote, vote, voteCount } = {},
-  reply: { onReply, rootComment, level, repliesExpanded, setRepliesExpanded } = {},
+  reply: { onReply, level = 0, repliesId, repliesExpanded, setRepliesExpanded } = {},
 }) {
   const [isBeingEdited, setIsBeingEdited] = useState(false);
   const [isPendingVote, setIsPendingVote] = useState(false);
@@ -230,7 +230,7 @@ export default function Comment({
 
   const [flagFormOpen, setFlagFormOpen] = useState(false);
   return (
-    <div className={highlighted ? "focused-comment comment" : "comment"} ref={itemRef}>
+    <div className={`comment${isForm ? ' comment-form' : ''}${highlighted ? ' focused-comment' : ''}`} ref={itemRef}>
       <div className="comment-author-info-wrapper">
         {!isForm && (
           <div className="comment-author-info">
@@ -388,7 +388,9 @@ export default function Comment({
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 5 8.5 15L20.5 5h-17Z" /></svg>
               </button>
 
-              <OutlinedFlagIcon className="comment-flag" onClick={() => setFlagFormOpen(true)} />
+              <button className="comment-vote comment-report" type="button" aria-label="Report comment" title="Report comment" onClick={() => setFlagFormOpen(true)}>
+                <OutlinedFlagIcon />
+              </button>
             </div>
           )}
         </header>
@@ -445,16 +447,21 @@ export default function Comment({
           <div>
             <p className="comment-body"><MentionText body={comment.body} format={parseFormatting} /></p>
             <div className="comment-actions">
-              {level < 5 && <button className="comment-action" onClick={() => onReply(rootComment)}>Comment</button>}
+              {level < 5 && <button type="button" className="comment-action comment-reply-action" onClick={() => onReply(comment)}>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3-4 4 4 4M2 7h7a4 4 0 0 1 4 4v2" /></svg>
+                Reply
+              </button>}
               {comment.replies?.length > 0 && (
                 <button
                   className="comment-reply-count"
                   type="button"
                   aria-expanded={repliesExpanded}
+                  aria-controls={repliesId}
                   aria-label={`${repliesExpanded ? 'Collapse' : 'Expand'} ${comment.replies.length} ${comment.replies.length === 1 ? 'reply' : 'replies'}`}
                   onClick={() => setRepliesExpanded(expanded => !expanded)}
                 >
-                  {comment.replies.length} {comment.replies.length === 1 ? 'comment' : 'comments'}
+                  <svg className="comment-replies-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 3 5 5-5 5" /></svg>
+                  {repliesExpanded ? 'Hide' : 'Show'} {comment.replies.length} {comment.replies.length === 1 ? 'reply' : 'replies'}
                 </button>
               )}
             </div>
