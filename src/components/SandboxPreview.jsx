@@ -292,6 +292,9 @@ window.addEventListener('message', async event => {
   const audioScript = useMemo(() => enableProgramAudio
     ? programAudioScript(typeof window === 'undefined' ? 'http://localhost' : window.location.origin, import.meta.env.BASE_URL)
     : '', [enableProgramAudio]);
+  const captureAudioScript = useMemo(() => enableProgramAudio
+    ? programAudioScript(typeof window === 'undefined' ? 'http://localhost' : window.location.origin, import.meta.env.BASE_URL, { inlineSounds: false })
+    : '', [enableProgramAudio]);
   const headScripts = `${previewLoadingScript(loadingChannel)}${hasConsole ? consoleBridgeScript : ''}${baseScripts}${audioScript}`;
 
   const isSingleFile = format === 'single';
@@ -551,10 +554,10 @@ window.addEventListener('message', async event => {
       const { default: html2canvasSource } = await import('html2canvas/dist/html2canvas.min.js?raw');
       const safeHtml2canvasSource = html2canvasSource.replace(/<\/script/gi, '<\\/script');
       const base = `${window.location.origin}${import.meta.env.BASE_URL}`;
+      const captureHead = `<base href="${base}">${storageScript}${keepWebglScript}${captureAudioScript}<script>${safeHtml2canvasSource}</script>${captureScript}`;
       const rawCaptureDocument = isSingleFile
-        ? addToHead(source, `<base href="${base}">${storageScript}<script>${safeHtml2canvasSource}</script>${captureScript}`)
-        : `<!doctype html><html><head><base href="${base}">${storageScript}<style>${css}</style>
-<script>${safeHtml2canvasSource}</script></head><body>${html}<script>${js}</script>${captureScript}</body></html>`;
+        ? addToHead(source, captureHead)
+        : `<!doctype html><html><head>${captureHead}<style>${css}</style></head><body>${html}<script>${js}</script></body></html>`;
       const captureDocument = protectProjectPreview(rawCaptureDocument, window.location.origin, import.meta.env.BASE_URL);
       const captureUrl = `data:text/html;charset=utf-8,${encodeURIComponent(captureDocument)}`;
       if (captureUrl.length > 2_000_000) {
@@ -595,7 +598,7 @@ window.addEventListener('message', async event => {
         captureFrame.remove();
       }
     },
-  }), [captureEnabled, captureScript, css, html, isSingleFile, js, previewDoc, previewPending, previewStatus, source, storageScript, viewportHeight, viewportWidth]);
+  }), [captureAudioScript, captureEnabled, captureScript, css, html, isSingleFile, js, keepWebglScript, previewDoc, previewPending, previewStatus, source, storageScript, viewportHeight, viewportWidth]);
 
   return (
     <div className="sandbox-preview" aria-busy={previewPending} style={{

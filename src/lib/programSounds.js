@@ -5,10 +5,15 @@
 import durations from '../assets/Sounds/durations.json' with { type: 'json' };
 
 let modules = {};
+let fileModules = {};
 try {
   modules = import.meta.glob(
     '../assets/Sounds/**/*.wav',
     { eager: true, query: '?inline', import: 'default' },
+  );
+  fileModules = import.meta.glob(
+    '../assets/Sounds/**/*.wav',
+    { eager: true, query: '?url&no-inline', import: 'default' },
   );
 } catch {
   // import.meta.glob isn't available outside vite
@@ -70,3 +75,7 @@ export const programSounds = Object.entries(modules).map(([path, src]) => {
 }).sort((a, b) => a.name.localeCompare(b.name));
 
 export const programSoundSources = Object.fromEntries(programSounds.map(sound => [sound.name, sound.src]));
+
+// Hidden capture copies must remain small enough for an opaque data: document.
+export const programSoundFileSources = Object.fromEntries(Object.entries(fileModules)
+  .map(([path, src]) => [path.split('/Sounds/')[1].replace(/\.wav$/, ''), src]));

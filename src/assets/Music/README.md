@@ -9,7 +9,7 @@ unmodified MP3s supplied by the project owner:
 | --- | --- |
 | `electro/alexzavesa-cyberpunk` | 113.76 seconds |
 | `electro/alexzavesa-dark` | 59.61 seconds |
-| `electro/alexzavesa-evgeny` | 166.90 seconds |
+| `electro/alexzavesa-evgeny` | 167.50 seconds |
 | `electro/alexzavesa-techno` | 99.34 seconds |
 
 Credit: **AleXZavesa**, https://pixabay.com/users/alexzavesa-24262182/.
