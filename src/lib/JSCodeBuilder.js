@@ -12,7 +12,10 @@ import { liveValuesScript } from './livePreviewValues.js';
  * Keys and filenames for every importable file.
  */
 const importableScripts = {
-    "gamepad": "GamepadManager.js"
+    // gamepad is temporarily disabled because every rendering api has a different vector class
+    // "gamepad": "GamepadManager.js",
+    // "gameController": "GamepadManager.js"
+    "seededRandom": "SeededRandom.js"
 };
 
 /**
@@ -147,7 +150,6 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
     const importedScripts = [];
 
     for (const directive of directives) {
-        console.log(directive);
         switch (directive.type) {
             case 'renderer':
                 const arg = directive.arg.toLowerCase();
@@ -179,12 +181,21 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
                 if (directive.arg in importableScripts) {
                     importedScripts.push(importableScripts[directive.arg]);
                 }
+                break;
             default:
                 console.error(`Unknown directive "${directive.type}"`);
         }
     }
 
-    let imports =
+    let imports = ``;
+
+    // add imported scripts first because some of them have to initialize based on the current
+    // rendering api
+    for (const script of importedScripts) {
+        imports += `<script src="${baseURL}/imports/${script}"></script>\n`;
+    }
+
+    imports +=
         `<script src="${baseURL}/p5.min.js"></script>
          <script src="${baseURL}/p5Injector.js"></script>`;
         
@@ -202,6 +213,9 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
             ${baseCode}
         };
         try {
+            if (GameController) {
+                GameController.__init();
+            }
             runPJS(Program, ${JSON.stringify(compilePjs(baseCode))}).catch(err => {
                 console.error(err);
                 window.__cloverPreviewFailed?.();
@@ -210,7 +224,6 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
             console.error(err);
             window.__cloverPreviewFailed?.();
         }`;
-        console.log(codeWithBackend);
     } else if (renderer === "ctx2d") {
         imports = `<canvas class="sketch" width="${width}" height="${height}"></canvas>`;
         const workerCode = `
@@ -224,6 +237,10 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
         `;
         codeWithBackend = `
             const workerCode = ${JSON.stringify(workerCode)}
+            
+            if (GameController) {
+                GameController.__init();
+            }
 
             const blob = new Blob([workerCode], {
                 type: "application/javascript"
