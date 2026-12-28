@@ -20,6 +20,7 @@ import { editorSearch } from '../../lib/editorSearch';
 import { editorControlIcon } from '../../lib/editorControlIcon';
 import { editorCommentFolding } from '../../lib/editorCommentFolding';
 import { editorDocComments } from '../../lib/editorDocComments';
+import { editorFoldMemory } from '../../lib/editorFoldMemory';
 import { foldAll, foldGutter } from '@codemirror/language';
 import { Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
@@ -374,12 +375,14 @@ export default function Workspace({ type, data, children }) {
     { key: 'Ctrl-s', preventDefault: true, run: () => { saveFromShortcut?.(); return true; } },
     { key: 'Meta-s', preventDefault: true, run: () => { saveFromShortcut?.(); return true; } },
   ])), [saveFromShortcut]);
+  const foldKey = projectId ? `${projectId}:${isJsMode ? 'js' : activeName}` : null;
+  const foldMemory = useMemo(() => editorFoldMemory(foldKey), [foldKey]);
   const editorExtensions = useMemo(
     () => [
       ...getExtensionsForFile(activeName, isJsMode), editorValueTools, editorSearch,
-      editorFoldGutter, editorFoldKeymap, editorCommentFolding, editorDocComments, EditorView.lineWrapping, saveKeymap,
+      editorFoldGutter, editorFoldKeymap, editorCommentFolding, foldMemory, editorDocComments, EditorView.lineWrapping, saveKeymap,
     ],
-    [activeName, isJsMode, saveKeymap],
+    [activeName, isJsMode, saveKeymap, foldMemory],
   );
 
   const hasConsole = type !== 'shader';
