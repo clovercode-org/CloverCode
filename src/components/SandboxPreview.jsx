@@ -442,7 +442,7 @@ window.addEventListener('message', async event => {
       const srcdoc = programDocument.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
       const documentWithBase = `<!doctype html><meta charset="utf-8"><title>Preview</title>
 <style>html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style>
-<iframe sandbox="allow-scripts" srcdoc="${srcdoc}"></iframe>`;
+<iframe sandbox="allow-scripts allow-pointer-lock" srcdoc="${srcdoc}"></iframe>`;
       let previewUrl;
 
       if (typeof Blob !== 'undefined' && typeof URL.createObjectURL === 'function') {
@@ -607,7 +607,7 @@ window.addEventListener('message', async event => {
       ref={previewFrameRef}
       title="Project preview"
       tabIndex={0}
-      sandbox="allow-scripts"
+      sandbox="allow-scripts allow-pointer-lock"
       srcDoc={previewDoc}
       style={{
         width: scaleCanvasToFit ? '100%' : viewportWidth,
