@@ -323,7 +323,7 @@ export default function Heading({ project, setProject, currentUserId, documentat
 				) : (
 					<>
 						<AuthorBar project={project} />
-						<ContributorsBar project={project} setProject={setProject} />
+						<ContributorsBar project={project} />
 						{contestRules && <p className="contest-program-rules-text">{contestRules}</p>}
 					</>
 				)}

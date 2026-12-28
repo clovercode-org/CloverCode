@@ -570,17 +570,17 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
           canvasHeight,
         }}
       >
-      <ActionBar
-        data={{
-          project, setProject, projectTab, setProjectTab, onApply: settings => {
-            if (settings.title !== undefined) setEditorTitle(settings.title);
-            setProject(current => ({ ...current, ...settings }));
-          },
-          helpRequestCallbackRef, savingProject, save, editorReady, restartProgram, documentation,
-          saveProjectError, saveProjectStatus,
-        }}
-      />
-      {saveSignInOpen && !session?.user?.id && <SaveSignInPrompt onClose={closeSaveSignIn} />}
+        <ActionBar
+          data={{
+            project, setProject, projectTab, setProjectTab, onApply: settings => {
+              if (settings.title !== undefined) setEditorTitle(settings.title);
+              setProject(current => ({ ...current, ...settings }));
+            },
+            helpRequestCallbackRef, savingProject, save, editorReady, restartProgram, documentation,
+            saveProjectError, saveProjectStatus,
+          }}
+        />
+        {saveSignInOpen && !session?.user?.id && <SaveSignInPrompt onClose={closeSaveSignIn} />}
       </Workspace>
     </div>
   );
