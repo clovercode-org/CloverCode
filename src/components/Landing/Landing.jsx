@@ -24,11 +24,79 @@ function Contributors() {
       }).catch(() => { });
     return () => { active = false; controller.abort(); };
   }, []);
+  const scrollerRef = useRef(null);
+  const holdUntil = useRef(0);
+  const [overflowing, setOverflowing] = useState(false);
+
+  // Only loop and offer arrows when the list is wider than the page.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const group = scroller.querySelector('.contributors-group');
+    const measure = () => setOverflowing(group.offsetWidth > scroller.clientWidth);
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    observer.observe(group);
+    return () => observer.disconnect();
+  }, []);
+
+  // Distance from one copy of the list to the next.
+  const loopWidth = () => {
+    const [first, second] = scrollerRef.current.querySelectorAll('.contributors-group');
+    return second.offsetLeft - first.offsetLeft;
+  };
+
+  // Drift slowly until someone hovers, focuses, touches or uses an arrow.
+  useEffect(() => {
+    if (!overflowing || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const scroller = scrollerRef.current;
+    let frame;
+    let last;
+    let position = scroller.scrollLeft;
+    const tick = now => {
+      const seconds = last === undefined ? 0 : Math.min((now - last) / 1000, 0.1);
+      last = now;
+      if (now < holdUntil.current || scroller.matches(':hover, :focus-within')) {
+        position = scroller.scrollLeft;
+      } else {
+        // Keep our own fractional position: some browsers round scrollLeft.
+        const width = loopWidth();
+        position = (position + width / 80 * seconds) % width;
+        scroller.scrollLeft = position;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [overflowing]);
+
+  // Lets manual scrolling go around forever in both directions.
+  function wrapScroll() {
+    if (!overflowing || performance.now() < holdUntil.current) return;
+    const scroller = scrollerRef.current;
+    if (scroller.scrollLeft >= loopWidth()) scroller.scrollLeft -= loopWidth();
+    else if (scroller.scrollLeft <= 0) scroller.scrollLeft += loopWidth();
+  }
+
+  function step(direction) {
+    const scroller = scrollerRef.current;
+    const distance = Math.min(scroller.clientWidth * 0.8, 600);
+    const width = loopWidth();
+    holdUntil.current = performance.now() + 3000;
+    // Jump to the identical spot in the other copy if this one is out of room.
+    if (direction < 0 && scroller.scrollLeft < distance) scroller.scrollLeft += width;
+    else if (direction > 0 && scroller.scrollLeft + distance > scroller.scrollWidth - scroller.clientWidth) scroller.scrollLeft -= width;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scroller.scrollBy({ left: direction * distance, behavior: reduced ? 'auto' : 'smooth' });
+  }
+
   return <section className="landing-contributors" aria-labelledby="contributors-title">
     <div className="contributors-heading"><h2 id="contributors-title">Our Contributors</h2><p>Made by the community, for the community. None of this would be possible without our awesome team of devs.</p></div>
-    <div className="contributors-scroll">
+    <div className="contributors-scroll" ref={scrollerRef} onScroll={wrapScroll}
+      onTouchStart={() => { holdUntil.current = Infinity; }}
+      onTouchEnd={() => { holdUntil.current = performance.now() + 3000; }}
+      onTouchCancel={() => { holdUntil.current = performance.now() + 3000; }}>
       <div className="contributors-track">
-        {[false, true].map(duplicate => <div className="contributors-group" key={String(duplicate)} aria-hidden={duplicate || undefined}>
+        {[false, true].map(duplicate => <div className="contributors-group" key={String(duplicate)} aria-hidden={duplicate || undefined} hidden={duplicate && !overflowing}>
           {contributors.map(person => <a key={person.login} href={person.html_url} target="_blank" rel="noopener noreferrer" tabIndex={duplicate ? -1 : undefined}>
             <img src={person.avatar_url} alt="" width="48" height="48" loading="lazy" />
             <div><h3>{person.login}</h3><p>{person.contributions} Contributions</p></div>
@@ -36,6 +104,14 @@ function Contributors() {
         </div>)}
       </div>
     </div>
+    {overflowing && <div className="contributors-arrows">
+      <button type="button" aria-label="Scroll contributors left" onClick={() => step(-1)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+      </button>
+      <button type="button" aria-label="Scroll contributors right" onClick={() => step(1)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+      </button>
+    </div>}
     <a className="landing-text-link" href={repository} target="_blank" rel="noopener noreferrer">Contribute on GitHub</a>
   </section>;
 }
