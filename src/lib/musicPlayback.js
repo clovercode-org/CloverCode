@@ -6,6 +6,7 @@ export function installMusicPlayback(target) {
   let timer = null;
   let cancelRetry = () => {};
   let removeEnded = () => {};
+  const reloadedSources = new WeakSet();
   const clamp = value => Math.max(0, Math.min(1, Number(value) || 0));
 
   function clearPlayback() {
@@ -34,6 +35,12 @@ export function installMusicPlayback(target) {
     clearPlayback();
     if (active && active !== track) active.pause();
     active = track;
+    // A failed preload remains cached by getMusic(). Clear the browser's media
+    // error once before replaying; play() alone cannot recover that element.
+    if (track.error && !reloadedSources.has(track)) {
+      reloadedSources.add(track);
+      track.load();
+    }
     track.volume = config.volume;
     if (options.loop !== undefined) track.loop = Boolean(options.loop);
     if (options.restart || track.ended) track.currentTime = 0;
@@ -86,8 +93,13 @@ export function installMusicPlayback(target) {
       .catch(error => {
         if (ticket !== revision) return track;
         clearPlayback();
+        if ((error.name === 'NotSupportedError' || track.error) && !reloadedSources.has(track)) {
+          reloadedSources.add(track);
+          track.load();
+          return target.playMusic(track, { ...options, restart: true });
+        }
         if (error.name !== 'NotAllowedError') {
-          console.warn('Could not play music: ' + error.message);
+          console.warn('Could not play music (' + (track.currentSrc || track.src || 'unknown source') + '): ' + error.message);
           throw error;
         }
         const retry = () => {
