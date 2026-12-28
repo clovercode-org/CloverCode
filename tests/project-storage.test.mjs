@@ -511,3 +511,96 @@ test('settings save migrates legacy Supabase code to storage and replaces it wit
   assert.equal(code.source, 'legacy source');
   assert.equal(code.canvasWidth, 400);
 });
+test('contributors can save code without updating owner-only project metadata', async () => {
+  const ownerId = '99999999-9999-4999-8999-999999999999';
+  const contributorId = '22222222-2222-4222-8222-222222222222';
+  const calls = [];
+  let savedProject = null;
+  let statusMessage = '';
+  const project = {
+    id: '11111111-1111-4111-8111-111111111111',
+    author_id: ownerId,
+    title: 'Original Title',
+    type: 'html',
+    is_published: false,
+    code_storage: 'spektor',
+    updated_at: '2026-01-01T00:00:00.000Z',
+    project_contributors: [{ user_id: contributorId }],
+  };
+  const supabase = {
+    auth: { getSession: async () => ({ data: { session: { user: { id: contributorId }, access_token: 'token' } }, error: null }) },
+    from(table) {
+      calls.push(['from', table]);
+      return {
+        upsert(value) { calls.push(['upsert', table, value]); return Promise.resolve({ error: null }); },
+        update(value) { calls.push(['update', table, value]); return this; },
+        eq() { return this; },
+        select() { return this; },
+        async maybeSingle() { return { data: null, error: null }; },
+      };
+    },
+  };
+  await withFetch(async (url, options) => {
+    calls.push(['fetch', url, options]);
+    return { ok: true };
+  }, () => saveProgram({
+    session: { user: { id: contributorId }, access_token: 'token' },
+    project,
+    supabase,
+    editorReady: true,
+    previewRef: { current: { captureThumbnail: async () => 'data:image/png;base64,AA==' } },
+    editorTitle: 'Attempted Rename',
+    liveCode: { format: 'single', source: '<h1>Collab</h1>' },
+    editedSource: '<h1>Collab</h1>',
+    shouldSaveAsSpinOff: false,
+    setSavingProject() {},
+    setSaveProjectError(message) { if (message) calls.push(['error', message]); },
+    setSaveProjectStatus(message) { statusMessage = message; },
+    setProject(updater) { savedProject = updater(project); },
+    uploadThumbnail: async () => 'https://example.test/thumb.webp',
+    navigate() {},
+    setEditorTitle() {},
+  }));
+  assert.equal(calls.filter(call => call[0] === 'error').length, 0);
+  assert.equal(calls.filter(call => call[0] === 'fetch' && call[2].method === 'PUT').length, 1);
+  assert.equal(calls.filter(call => call[0] === 'upsert' && call[1] === 'project_shared_code').length, 1);
+  assert.equal(calls.filter(call => call[0] === 'update').length, 0);
+  assert.equal(savedProject.title, 'Original Title');
+  assert.match(statusMessage, /Only the project owner can rename/);
+});
+
+test('non-members cannot save changes to an existing project', async () => {
+  const ownerId = '99999999-9999-4999-8999-999999999999';
+  const visitorId = '33333333-3333-4333-8333-333333333333';
+  const calls = [];
+  const supabase = {
+    auth: { getSession: async () => ({ data: { session: { user: { id: visitorId }, access_token: 'token' } }, error: null }) },
+    from() { throw new Error('Should not query database for unauthorized save'); },
+  };
+  await saveProgram({
+    session: { user: { id: visitorId }, access_token: 'token' },
+    project: {
+      id: '11111111-1111-4111-8111-111111111111',
+      author_id: ownerId,
+      title: 'Original Title',
+      type: 'html',
+      project_contributors: [],
+    },
+    supabase,
+    editorReady: true,
+    previewRef: { current: { captureThumbnail: async () => { calls.push('thumbnail'); return 'data:image/png;base64,AA=='; } } },
+    editorTitle: 'Original Title',
+    liveCode: { format: 'single', source: '<h1>Nope</h1>' },
+    editedSource: '<h1>Nope</h1>',
+    shouldSaveAsSpinOff: false,
+    setSavingProject() {},
+    setSaveProjectError(message) { if (message) calls.push(['error', message]); },
+    setSaveProjectStatus() {},
+    setProject() {},
+    uploadThumbnail: async () => { calls.push('upload'); return 'https://example.test/thumb.webp'; },
+    navigate() {},
+    setEditorTitle() {},
+  });
+  assert.equal(calls.length, 1);
+  assert.match(calls[0][1], /owner or a contributor/i);
+});
