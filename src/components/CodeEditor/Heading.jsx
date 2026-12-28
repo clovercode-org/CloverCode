@@ -98,7 +98,7 @@ function formatExactProgramDate(value) {
  * @function AuthorBar
  * @memberof module:components/CodeEditor/Heading~
  */
-function AuthorBar({ project }) {
+export function AuthorBar({ project }) {
 	const { session } = useAuth();
 	const navigate = useNavigate();
 

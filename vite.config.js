@@ -1,5 +1,7 @@
 import react from '@vitejs/plugin-react'
 import process from 'node:process'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, transformWithOxc } from 'vite'
 
@@ -15,6 +17,30 @@ const jsWithJsx = {
       jsx: { runtime: 'automatic' },
     })
     return { code: result.code, map: result.map }
+  },
+}
+
+// SLIPSTREAM_DIR contains the approved client assets outside the checkout.
+// Only the cover and renderer are bundled. Keep server code and secrets separate.
+const privateFlight = {
+  name: 'private-slipstream',
+  resolveId(id) {
+    if (id === 'virtual:slipstream' || id === 'virtual:flight-renderer') return '\0' + id
+  },
+  load(id) {
+    const dir = process.env.SLIPSTREAM_DIR
+    if (id === '\0virtual:slipstream') {
+      if (!dir) return 'export const cover = null, loadFlight = null'
+      const file = join(dir, 'cover.webp')
+      this.addWatchFile(file)
+      const image = readFileSync(file).toString('base64')
+      return `export const cover = "data:image/webp;base64,${image}", loadFlight = () => import('virtual:flight-renderer')`
+    }
+    if (dir && id === '\0virtual:flight-renderer') {
+      const file = join(dir, 'renderer.mjs')
+      this.addWatchFile(file)
+      return readFileSync(file, 'utf8')
+    }
   },
 }
 
@@ -56,7 +82,7 @@ export default defineConfig({
       logLevels: ['log', 'info', 'warn', 'error', 'debug'],
     },
   },
-  plugins: [jsWithJsx, react()],
+  plugins: [privateFlight, jsWithJsx, react()],
   build: {
     rollupOptions: {
       // Two pages: the cover page at the site root, and the app at /app/

@@ -10,6 +10,8 @@ import { games } from '../arcade/games';
 import { rankOf } from '../arcade/standing';
 import { useScores } from '../arcade/useScores';
 import RouteFallback from '../components/RouteFallback';
+import Hangar from '../arcade/slipstream/Hangar';
+import ArcadeProgram from '../arcade/ArcadeProgram';
 
 /**
  * The game card and leaderboard for one account.
@@ -26,6 +28,7 @@ function Game({ game, userId, loading }) {
   const [error, setError] = useState('');
   const [names, setNames] = useState(() => new Map());
   const [revision, setRevision] = useState(0);
+  const [purchasing, setPurchasing] = useState(false);
   const { board, failed } = useScores(game, userId, loading, revision);
   const rank = board && rankOf(board.rows, userId);
 
@@ -68,23 +71,24 @@ function Game({ game, userId, loading }) {
   return (
     <main className="arcade">
       <p><Link className="back-link" to="/arcade">Back to Arcade</Link></p>
-      <h1>{game.title}</h1>
+      <div className="project-title-row">
+        <h1>{game.title}</h1>
+        {board?.best != null && <span>Your best: {board.best}{rank ? ` (rank #${rank})` : ''}</span>}
+      </div>
 
       <section className="arcade-card" aria-label="Game">
-        <div className="arcade-card-title">
-          <span>by {game.author}</span>
-          {board?.best != null && <span>Your best: {board.best}{rank ? ` (rank #${rank})` : ''}</span>}
-        </div>
+        <ArcadeProgram game={game} />
         <div className="arcade-stage">
           <canvas ref={canvasRef} width={game.width} height={game.height} aria-label={game.title} />
-          {status === 'playing' && <p className="arcade-hud">{game.hud(hud)}</p>}
+          {status === 'playing' && game.hud && <p className="arcade-hud">{game.hud(hud)}</p>}
           {status !== 'playing' && (
             <div className="arcade-overlay" role="status">
-              {result && <strong>Score: {result.score}</strong>}
+              {game.cover && <img className="flight-backdrop" src={game.cover} alt="" />}
+              {result && <strong>Score: {result.score}{result.gems != null && ` · ${result.gems} gems`}</strong>}
               {result?.saved === false && <span>This score could not be saved.</span>}
               {error && <span>{error}</span>}
               {loading || userId
-                ? <button type="button" className="arcade-play" onClick={play} disabled={loading || status === 'connecting'}>
+                ? <button type="button" className="arcade-play" onClick={play} disabled={loading || purchasing || status === 'connecting'}>
                   {status === 'connecting' ? 'Connecting…' : result || error ? 'Play again' : 'Play'}
                 </button>
                 : <Link className="arcade-play" to="/login">Log in to play</Link>}
@@ -93,10 +97,12 @@ function Game({ game, userId, loading }) {
         </div>
         <div className="arcade-controls">
           <span>{game.controls.keys.map(key => <kbd key={key}>{key}</kbd>)} {game.controls.action}</span>
-          <span>{game.players}</span>
+          <span>{status === 'playing' && game.status ? game.status(hud) : game.players}</span>
         </div>
       </section>
 
+      {game.getPilot && userId && <Hangar game={game} userId={userId} revision={revision}
+        idle={status === 'idle'} purchasing={purchasing} setPurchasing={setPurchasing} />}
       <section className="arcade-card" aria-labelledby="arcade-board-title">
         <div className="arcade-card-title">
           <h2 id="arcade-board-title">Leaderboard</h2>
