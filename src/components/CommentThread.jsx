@@ -65,9 +65,16 @@ export default function CommentThread({
 
   const focused = comment.id == focusId;
 
-  const [repliesExpanded, setRepliesExpanded] = useState(() => containsComment(comment, focusId));
-  const showReplies = repliesExpanded || containsComment(comment, replyToId)
-    || (focusId !== comment.id && containsComment(comment, focusId));
+  const [replyExpansion, setReplyExpansion] = useState(null);
+  // A notification reveals its branch by default, but never overrides a user's
+  // subsequent collapse. A different focus target gets its own initial reveal.
+  const repliesExpanded = replyExpansion?.focusId === focusId
+    ? replyExpansion.expanded : containsComment(comment, focusId);
+  const showReplies = repliesExpanded || containsComment(comment, replyToId);
+  const setRepliesExpanded = next => setReplyExpansion({
+    focusId,
+    expanded: typeof next === 'function' ? next(showReplies) : next,
+  });
 
   return (
     <article

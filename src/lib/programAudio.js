@@ -1,13 +1,13 @@
-import { programSoundSources } from './programSounds.js';
+import { programSoundSources, programSoundFileSources } from './programSounds.js';
 import { programMusicSources } from './programMusic.js';
 import { installMusicPlayback } from './musicPlayback.js';
 
 /** Install bundled audio helpers before an HTML project's own scripts execute. */
-export function programAudioScript(origin, baseUrl) {
+export function programAudioScript(origin, baseUrl, { inlineSounds = true } = {}) {
   const base = new URL(baseUrl, origin);
   const absolute = sources => Object.fromEntries(Object.entries(sources)
     .map(([name, src]) => [name, new URL(src, base).href]));
-  const sounds = JSON.stringify(absolute(programSoundSources)).replace(/</g, '\\u003c');
+  const sounds = JSON.stringify(absolute(inlineSounds ? programSoundSources : programSoundFileSources)).replace(/</g, '\\u003c');
   const music = JSON.stringify(absolute(programMusicSources)).replace(/</g, '\\u003c');
   return `<script>(() => {
     const sounds = ${sounds}, tracks = ${music};
