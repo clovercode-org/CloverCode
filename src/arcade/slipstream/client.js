@@ -1,10 +1,25 @@
 import { timeline } from './timeline.js'
-import { loadFlight } from 'virtual:slipstream'
 
 const directions = new Set(['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','KeyW','KeyA','KeyS','KeyD','Space'])
 const clamp = (n,min,max) => Math.max(min,Math.min(n,max))
 
 export function slipstream(supabase, server) {
+  const base = server.endsWith('/') ? server : server + '/'
+  let graphicsModule
+  async function loadFlight() {
+    if (graphicsModule) return graphicsModule
+    // Only run the reviewed renderer. The flight simulation stays on Spektor.
+    const response = await fetch(new URL('renderer-fac88c91.mjs', base), {
+      integrity: 'sha256-+siMkVchsuPi7fU31bhaz5wkGo4SrE8Vgf1kImxp1GY=',
+      credentials: 'omit', redirect: 'error',
+    })
+    if (!response.ok) throw Error('Could not load the flight renderer.')
+    const url = URL.createObjectURL(await response.blob())
+    try {
+      graphicsModule = await import(/* @vite-ignore */ url)
+      return graphicsModule
+    } finally { URL.revokeObjectURL(url) }
+  }
   async function token(userId) {
     const { data: {session} } = await supabase.auth.getSession()
     if (!userId || session?.user.id !== userId || session.user.is_anonymous) throw Error('Log in to fly.')
@@ -18,7 +33,7 @@ export function slipstream(supabase, server) {
       headers['Content-Type'] = 'application/json'
       options.body = JSON.stringify({ship})
     }
-    const r = await fetch(new URL(path,server),options)
+    const r = await fetch(new URL(path,base),options)
     if (!r.ok) throw Error('Pilot data unavailable.')
     return r.json()
   }
@@ -126,7 +141,7 @@ export function slipstream(supabase, server) {
       canvas.before(scene)
       listen(scene,'webglcontextlost',()=>fail('WebGL was interrupted. Start a new flight.'))
       graphics=renderer(scene,canvas,toggle,()=>input(true))
-      const url=new URL('/arcade',server)
+      const url=new URL('arcade',base)
       url.protocol=url.protocol==='https:'?'wss:':'ws:'
       ws=new WebSocket(url,['clover.slipstream.v1','jwt.'+jwt])
       ws.onmessage=event=>{
@@ -149,6 +164,11 @@ export function slipstream(supabase, server) {
     connect().catch(e=>fail(e.message))
     return {stop}
   }
-  return {startRun,getScores:args=>request('/scores',args),getPilot:args=>request('/pilot',args),
-    equip:args=>request('/ship',args)}
+  return {
+    cover: new URL('cover.webp',base).href,
+    startRun,
+    getScores: args => request('scores',args),
+    getPilot: args => request('pilot',args),
+    equip: args => request('ship',args),
+  }
 }

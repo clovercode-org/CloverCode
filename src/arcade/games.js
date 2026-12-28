@@ -17,11 +17,11 @@
  */
 import { supabase } from '../lib/supabase';
 import * as twisty from './twisty/twisty';
-import { cover } from 'virtual:slipstream';
 import { slipstream } from './slipstream/client';
 
 // Set VITE_ARCADE_URL to move to another Arcade server.
 const server = import.meta.env.VITE_ARCADE_URL || 'https://spektor.taild05e52.ts.net:8443';
+const flightServer = import.meta.env.VITE_SLIPSTREAM_URL || 'https://spektor.taild05e52.ts.net:8443/slipstream/';
 
 export const games = [
   {
@@ -38,16 +38,9 @@ export const games = [
     getScores: options => twisty.getScores({ ...options, supabase, server }),
     startRun: options => twisty.startRun({ ...options, supabase, server }),
   },
-];
-
-const flightServer = import.meta.env.VITE_SLIPSTREAM_URL ||
-  (import.meta.env.DEV ? 'http://127.0.0.1:19384' : null);
-
-if (cover && flightServer) {
-  games.push({
+  {
     id: 'slipstream',
     projectId: 'f07af588-afde-481e-954f-fc05f150b0eb',
-    cover,
     title: 'SLIPSTREAM',
     author: 'Isaac Emerald',
     players: 'Single player',
@@ -56,5 +49,5 @@ if (cover && flightServer) {
     width: 900, height: 600,
     status: ({ score = 0, gems = 0 }) => `Score ${score} · ${gems} gems`,
     ...slipstream(supabase, flightServer),
-  });
-}
+  },
+];
