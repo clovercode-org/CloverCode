@@ -22,6 +22,7 @@ import { editorCommentFolding } from '../../lib/editorCommentFolding';
 import { editorDocComments } from '../../lib/editorDocComments';
 import { editorFoldMemory } from '../../lib/editorFoldMemory';
 import { editorUnfoldScroll } from '../../lib/editorUnfoldScroll';
+import { editorTabKey } from '../../lib/editorTabKey';
 import { foldAll, foldGutter, indentUnit } from '@codemirror/language';
 import { EditorState, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
@@ -397,7 +398,7 @@ export default function Workspace({ type, data, children }) {
     () => [
       ...getExtensionsForFile(activeName, isJsMode), editorValueTools, editorSearch,
       editorFoldGutter, editorFoldKeymap, editorCommentFolding, foldMemory, editorUnfoldScroll, editorDocComments, EditorView.lineWrapping, saveKeymap,
-      indentExtensions,
+      indentExtensions, editorTabKey,
     ],
     [activeName, isJsMode, saveKeymap, foldMemory, indentExtensions],
   );
