@@ -7,6 +7,8 @@ import { programSoundSources } from './programSounds.js';
 import { programMusicSources } from './programMusic.js';
 import { compilePjs } from './compilePjs.js';
 import { liveValuesScript } from './livePreviewValues.js';
+import { installMusicPlayback } from './musicPlayback.js';
+import { programAudioScript } from './programAudio.js';
 
 /**
  * Keys and filenames for every importable file.
@@ -196,7 +198,8 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
     }
 
     imports +=
-        `<script src="${baseURL}/p5.min.js"></script>
+        `${programAudioScript(window.location.origin, import.meta.env.BASE_URL)}
+         <script src="${baseURL}/p5.min.js"></script>
          <script src="${baseURL}/p5Injector.js"></script>`;
         
     let codeWithBackend;
@@ -204,6 +207,7 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
     // pjs code requires different imports, a premade canvas element, and some backend wrapping
     if (renderer === "pjs") {
         imports = `<canvas class="sketch" width="${width}" height="${height}"></canvas>
+                          <script>window.__cloverInstallMusicPlayback = ${installMusicPlayback.toString()};</script>
                           <script>window.__cloverImages = ${JSON.stringify(programImageSources).replace(/</g, '\\u003c')};</script>
                           <script>window.__cloverSounds = ${JSON.stringify(programSoundSources).replace(/</g, '\\u003c')};</script>
                           <script>window.__cloverMusic = ${JSON.stringify(Object.fromEntries(Object.entries(programMusicSources).map(([name, src]) => [name, new URL(src, `${baseURL}/`).href]))).replace(/</g, '\\u003c')};</script>

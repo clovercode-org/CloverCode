@@ -40,6 +40,7 @@ export async function loadProjectComments(projectId, category, session) {
     parent_id: row.parentId, category: row.category, body: row.body,
     upvotes: row.upvotes, downvotes: row.downvotes,
     is_pinned: row.isPinned, pinned_at: row.pinnedAt,
+    viewer_subscribed: row.viewerSubscribed,
     created_at: row.createdAt, profiles: profiles.get(row.authorId) ?? null,
     project_comment_votes: row.viewerVote === null ? [] : [{ value: row.viewerVote }],
     source: 'v2',

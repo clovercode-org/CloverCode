@@ -7,6 +7,7 @@ import { consoleBridgeScript } from '../lib/consoleBridge';
 import { previewLoadingScript } from '../lib/previewLoading';
 import { protectProjectPreview } from '../lib/projectMediaPolicy';
 import CloverLoading from './CloverLoading';
+import { programAudioScript } from '../lib/programAudio';
 
 const CONSOLE_LEVELS = ['log', 'info', 'warn', 'error', 'debug', 'input', 'result', 'repl-error'];
 const MAX_THUMBNAIL_LENGTH = 300_000;
@@ -104,6 +105,7 @@ const SandboxPreview = forwardRef(function SandboxPreview(
     clearConsole = () => {},
     captureEnabled = false,
     scaleCanvasToFit = false,
+    enableProgramAudio = false,
     viewportWidth = 480,
     viewportHeight = 480,
     projectId,
@@ -289,7 +291,13 @@ window.addEventListener('message', async event => {
   const loadingChannel = loadingIdentity.channel;
   const baseScripts = captureEnabled ? `${storageScript}${keepWebglScript}${captureScript}` : storageScript;
   // First in <head>, so it also catches syntax errors in the program.
-  const headScripts = `${previewLoadingScript(loadingChannel)}${hasConsole ? consoleBridgeScript : ''}${baseScripts}`;
+  const audioScript = useMemo(() => enableProgramAudio
+    ? programAudioScript(typeof window === 'undefined' ? 'http://localhost' : window.location.origin, import.meta.env.BASE_URL)
+    : '', [enableProgramAudio]);
+  const captureAudioScript = useMemo(() => enableProgramAudio
+    ? programAudioScript(typeof window === 'undefined' ? 'http://localhost' : window.location.origin, import.meta.env.BASE_URL, { inlineSounds: false })
+    : '', [enableProgramAudio]);
+  const headScripts = `${previewLoadingScript(loadingChannel)}${hasConsole ? consoleBridgeScript : ''}${baseScripts}${audioScript}`;
 
   const isSingleFile = format === 'single';
   const rawDoc = isSingleFile ? addToHead(source, headScripts) : `<!doctype html><html><head>${headScripts}<style>${css}</style></head>
@@ -439,7 +447,7 @@ window.addEventListener('message', async event => {
       const srcdoc = programDocument.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
       const documentWithBase = `<!doctype html><meta charset="utf-8"><title>Preview</title>
 <style>html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style>
-<iframe sandbox="allow-scripts" srcdoc="${srcdoc}"></iframe>`;
+<iframe sandbox="allow-scripts allow-pointer-lock" srcdoc="${srcdoc}"></iframe>`;
       let previewUrl;
 
       if (typeof Blob !== 'undefined' && typeof URL.createObjectURL === 'function') {
@@ -548,10 +556,10 @@ window.addEventListener('message', async event => {
       const { default: html2canvasSource } = await import('html2canvas/dist/html2canvas.min.js?raw');
       const safeHtml2canvasSource = html2canvasSource.replace(/<\/script/gi, '<\\/script');
       const base = `${window.location.origin}${import.meta.env.BASE_URL}`;
+      const captureHead = `<base href="${base}">${storageScript}${keepWebglScript}${captureAudioScript}<script>${safeHtml2canvasSource}</script>${captureScript}`;
       const rawCaptureDocument = isSingleFile
-        ? addToHead(source, `<base href="${base}">${storageScript}<script>${safeHtml2canvasSource}</script>${captureScript}`)
-        : `<!doctype html><html><head><base href="${base}">${storageScript}<style>${css}</style>
-<script>${safeHtml2canvasSource}</script></head><body>${html}<script>${js}</script>${captureScript}</body></html>`;
+        ? addToHead(source, captureHead)
+        : `<!doctype html><html><head>${captureHead}<style>${css}</style></head><body>${html}<script>${js}</script></body></html>`;
       const captureDocument = protectProjectPreview(rawCaptureDocument, window.location.origin, import.meta.env.BASE_URL);
       const captureUrl = `data:text/html;charset=utf-8,${encodeURIComponent(captureDocument)}`;
       if (captureUrl.length > 2_000_000) {
@@ -592,7 +600,7 @@ window.addEventListener('message', async event => {
         captureFrame.remove();
       }
     },
-  }), [captureEnabled, captureScript, css, html, isSingleFile, js, previewDoc, previewPending, previewStatus, source, storageScript, viewportHeight, viewportWidth]);
+  }), [captureAudioScript, captureEnabled, captureScript, css, html, isSingleFile, js, keepWebglScript, previewDoc, previewPending, previewStatus, source, storageScript, viewportHeight, viewportWidth]);
 
   const iframeRef = useRef(null);
   useEffect(() => {
@@ -625,7 +633,7 @@ window.addEventListener('message', async event => {
       ref={previewFrameRef}
       title="Project preview"
       tabIndex={0}
-      sandbox="allow-scripts"
+      sandbox="allow-scripts allow-pointer-lock"
       srcDoc={previewDoc}
       style={{
         width: scaleCanvasToFit ? '100%' : viewportWidth,

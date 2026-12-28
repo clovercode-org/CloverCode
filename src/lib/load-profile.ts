@@ -44,8 +44,8 @@ function getProjects (profileData, id, session, supabase, signal, onProjects) {
 		.select('id,title,is_published,is_hidden,vote_count,tags,created_at,thumbnail:code->>thumbnail')
 		.eq('author_id', id)
 
-	// non-authors see published projects, and unpublished ones that are not hidden
-	if (session?.user.id !== id) query = query.or('is_published.eq.true,is_hidden.eq.false');
+	// Unpublished programs are shared by direct link, not through public profiles.
+	if (session?.user.id !== id) query = query.eq('is_published', true);
 
 	query = query.order('created_at', { ascending: false });
 

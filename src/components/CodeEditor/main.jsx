@@ -33,7 +33,7 @@ import { getDocumentationSection } from '../../lib/documentationSections';
 import Heading from './Heading';
 import ActionBar from './ActionBar';
 import Workspace from './Workspace';
-import DraftSettings from './DraftSettings';
+import SaveSignInPrompt from './Modals/SaveSignInPrompt';
 
 // Save
 import saveProgram from './save-program';
@@ -136,7 +136,7 @@ draw = () => {
  * @function CodeEditor
  * @memberof module:components/CodeEditor/main~
  */
-export default function CodeEditor({ project, setProject, currentUserId, openHelpRequests, openSettings, openCollab, documentation, onDocumentationSectionChange, headingActions, authorSubscription, contestRules }) {
+export default function CodeEditor({ project, setProject, projectTab, setProjectTab, currentUserId, helpRequestCallbackRef, setProjectActionError, documentation, onDocumentationSectionChange, contestRules }) {
   const { session } = useAuth();
   const navigate = useNavigate();
   const isShaderMode = project?.type === 'shader' || project?.code?.kind === 'shader';
@@ -161,10 +161,10 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
   const [jsRenderer, setJsRenderer] = useState(() => getProjectJsRenderer(project));
 
   const [savingProject, setSavingProject] = useState(false);
+  const [saveSignInOpen, setSaveSignInOpen] = useState(false);
+  const closeSaveSignIn = useCallback(() => setSaveSignInOpen(false), []);
   const saveInProgress = useRef(false);
   const saveShortcutRef = useRef(() => {});
-  const [draftDialog, setDraftDialog] = useState(null);
-  const closeDraftDialog = useCallback(() => setDraftDialog(null), []);
   const [editorTitle, setEditorTitle] = useState(project?.title ?? 'New Project');
   const previewRef = useRef(null);
   const [previewVersion, setPreviewVersion] = useState(0);
@@ -463,6 +463,11 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
    * @memberof module:components/CodeEditor/main~
    */
   async function save(spinoff = false) {
+    if (!session?.user?.id) {
+      setSaveSignInOpen(true);
+      return;
+    }
+    setSaveSignInOpen(false);
     if (saveInProgress.current || savingProject) return;
     saveInProgress.current = true;
     try {
@@ -488,7 +493,7 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
 
   useLayoutEffect(() => {
     saveShortcutRef.current = () => {
-      if (editorReady && currentUserId && currentUserId === project?.author_id) void save();
+      if (editorReady && (project?.newly_made || (currentUserId && currentUserId === project?.author_id))) void save();
     };
   });
 
@@ -516,7 +521,7 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
 
   return (
     <div>
-      <Heading project={{ ...project, title: editorTitle }} documentation={documentation} actions={headingActions} subscription={authorSubscription} contestRules={contestRules} />
+      <Heading project={{ ...project, title: editorTitle }} setProject={setProject} currentUserId={currentUserId} documentation={documentation} setProjectActionError={setProjectActionError} contestRules={contestRules} />
       <Workspace
         type={projectType}
         data={{
@@ -560,27 +565,19 @@ export default function CodeEditor({ project, setProject, currentUserId, openHel
           canvasWidth,
           canvasHeight,
         }}
-      />
+      >
       <ActionBar
         data={{
-          currentUserId, project,
-          openSettings: project?.newly_made ? () => setDraftDialog('settings') : openSettings,
-          openCollab: project?.newly_made ? () => setDraftDialog('contributors') : openCollab,
-          openHelpRequests, savingProject, save, editorReady, restartProgram, documentation,
+          project, setProject, projectTab, setProjectTab, onApply: settings => {
+            if (settings.title !== undefined) setEditorTitle(settings.title);
+            setProject(current => ({ ...current, ...settings }));
+          },
+          helpRequestCallbackRef, savingProject, save, editorReady, restartProgram, documentation,
           saveProjectError, saveProjectStatus,
         }}
       />
-      {project?.newly_made && draftDialog && <DraftSettings
-        key={draftDialog}
-        project={project}
-        title={editorTitle}
-        contributorsOnly={draftDialog === 'contributors'}
-        onClose={closeDraftDialog}
-        onApply={settings => {
-          if (settings.title !== undefined) setEditorTitle(settings.title);
-          setProject(current => ({ ...current, ...settings }));
-        }}
-      />}
+      {saveSignInOpen && !session?.user?.id && <SaveSignInPrompt onClose={closeSaveSignIn} />}
+      </Workspace>
     </div>
   );
 }

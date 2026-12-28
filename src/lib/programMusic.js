@@ -7,7 +7,7 @@ import durations from '../assets/Music/durations.json' with { type: 'json' };
 let modules = {};
 try {
   modules = import.meta.glob(
-    '../assets/Music/**/*.{ogg,mp3}',
+    '../assets/Music/**/*.{ogg,mp3,wav}',
     { eager: true, query: '?url', import: 'default' },
   );
 } catch {
@@ -23,6 +23,10 @@ const descriptions = {
   'piano/daisy': 'Daisy — Kistol · calm bittersweet piano',
   'piano/bluebonnet': 'Bluebonnet — Kistol · gentle relaxing piano loop',
   'piano/forget-me-not': 'Forget Me Not — Kistol · nostalgic soft piano loop',
+  'electro/alexzavesa-cyberpunk': 'Cyberpunk — AleXZavesa · electro synth action racing',
+  'electro/alexzavesa-dark': 'Dark — AleXZavesa · dark electronic atmosphere',
+  'electro/alexzavesa-evgeny': 'Evgeny — AleXZavesa / Evgeny Bardyuzha · electronic action',
+  'electro/alexzavesa-techno': 'Techno — AleXZavesa · driving electronic dance pulse',
 };
 
 /**
@@ -30,7 +34,7 @@ const descriptions = {
  * @type {Object[]}
  */
 export const programMusic = Object.entries(modules).map(([path, src]) => {
-  const name = path.split('/Music/')[1].replace(/\.(ogg|mp3)$/, '');
+  const name = path.split('/Music/')[1].replace(/\.(ogg|mp3|wav)$/, '');
   return { name, label: descriptions[name] ?? name, group: name.split('/')[0], src, duration: durations[name] ?? 0 };
 }).sort((a, b) => a.name.localeCompare(b.name));
 

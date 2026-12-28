@@ -1007,7 +1007,7 @@ svg.hero-spark {
 }
 
 .landing-live-workspace .project-workspace {
-  gap: 10px;
+  gap: 0;
 }
 
 .landing-live-workspace .project-editor-title {
@@ -1335,9 +1335,6 @@ svg.hero-spark {
 @media (min-width: 761px) and (max-width: 1050px) {
   .landing-live-workspace .project-workspace.sized-canvas-workspace {
     grid-template-columns: minmax(0, 1fr) 360px;
-  }
-  .landing-live-workspace .preview-panel .workspace-preview-scaler {
-    zoom: .85;
   }
   .landing-nav nav {
     gap: 16px;

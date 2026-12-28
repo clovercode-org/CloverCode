@@ -3,36 +3,14 @@
  * @module components/CommentThread
  */
 import Comment from './Comment';
-import { useState } from 'react';
-import { useProfileStatus } from '../App.jsx';
+import { useId, useState } from 'react';
 
 /**
- * @param {string} value
- * @returns {string} Such as '3 days ago', or ''.
- * @function formatTimeAgo
+ * Whether a focused comment or active reply is inside this thread.
  * @memberof module:components/CommentThread~
  */
-function formatTimeAgo(value) {
-  const timestamp = new Date(value).getTime();
-  if (!Number.isFinite(timestamp)) return '';
-
-  const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
-  if (seconds < 60) return 'just now';
-
-  const units = [
-    ['year', 31536000],
-    ['month', 2592000],
-    ['day', 86400],
-    ['hour', 3600],
-    ['minute', 60],
-  ];
-
-  for (const [unit, duration] of units) {
-    const count = Math.floor(seconds / duration);
-    if (count >= 1) return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
-  }
-
-  return 'just now';
+function containsComment(comment, id) {
+  return id != null && (comment.id === id || (comment.replies ?? []).some(reply => containsComment(reply, id)));
 }
 
 /**
@@ -56,13 +34,10 @@ export default function CommentThread({
   comment,
   level = 0,
   rootComment = comment,
+  parentProfile,
   isModerator,
   currentUserId,
-  pendingVoteId,
   deletingCommentId,
-  editingCommentId,
-  editingCommentText,
-  submittingEdit,
   pendingPinId,
   canPin,
   replyToId,
@@ -76,7 +51,6 @@ export default function CommentThread({
   onVote,
   onDelete,
   onEdit,
-  onEditTextChange,
   onEditSubmit,
   onEditCancel,
   onTogglePin,
@@ -86,26 +60,25 @@ export default function CommentThread({
 }) {
   const profile = getProfile(comment.profiles);
   const vote = comment.project_comment_votes?.[0]?.value ?? 0;
-  const voteCount = comment.upvotes - comment.downvotes;
+  const voteCount = (comment.upvotes ?? 0) - (comment.downvotes ?? 0);
+  const repliesId = useId();
 
   const focused = comment.id == focusId;
 
-  let expand = false;
-  for(let i = 0; i < comment.replies.length; i++){
-    if(focusId == comment.replies[i].id){
-      expand = true;
-    }
-  }
-  if(focused){
-    expand = true;
-  }
-
-  const [repliesExpanded, setRepliesExpanded] = useState(expand);
-  const showReplies = repliesExpanded || replyToId === comment.id;
+  const [replyExpansion, setReplyExpansion] = useState(null);
+  // A notification reveals its branch by default, but never overrides a user's
+  // subsequent collapse. A different focus target gets its own initial reveal.
+  const repliesExpanded = replyExpansion?.focusId === focusId
+    ? replyExpansion.expanded : containsComment(comment, focusId);
+  const showReplies = repliesExpanded || containsComment(comment, replyToId);
+  const setRepliesExpanded = next => setReplyExpansion({
+    focusId,
+    expanded: typeof next === 'function' ? next(showReplies) : next,
+  });
 
   return (
     <article
-      className="comment-thread"
+      className={`comment-thread${level > 0 ? ' is-reply' : ''}${level >= 3 ? ' is-deep-reply' : ''}`}
       style={{ '--thread-level': Math.min(level, 4) }}
     >
       <Comment
@@ -119,11 +92,7 @@ export default function CommentThread({
           onEdit,
           showEdit: comment.author_id === currentUserId,
           onEditSubmit,
-          onEditTextChange,
-          onEditCancel,
-          submittingEdit,
-          editingCommentId,
-          editingCommentText
+          onEditCancel
         }}
         delete={{
           onDelete,
@@ -138,33 +107,34 @@ export default function CommentThread({
         vote={{
           onVote,
           vote,
-          pendingVoteId,
           voteCount
         }}
         reply={{
-          onReply,
+          onReply: selected => {
+            setRepliesExpanded(true);
+            onReply(selected, rootComment);
+          },
           rootComment,
           level,
-          repliesExpanded,
+          parentProfile,
+          repliesId,
+          repliesExpanded: showReplies,
           setRepliesExpanded
         }}
       />
       {showReplies && (comment.replies?.length > 0 || replyToId === comment.id) && (
-        <div className="comment-replies">
-          {comment.replies.map(reply => (
+        <div className="comment-replies" id={repliesId} role="group" aria-label={`Replies to ${profile?.username || 'Member'}`}>
+          {(comment.replies ?? []).map(reply => (
             <CommentThread
               currentProfile={currentProfile}
               key={reply.id}
               comment={reply}
               level={level + 1}
               rootComment={rootComment}
+              parentProfile={profile}
               isModerator={isModerator}
               currentUserId={currentUserId}
-              pendingVoteId={pendingVoteId}
               deletingCommentId={deletingCommentId}
-              editingCommentId={editingCommentId}
-              editingCommentText={editingCommentText}
-              submittingEdit={submittingEdit}
               pendingPinId={pendingPinId}
               canPin={canPin}
               replyToId={replyToId}
@@ -177,10 +147,7 @@ export default function CommentThread({
               onReplyCancel={onReplyCancel}
               onVote={onVote}
               onDelete={onDelete}
-              onEdit={onEdit}
-              onEditTextChange={onEditTextChange}
               onEditSubmit={onEditSubmit}
-              onEditCancel={onEditCancel}
               onTogglePin={onTogglePin}
               userInfoCache={userInfoCache}
               focusId={focusId}
@@ -192,13 +159,13 @@ export default function CommentThread({
               currentProfile={currentProfile}
               profile={currentProfile}
               userInfoCache={userInfoCache}
-              comment={{ author_id: currentProfile.userId }}
+              comment={{ author_id: currentProfile?.userId }}
               isForm
               form={{
-                formPrompt: "Comment",
-                formAriaLabel: "Write a comment",
+                formPrompt: 'Add a reply to this thread',
+                formAriaLabel: "Write a reply",
                 formId: `reply-${comment.id}`,
-                formPlaceholder: "Post a comment...",
+                formPlaceholder: "Write a reply…",
                 onSubmit: onReplySubmit,
                 onCancel: onReplyCancel,
                 onTextChange: onReplyTextChange,
