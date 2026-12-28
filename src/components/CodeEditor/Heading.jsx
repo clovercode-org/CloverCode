@@ -50,8 +50,9 @@ function VisibilityBadge ({ project, currentUserId }) {
  * @function Title
  * @memberof module:components/CodeEditor/Heading~
  */
-function Title({ project }) {
-	return (<h1> {project?.title ?? "New Project"} </h1>);
+function Title({ project, to }) {
+	const title = project?.title ?? "New Project";
+	return <h1>{to ? <Link to={to} title="View program">{title}</Link> : title}</h1>;
 }
 
 /**
@@ -245,13 +246,13 @@ function ContributorsBar({ project }) {
  * @function Heading
  * @memberof module:components/CodeEditor/Heading~
  */
-export default function Heading({ project, setProject, currentUserId, documentation, contestRules, setProjectActionError }) {
+export default function Heading({ project, setProject, currentUserId, documentation, contestRules, setProjectActionError, titleTo }) {
 	return (
 		<section className="project-heading">
 			<div className="project-heading-content">
 				{!documentation && <VisibilityBadge project={project} currentUserId={currentUserId} />}
 				<div className="project-title-row">
-					<Title project={project} />
+					<Title project={project} to={titleTo} />
 					{(!documentation && project.is_published) && <ProjectHeaderActions project={project} setProjectActionError={setProjectActionError} />}
 				</div>
 				{documentation ? (

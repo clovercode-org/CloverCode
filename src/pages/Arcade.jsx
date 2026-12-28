@@ -77,7 +77,9 @@ export default function Arcade() {
           <li key={game.id}>
             <article className="project-card">
               <Link className="project-card-preview" to={`/arcade/${game.id}`} aria-label={`Play ${game.title}`}>
-                <Thumbnail projectId={game.projectId} />
+                {game.cover
+                  ? <span className="flight-cover"><img src={game.cover} alt="" /></span>
+                  : <Thumbnail projectId={game.projectId} />}
               </Link>
               <div className="project-card-details">
                 <h2><Link to={`/arcade/${game.id}`}>{game.title}</Link></h2>

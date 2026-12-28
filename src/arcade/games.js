@@ -4,7 +4,7 @@
  *
  * Each entry has:
  * - `id`: used in the URL, `/arcade/<id>`. Keep it unique.
- * - `projectId`: optional. The published project whose thumbnail the lobby shows.
+ * - `projectId`: optional. The original published program for author details, votes and links.
  * - `title`, `author`, `description`, `players`: shown to users.
  * - `controls`: `{ keys, action }`, shown under the game.
  * - `width`, `height`: canvas size in pixels.
@@ -17,9 +17,11 @@
  */
 import { supabase } from '../lib/supabase';
 import * as twisty from './twisty/twisty';
+import { slipstream } from './slipstream/client';
 
 // Set VITE_ARCADE_URL to move to another Arcade server.
 const server = import.meta.env.VITE_ARCADE_URL || 'https://spektor.taild05e52.ts.net:8443';
+const flightServer = import.meta.env.VITE_SLIPSTREAM_URL || 'https://spektor.taild05e52.ts.net:8443/slipstream/';
 
 export const games = [
   {
@@ -35,5 +37,17 @@ export const games = [
     hud: ({ score = 0, coins = 0 }) => `Score ${score} · Coins ${coins}`,
     getScores: options => twisty.getScores({ ...options, supabase, server }),
     startRun: options => twisty.startRun({ ...options, supabase, server }),
+  },
+  {
+    id: 'slipstream',
+    projectId: 'f07af588-afde-481e-954f-fc05f150b0eb',
+    title: 'SLIPSTREAM',
+    author: 'Isaac Emerald',
+    players: 'Single player',
+    description: 'Thread the gates, collect gems and dash through seven districts.',
+    controls: { keys: ['W', 'A', 'S', 'D'], action: 'or drag to fly · Space to dash · P to pause' },
+    width: 900, height: 600,
+    status: ({ score = 0, gems = 0 }) => `Score ${score} · ${gems} gems`,
+    ...slipstream(supabase, flightServer),
   },
 ];
