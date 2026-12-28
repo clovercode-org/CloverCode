@@ -22,12 +22,22 @@ import { editorCommentFolding } from '../../lib/editorCommentFolding';
 import { editorDocComments } from '../../lib/editorDocComments';
 import { editorFoldMemory } from '../../lib/editorFoldMemory';
 import { editorUnfoldScroll } from '../../lib/editorUnfoldScroll';
-import { foldAll, foldGutter } from '@codemirror/language';
-import { Prec } from '@codemirror/state';
+import { foldAll, foldGutter, indentUnit } from '@codemirror/language';
+import { EditorState, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { getSearchQuery, openSearchPanel, searchPanelOpen, setSearchQuery } from '@codemirror/search';
 
 const editorBasicSetup = { foldGutter: false };
+const INDENT_STORAGE_KEY = 'clover:indent-size';
+
+/** @returns {number} The saved indent width, 2 unless 4 was chosen. */
+function savedIndentSize() {
+  try {
+    return localStorage.getItem(INDENT_STORAGE_KEY) === '4' ? 4 : 2;
+  } catch {
+    return 2;
+  }
+}
 const editorFoldKeymap = Prec.highest(keymap.of([
   { key: 'Ctrl-Alt-0', run: foldAll, preventDefault: true },
 ]));
@@ -113,6 +123,7 @@ export default function Workspace({ type, data, children }) {
   } = data;
 
   const editorTheme = useEditorTheme();
+  const [indentSize, setIndentSize] = useState(savedIndentSize);
   const consoleRef = useRef(null);
   const codeRef = useRef(null);
   const workspaceId = useId();
@@ -378,12 +389,17 @@ export default function Workspace({ type, data, children }) {
   ])), [saveFromShortcut]);
   const foldKey = projectId ? `${projectId}:${isJsMode ? 'js' : activeName}` : null;
   const foldMemory = useMemo(() => editorFoldMemory(foldKey), [foldKey]);
+  const indentExtensions = useMemo(
+    () => [indentUnit.of(' '.repeat(indentSize)), EditorState.tabSize.of(indentSize)],
+    [indentSize],
+  );
   const editorExtensions = useMemo(
     () => [
       ...getExtensionsForFile(activeName, isJsMode), editorValueTools, editorSearch,
       editorFoldGutter, editorFoldKeymap, editorCommentFolding, foldMemory, editorUnfoldScroll, editorDocComments, EditorView.lineWrapping, saveKeymap,
+      indentExtensions,
     ],
-    [activeName, isJsMode, saveKeymap, foldMemory],
+    [activeName, isJsMode, saveKeymap, foldMemory, indentExtensions],
   );
 
   const hasConsole = type !== 'shader';
@@ -537,6 +553,24 @@ export default function Workspace({ type, data, children }) {
                 <option value="ctx2d">Canvas 2D</option>
               </select>
             )}
+            <select
+              className="renderer-select"
+              aria-label="Indent width"
+              title="How far Tab indents (saved in this browser)"
+              value={indentSize}
+              onChange={event => {
+                const size = Number(event.target.value);
+                setIndentSize(size);
+                try {
+                  localStorage.setItem(INDENT_STORAGE_KEY, size);
+                } catch {
+                  // storage may be disabled
+                }
+              }}
+            >
+              <option value={2}>2 spaces</option>
+              <option value={4}>4 spaces</option>
+            </select>
           </div>
           <input
             id={titleId}
