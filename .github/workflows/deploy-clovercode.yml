@@ -34,6 +34,7 @@ jobs:
         run: |
           test -f dist/index.html
           test -f dist/app/index.html
+          test -f dist/.htaccess
           ! grep -E "['\"]/KACP-Alternative-WIP/" dist/index.html dist/app/index.html
       - name: Wait for storage API discovery
         run: |
@@ -49,3 +50,25 @@ jobs:
         env:
           CLOVERCODE_FTPS_PASSWORD: ${{ secrets.CLOVERCODE_FTPS_PASSWORD }}
         run: python3 scripts/deploy_ftps.py dist
+      - name: Verify direct clean routes
+        run: |
+          python3 - <<'PY'
+          from urllib.request import Request, urlopen
+          import time
+
+          for route in ('login', 'register', 'browse', 'new/html', 'project/route-check', 'profile/route-check', 'docs'):
+              url = f'https://clovercode.org/{route}?deployment_check={time.time_ns()}'
+              for attempt in range(3):
+                  try:
+                      request = Request(url, headers={'Cache-Control': 'no-cache'})
+                      with urlopen(request, timeout=20) as response:
+                          document = response.read().decode('utf-8')
+                          assert response.status == 200
+                          assert 'id="root"' in document, f'{route}: did not serve the app document'
+                          assert '/app/' not in response.url, f'{route}: redirected to the old entry'
+                      break
+                  except Exception:
+                      if attempt == 2:
+                          raise
+                      time.sleep(5)
+          PY
