@@ -455,7 +455,7 @@ export default function Home() {
                       {profile?.id
                         ? <Link className="project-card-author" to={`/profile/${profile.id}`}>
                             {username}
-                            <RoleBadges roles={profile.project_moderators} />
+                            {sort !== 'hot' && <RoleBadges roles={profile.project_moderators} />}
                           </Link>
                         : <span className="project-card-author">{username}</span>}
                       <span className="project-card-votes" title={`${project.vote_count ?? 0} ${(project.vote_count ?? 0) === 1 ? 'vote' : 'votes'}`}>
