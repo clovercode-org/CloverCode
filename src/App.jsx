@@ -24,6 +24,7 @@ import logo from './assets/logo.png';
 const Editor = lazy(() => import('./pages/Editor'));
 const EditorJS = lazy(() => import('./pages/EditorJS'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
+const PasswordPage = lazy(() => import('./pages/PasswordPage'));
 const EditorShader = lazy(() => import('./pages/EditorShader'));
 const Subscriptions = lazy(() => import('./pages/Subscriptions'));
 const Project = lazy(() => import('./pages/Project'));
@@ -526,6 +527,8 @@ function AppContent() {
           <Route path="/new/html" element={newProgram(<Editor />)} />
           <Route path="/login" element={<AuthPage />} />
           <Route path="/register" element={<AuthPage />} />
+          <Route path="/forgot-password" element={<PasswordPage />} />
+          <Route path="/reset-password" element={<PasswordPage />} />
           <Route path="/new/js" element={newProgram(<EditorJS key="p5" />)} />
           <Route path="/new/pjs" element={newProgram(<EditorJS key="pjs" renderer="pjs" />)} />
           <Route path="/new/ctx2d" element={newProgram(<EditorJS key="ctx2d" renderer="ctx2d" />)} />
