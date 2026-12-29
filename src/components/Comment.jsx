@@ -9,6 +9,8 @@ import RoleBadges from './RoleBadges';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { supabase } from "../lib/supabase";
+import { useAuth } from '../lib/AuthContext';
+import { loadCommentAuthor } from '../lib/comment-author';
 import { contentId, contentRequest } from '../lib/content-api';
 import { useEffect, useRef } from "react";
 import OutlinedFlagIcon from '@mui/icons-material/OutlinedFlag';
@@ -105,16 +107,6 @@ function parseFormatting(text) {
 }
 
 /**
- * Writes to the shared author cache, or removes the entry when `info` is undefined.
- * @function cacheAuthor
- * @memberof module:components/Comment~
- */
-function cacheAuthor(cache, id, info) {
-  if (info === undefined) delete cache[id];
-  else cache[id] = info;
-}
-
-/**
  * Renders a comment with its author card, votes and actions, or the form for writing one.
  * @param {Object} props The comment plus grouped `form`, `edit`, `delete`, `pin`, `vote` and `reply` options.
  * @function Comment
@@ -133,7 +125,7 @@ export default function Comment({
   delete: { onDelete, showDelete, deletingCommentId } = {},
   pin: { onTogglePin, showPin } = {},
   vote: { onVote, vote, voteCount } = {},
-  reply: { onReply, rootComment, level, repliesExpanded, setRepliesExpanded } = {},
+  reply: { onReply, level = 0, repliesId, repliesExpanded, setRepliesExpanded } = {},
 }) {
   const [isBeingEdited, setIsBeingEdited] = useState(false);
   const [isPendingVote, setIsPendingVote] = useState(false);
@@ -175,72 +167,41 @@ export default function Comment({
     }
   }
 
-  // Updating `updateTrigger` forces the author info to update.
-  // Technically we could update the userInfoCache, but that would
-  // rerender the entire discussion forums, which is super undesirable.
-  const [updateTrigger, setUpdateTrigger] = useState(0);
-  const forceUpdate = () => setUpdateTrigger(val => val + 1);
+  const { session } = useAuth();
+  const [author, setAuthor] = useState(null);
+  const lastHover = useRef(0);
+  const authorInfo = author?.id === comment.author_id ? author : null;
 
   /**
-   * Loads the author's details once, into the shared `userInfoCache`.
+   * Cache profile details across comments, but refresh the V2 count on each hover.
    * @function loadData
    * @memberof module:components/Comment~
    */  
-  function loadData() {
-    if (!(comment.author_id in userInfoCache)) {
-      cacheAuthor(userInfoCache, comment.author_id, null);
-      Promise.all([
-        supabase.from('profiles')
-          .select('id,username,bio,project_moderators(role)')
-          .eq('id', comment.author_id)
-          .maybeSingle(),
-        supabase.rpc('get_profile_subscription', { profile_id: comment.author_id })
-      ]).then(([generalInfo, subInfo]) => {
-        if (generalInfo.error || subInfo.error) {
-          cacheAuthor(userInfoCache, comment.author_id, { error: true });
-          forceUpdate();
-          return;
-        }
-        cacheAuthor(userInfoCache, comment.author_id, {
-          username: generalInfo.data.username,
-          bio: generalInfo.data.bio,
-          isSubscribed: subInfo.data.is_subscribed,
-          subscriberCount: subInfo.data.subscriber_count,
-        });
-        forceUpdate();
-      }).catch(() => {
-        cacheAuthor(userInfoCache, comment.author_id, { error: true });
-        forceUpdate();
-      });
-    } else {
-      forceUpdate();
+  async function loadData() {
+    const id = comment.author_id;
+    if (!id) return;
+    const request = ++lastHover.current;
+    try {
+      const details = await loadCommentAuthor(userInfoCache.current, id, supabase,
+        path => contentRequest(path, { session }));
+      if (request === lastHover.current) setAuthor(details);
+    } catch {
+      if (request === lastHover.current) setAuthor({ id, error: true });
     }
-  }
-
-  /**
-   * Clears the cached author details and loads them again.
-   * @function reloadData
-   * @memberof module:components/Comment~
-   */
-  function reloadData() {
-    cacheAuthor(userInfoCache, comment.author_id);
-    forceUpdate();
-    loadData();
   }
 
   const [flagFormOpen, setFlagFormOpen] = useState(false);
   return (
-    <div className={highlighted ? "focused-comment comment" : "comment"} ref={itemRef}>
+    <div className={`comment${isForm ? ' comment-form' : ''}${highlighted ? ' focused-comment' : ''}`} ref={itemRef}>
       <div className="comment-author-info-wrapper">
         {!isForm && (
           <div className="comment-author-info">
-            { void updateTrigger /* This is why updateTrigger forces an update */ }
-            {userInfoCache[comment.author_id] ? (
-              userInfoCache[comment.author_id].error ? (
+            {authorInfo ? (
+              authorInfo.error ? (
                 <>
                   <div className="comment-author-info-text">
                     <span className="discussion-error">There was an error loading profile data.</span><br />
-                    <button className="button-primary" onClick={reloadData}>Try again</button>
+                    <button className="button-primary" onClick={loadData}>Try again</button>
                   </div>
                 </>
               ) : (
@@ -253,13 +214,12 @@ export default function Comment({
                   />
                   <div className="comment-author-info-text">
                     <Link to={`/profile/${comment.author_id}`}>
-                      {userInfoCache[comment.author_id].username}
+                      {authorInfo.username}
                       <RoleBadges roles={profile?.project_moderators} />
                     </Link>
-                    <p>{userInfoCache[comment.author_id].bio}</p>
-                    <strong>{userInfoCache[comment.author_id].subscriberCount} {
-                      userInfoCache[comment.author_id].subscriberCount === 1 ? "Subscriber" : "Subscribers"
-                    }</strong>
+                    <p>{authorInfo.bio}</p>
+                    <strong>{authorInfo.subscriberCount == null ? 'Subscribers unavailable'
+                      : `${authorInfo.subscriberCount.toLocaleString()} ${authorInfo.subscriberCount === 1 ? 'Subscriber' : 'Subscribers'}`}</strong>
                   </div>
                 </>
               )
@@ -282,7 +242,7 @@ export default function Comment({
         <header className="comment-header">
           {!isForm && (
             <div className="comment-info">
-              <Link to={`/profile/${comment.author_id}`}>
+              <Link className="comment-author-name" to={`/profile/${comment.author_id}`} onMouseEnter={loadData}>
                 {profile?.username || 'Member'}
                 <RoleBadges roles={profile?.project_moderators} />
               </Link>
@@ -388,7 +348,9 @@ export default function Comment({
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 5 8.5 15L20.5 5h-17Z" /></svg>
               </button>
 
-              <OutlinedFlagIcon className="comment-flag" onClick={() => setFlagFormOpen(true)} />
+              <button className="comment-vote comment-report" type="button" aria-label="Report comment" title="Report comment" onClick={() => setFlagFormOpen(true)}>
+                <OutlinedFlagIcon />
+              </button>
             </div>
           )}
         </header>
@@ -445,16 +407,21 @@ export default function Comment({
           <div>
             <p className="comment-body"><MentionText body={comment.body} format={parseFormatting} /></p>
             <div className="comment-actions">
-              {level < 5 && <button className="comment-action" onClick={() => onReply(rootComment)}>Comment</button>}
+              {level < 5 && <button type="button" className="comment-action comment-reply-action" onClick={() => onReply(comment)}>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3-4 4 4 4M2 7h7a4 4 0 0 1 4 4v2" /></svg>
+                Reply
+              </button>}
               {comment.replies?.length > 0 && (
                 <button
                   className="comment-reply-count"
                   type="button"
                   aria-expanded={repliesExpanded}
+                  aria-controls={repliesId}
                   aria-label={`${repliesExpanded ? 'Collapse' : 'Expand'} ${comment.replies.length} ${comment.replies.length === 1 ? 'reply' : 'replies'}`}
                   onClick={() => setRepliesExpanded(expanded => !expanded)}
                 >
-                  {comment.replies.length} {comment.replies.length === 1 ? 'comment' : 'comments'}
+                  <svg className="comment-replies-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 3 5 5-5 5" /></svg>
+                  {repliesExpanded ? 'Hide' : 'Show'} {comment.replies.length} {comment.replies.length === 1 ? 'reply' : 'replies'}
                 </button>
               )}
             </div>

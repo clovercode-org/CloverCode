@@ -87,6 +87,7 @@ function AuthPanel({ signup, active, returnTo }) {
       <p className="auth-intro">{signup ? 'Create your free CloverCode account.' : 'Enter your details to access your account.'}</p>
       <form className="form" onSubmit={submit}>
         <>{emailField}{passwordField}</>
+        {!signup && <Link className="auth-forgot" to="/forgot-password">Forgot password?</Link>}
         <button className="submit" type="submit" disabled={busy}>
           {busy ? 'Just a moment…' : signup ? 'Create account' : 'Log in'}
         </button>
@@ -123,7 +124,7 @@ export default function AuthPage() {
   const signup = location.pathname === '/register';
   const returnTo = /^\/new\/(html|js|pjs|shader)$/.test(location.state?.returnTo ?? '')
     ? location.state.returnTo
-    : '/';
+    : '/browse';
 
   if (session) return <Navigate to={returnTo} replace />;
 

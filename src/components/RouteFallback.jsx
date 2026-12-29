@@ -16,7 +16,7 @@ export default function RouteFallback({ loading }) {
   const { pathname } = useLocation();
   if (loading) return <CloverLoading label="Loading Clover…" />;
   if (/^\/(?:access_token|error_description|refresh_token)=/.test(pathname)) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/browse" replace />;
   }
   return <NotFound />;
 }

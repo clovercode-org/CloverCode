@@ -522,6 +522,11 @@ SOFTWARE.
 			processing.pauseMusic(music);
 			music.currentTime = 0;
 		};
+		// New previews share the HTML/p5 fade and playback implementation. Keep
+		// the legacy methods above for saved exports without the injected factory.
+		if (typeof window.__cloverInstallMusicPlayback === 'function') {
+			window.__cloverInstallMusicPlayback(processing);
+		}
 		// Draws at the correct scale when no width and height are given
 		/**
 		 * Draws an image; captured screen images keep their original scale.

@@ -41,6 +41,17 @@ export default function AudioCredits({ kind }) {
         <h2>{isMusic ? 'Music' : 'Sound'} credits</h2>
         {isMusic ? (
           <>
+            <h3>Electro music</h3>
+            <p>Music by <a href="https://pixabay.com/users/alexzavesa-24262182/" target="_blank" rel="noopener noreferrer">AleXZavesa on Pixabay</a>.
+              {' '}The uploaded Evgeny track also credits Evgeny Bardyuzha. These tracks use the{' '}
+              <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener noreferrer">Pixabay Content License</a>, not CC0.
+              {' '}Use them within a creative project; standalone redistribution is restricted.</p>
+            <ul>
+              {['cyberpunk', 'dark', 'evgeny', 'techno'].map(name => (
+                <li key={name}><code>electro/alexzavesa-{name}</code></li>
+              ))}
+            </ul>
+            <h3>Other music</h3>
             <p>Original, unmodified recordings released by their creators under CC0.</p>
             <ul>
               {musicCredits.map(([name, title, creator, source]) => (

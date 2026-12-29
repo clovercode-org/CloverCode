@@ -95,6 +95,11 @@ a {
   border-left: 4px solid var(--primary);
 }
 
+.docs-reference-notes { display: grid; gap: 16px; }
+.docs-reference-notes h3 { margin: 0 0 6px; font-size: 15px; }
+.docs-reference-notes ul { margin: 0; padding-left: 22px; }
+.docs-reference-notes li { margin: 5px 0; line-height: 1.65; overflow-wrap: anywhere; }
+
 .docs-search {
   display: grid;
   gap: 6px;

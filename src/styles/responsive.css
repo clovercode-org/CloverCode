@@ -109,9 +109,8 @@
   }
   
   .comment-thread {
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 12px;
-    margin-left: calc(var(--thread-level) * 16px);
+    gap: 0;
+    margin-left: 0;
   }
 
   .comment-thread > .profile-avatar-comment {
@@ -120,8 +119,20 @@
   }
 
   .comment-replies {
-    padding: 16px;
+    margin-left: 11px;
+    padding: 0 0 0 12px;
   }
+
+  .comment-replies > .comment-thread::before { left: -14px; width: 8px; }
+  .discussion-content { padding: 8px 10px; }
+  .discussion-tabs { gap: 16px; padding-inline: 10px; }
+  .comment { gap: 8px; padding-block: 10px; }
+  .comment-avatar { flex-basis: 26px; }
+  .comment-avatar > .profile-avatar { width: 26px; height: 26px; }
+  .comment .comment-header { display: block; }
+  .comment .comment-header > .comment-actions { margin-top: 2px; }
+  .comment .comment-body { font-size: 14px; margin-block: 4px; }
+  .comment .comment-actions { gap: 6px; }
 
   .thread-reply-composer {
     grid-template-columns: 40px minmax(0, 1fr);

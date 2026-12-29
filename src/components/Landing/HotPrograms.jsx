@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { contentRequest } from '../../lib/content-api';
 import { getAvatarPreset } from '../../lib/avatars';
+import { siteRouteUrl } from '../../lib/siteRouteUrl';
 
 export default function HotPrograms() {
   const [result, setResult] = useState(null);
@@ -44,7 +45,7 @@ export default function HotPrograms() {
           <h2 id="hot-programs-title">See what the community <span>is building.</span></h2>
           <p>Explore games, art, and experiments from the community.</p>
         </div>
-        <a className="landing-button landing-button-secondary" href="./app/#/">Browse all programs</a>
+        <a className="landing-button landing-button-secondary" href={siteRouteUrl('browse')}>Browse all programs</a>
       </div>
       <div className="hot-list-label"><span className="landing-live-dot" /> Top 5 on the hot list <span>Made by people like you</span></div>
       {!result && <div className="landing-program-grid" role="status" aria-label="Loading the top five hot programs" aria-busy="true">
@@ -56,21 +57,21 @@ export default function HotPrograms() {
         <p>{result.error}</p>
         <button className="landing-text-button" type="button" onClick={() => { setResult(null); setAttempt(value => value + 1); }}>Try again</button>
       </div>}
-      {result?.programs?.length === 0 && <p className="landing-section-message">The next great program could be yours. <a href="./app/#/new/html">Make something!</a></p>}
+      {result?.programs?.length === 0 && <p className="landing-section-message">The next great program could be yours. <a href={siteRouteUrl('new/html')}>Make something!</a></p>}
       {result?.programs?.length > 0 && <ol className="landing-program-grid">
         {result.programs.map((program, index) => {
           const profile = Array.isArray(program.profiles) ? program.profiles[0] : program.profiles;
           const avatarValue = authorAvatars[profile?.id] ?? profile?.avatar_url;
           const avatar = avatarValue || Object.hasOwn(authorAvatars, profile?.id) ? getAvatarPreset(avatarValue) : null;
           return <li className="landing-program-card" key={program.id}>
-            <a className="landing-program-preview" href={`./app/#/project/${encodeURIComponent(program.id)}`} aria-label={`Open ${program.title}`}>
+            <a className="landing-program-preview" href={siteRouteUrl(`project/${encodeURIComponent(program.id)}`)} aria-label={`Open ${program.title}`}>
               {program.thumbnail ? <img src={program.thumbnail} alt="" loading="lazy" /> : <span className="program-no-thumbnail" aria-hidden="true">{'</>'}</span>}
               <span className="program-rank">#{index + 1} <span>{index === 0 ? 'Looking hot' : 'Hot list'}</span></span>
             </a>
             <div className="landing-program-details">
-              <h3><a href={`./app/#/project/${encodeURIComponent(program.id)}`}>{program.title || 'Untitled program'}</a></h3>
+              <h3><a href={siteRouteUrl(`project/${encodeURIComponent(program.id)}`)}>{program.title || 'Untitled program'}</a></h3>
               <div className="landing-program-byline">
-                <a href={`./app/#/profile/${encodeURIComponent(profile?.id ?? program.author_id)}`}>
+                <a href={siteRouteUrl(`profile/${encodeURIComponent(profile?.id ?? program.author_id)}`)}>
                   {avatar ? <img src={avatar.src} alt="" loading="lazy" /> : <span className="program-avatar-placeholder" aria-hidden="true" />}
                   <span>{profile?.username || 'Member'}</span>
                 </a>

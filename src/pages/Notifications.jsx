@@ -11,6 +11,8 @@ import { contentId, contentPages, contentRequest } from '../lib/content-api';
 import { loadNotificationSources, markUnreadNotificationSources } from '../lib/notification-compat';
 import ModMessage from '../components/ModMessage'
 import timeAgo from '../lib/timeAgo'
+import { projectDiscussionLink } from '../lib/discussionLinks';
+import NotificationsLoading from '../components/NotificationsLoading';
 
 /**
  * Lists notifications from both stores.
@@ -40,10 +42,15 @@ export default function Notifications() {
     const background = location.state?.backgroundLocation;
     navigate(background
       ? `${background.pathname}${background.search || ''}${background.hash || ''}`
-      : '/',
+      : '/browse',
     { replace: true });
   }, [location.state?.backgroundLocation, navigate, modMessageOpen]);
 
+  useEffect(() => {
+    const onKey = event => { if (event.key === 'Escape') closeNotifications(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [closeNotifications]);
   useEffect(() => {
     /**
      * Closes the panel on an outside click.
@@ -194,12 +201,23 @@ export default function Notifications() {
      * @memberof module:pages/Notifications~
      */
     function openPage(id) {
-      window.open(import.meta.env.BASE_URL + "app/#/"+ id, "_blank", "noopener,noreferrer");
+      window.open(import.meta.env.BASE_URL + id, "_blank", "noopener,noreferrer");
     }
 
     if (notification.notification_type === 'contributor_invite') {
       openPage(`project/${notification.project_id}`);
       return;
+    }
+
+    // Open from the user's click, before awaiting writes (also avoids popup blockers).
+    if (notification.notification_type === 'mod_message') {
+      setModMessage(notification);
+      setModMessageOpen(true);
+    } else if (notification.notification_type === 'profile_post') {
+      openPage(`profile/${notification.actor_id}`);
+    } else {
+      openPage(projectDiscussionLink(notification.project_id, notification.comment_id,
+        notification.comment?.category || notification.commentCategory).slice(1));
     }
 
     if (!notification.read_at) {
@@ -230,16 +248,6 @@ export default function Notifications() {
       } catch (updateError) {
         setError(`Couldn’t mark notification as read: ${updateError instanceof Error ? updateError.message : String(updateError)}`);
       }
-    }
-    if (notification.notification_type === 'mod_message'){
-      setModMessage(notification);
-      setModMessageOpen(true);
-      return;
-    }
-    if (notification.notification_type === 'profile_post') {
-      openPage(`profile/${notification.actor_id}`);
-    } else {
-      openPage(`project/${notification.project_id}?comment=${notification.comment_id}`);
     }
   }
 
@@ -285,20 +293,7 @@ export default function Notifications() {
   }
 
   if (authLoading || (session && loadedForUser !== userId)) {
-    return (
-      <main className="notifications-page" ref={panelRef}>
-        <section className="notifications-card">
-          <header className="notifications-heading">
-            <button className="notifications-back" aria-label="Go back" onClick={closeNotifications}>
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7M8 12h12" /></svg>
-            </button>
-            <h1>Notifications</h1>
-            <span />
-          </header>
-          <p className="notifications-empty">Loading notifications…</p>
-        </section>
-      </main>
-    );
+    return <div ref={panelRef}><NotificationsLoading onClose={closeNotifications} /></div>;
   }
   if (!session) {
     return (

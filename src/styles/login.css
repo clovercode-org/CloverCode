@@ -154,6 +154,10 @@
   font-weight: 650;
   cursor: pointer;
 }
+/* Forgot and reset password reuse the form on its own. */
+.auth-page .auth-forgot { justify-self: end; margin-top: -6px; font-size: 12px; }
+.auth-page .auth-frame.is-single { grid-template-columns: 1fr; max-width: 480px; }
+
 .auth-page .submit:hover { background: var(--primary-hover); }
 .auth-page button:disabled { cursor: wait; opacity: .65; }
 .auth-page .message { margin: 14px 0 0; font-size: 13px; line-height: 1.7; }

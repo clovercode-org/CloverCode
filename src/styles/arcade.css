@@ -12,6 +12,17 @@
   vertical-align: middle;
 }
 .arcade { width: min(900px, 100% - 32px); margin: 32px auto; }
+.arcade-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.arcade-navigation .back-link { margin-bottom: 0; }
 .arcade-card {
   margin-top: 24px;
   overflow: hidden;
@@ -28,9 +39,21 @@
   padding: 14px 20px;
 }
 .arcade-card-title h2 { margin: 0; }
+.arcade .project-heading h1 a { color: inherit; text-decoration: none; }
+.arcade .project-heading h1 a:hover { text-decoration: underline; }
 .arcade-card-title span, .arcade-controls, .arcade-note { color: var(--muted); }
 .arcade-stage { position: relative; background: #101329; }
 .arcade-stage canvas { display: block; width: 100%; height: auto; touch-action: none; }
+.arcade-stage .slipstream-world { position: absolute; inset: 0; pointer-events: none; }
+.slipstream-world + canvas { position: relative; }
+/* The square cover has 80px of white padding above and below the 480×320 artwork. */
+.flight-cover { display: block; height: 100%; background: var(--bg); }
+.flight-cover img { clip-path: inset(17% 0); }
+.arcade-overlay { isolation: isolate; }
+.flight-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; opacity: .56; }
+.arcade-overlay:has(.flight-backdrop) { justify-content: flex-end; padding-bottom: 8%; text-shadow: 0 1px 4px #070c21; }
+.flight-hangar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 20px 14px; }
+.flight-hangar select { flex: 1; min-width: 150px; padding: 10px; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .arcade-hud, .arcade-overlay { position: absolute; color: #fff; }
 .arcade-hud { top: 8px; left: 16px; margin: 0; font-weight: 700; pointer-events: none; }
 .arcade-overlay {
@@ -86,5 +109,40 @@
     bottom: 6px;
     height: 3px;
     background: currentColor;
+  }
+}
+
+@media (max-width: 600px) {
+  .arcade-table {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .arcade-table th,
+  .arcade-table td {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+
+  /* Rank column */
+  .arcade-table th:first-child,
+  .arcade-table td:first-child {
+    width: 12%;
+  }
+
+  /* Player column */
+  .arcade-table th:nth-child(2),
+  .arcade-table td:nth-child(2) {
+    width: 52%;
+    overflow-wrap: anywhere;
+  }
+
+  /* Best score column */
+  .arcade-table th:last-child,
+  .arcade-table td:last-child {
+    display: table-cell !important;
+    width: 30%;
+    text-align: right;
+    white-space: nowrap;
   }
 }

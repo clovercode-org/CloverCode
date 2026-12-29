@@ -38,6 +38,28 @@
   overflow-wrap: anywhere;
 }
 
+.project-parent-info {
+  color: var(--muted);
+}
+
+.project-parent-info svg {
+  /* same size as text, aligned w/ text */
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  margin-right: 0.3em;
+}
+
+.project-parent-link {
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: bold;
+}
+
+.project-parent-link:hover {
+  color: var(--primary);
+}
+
 .project-heading-actions {
   display: flex;
   flex-wrap: wrap;
@@ -262,6 +284,7 @@
 
 .resizable-workspace > .workspace-panel { min-height: 0; }
 .resizable-workspace > .preview-panel { width: 100%; justify-self: stretch; }
+.resizable-workspace > .preview-panel:not(.is-fullscreen) { align-self: start; max-height: 100%; }
 .resizable-workspace .panel-heading { flex-shrink: 0; }
 .resizable-workspace .project-editor-panel > :has(> .cm-editor) {
   flex: 1 1 0;

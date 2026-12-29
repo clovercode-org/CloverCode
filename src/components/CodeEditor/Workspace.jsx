@@ -20,12 +20,26 @@ import { editorSearch } from '../../lib/editorSearch';
 import { editorControlIcon } from '../../lib/editorControlIcon';
 import { editorCommentFolding } from '../../lib/editorCommentFolding';
 import { editorDocComments } from '../../lib/editorDocComments';
-import { foldAll, foldGutter } from '@codemirror/language';
-import { Prec } from '@codemirror/state';
+import { editorFoldMemory } from '../../lib/editorFoldMemory';
+import { editorUnfoldScroll } from '../../lib/editorUnfoldScroll';
+import { editorTabKey } from '../../lib/editorTabKey';
+import { editorLineScroll } from '../../lib/editorLineScroll';
+import { foldAll, foldGutter, indentUnit } from '@codemirror/language';
+import { EditorState, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { getSearchQuery, openSearchPanel, searchPanelOpen, setSearchQuery } from '@codemirror/search';
 
 const editorBasicSetup = { foldGutter: false };
+const INDENT_STORAGE_KEY = 'clover:indent-size';
+
+/** @returns {number} The saved indent width, 2 unless 4 was chosen. */
+function savedIndentSize() {
+  try {
+    return localStorage.getItem(INDENT_STORAGE_KEY) === '4' ? 4 : 2;
+  } catch {
+    return 2;
+  }
+}
 const editorFoldKeymap = Prec.highest(keymap.of([
   { key: 'Ctrl-Alt-0', run: foldAll, preventDefault: true },
 ]));
@@ -111,6 +125,7 @@ export default function Workspace({ type, data, children }) {
   } = data;
 
   const editorTheme = useEditorTheme();
+  const [indentSize, setIndentSize] = useState(savedIndentSize);
   const consoleRef = useRef(null);
   const codeRef = useRef(null);
   const workspaceId = useId();
@@ -151,11 +166,12 @@ export default function Workspace({ type, data, children }) {
   const visibleFiles = files.filter(file => !hiddenFileNames.has(file.name.toLowerCase()));
   const canvasWidth = data.canvasWidth ?? 400;
   const canvasHeight = data.canvasHeight ?? 400;
-  // HTML sketches may cache innerWidth/innerHeight for mouse conversion at
-  // startup. Preserve that logical viewport when expanding the running page.
+  const matchPreviewHeight = Boolean(data.matchPreviewHeight) && !workspaceFullscreen && !fullscreen;
+  // Full screen HTML programs get a real window that size (and a resize event)
+  // instead of a magnified picture of the small one, which blurred canvases.
+  const fillScreen = fullscreen && type === 'html';
   const previewScale = previewBounds
-    ? Math.min(fullscreen && type === 'html' ? Infinity : 1,
-      previewBounds.width / canvasWidth, previewBounds.height / canvasHeight) : 1;
+    ? Math.min(1, previewBounds.width / canvasWidth, previewBounds.height / canvasHeight) : 1;
 
   const updateSplit = event => {
     const bounds = splitRef.current?.getBoundingClientRect();
@@ -172,13 +188,28 @@ export default function Workspace({ type, data, children }) {
   useEffect(() => {
     const container = previewContainerRef.current;
     if (!container || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(entries => {
-      const bounds = entries[0]?.contentRect;
-      if (bounds?.width > 0 && bounds.height > 0) setPreviewBounds({ width: bounds.width, height: bounds.height });
-    });
+    const split = splitRef.current;
+    const heading = previewPanelRef.current?.querySelector('.panel-heading');
+    const measure = () => {
+      const width = container.clientWidth;
+      // Use the workspace's available height, not the fitted frame's height,
+      // so shrinking the panel cannot feed back into the next scale calculation.
+      const height = fullscreen ? container.clientHeight
+        : (matchPreviewHeight ? Math.max(300, Math.min(window.innerHeight * .7, 820))
+          : split?.clientHeight ?? 0) - (heading?.offsetHeight ?? 42) - 2;
+      if (width > 0 && height > 0) setPreviewBounds(current =>
+        current?.width === width && current?.height === height ? current : { width, height });
+    };
+    const observer = new ResizeObserver(measure);
     observer.observe(container);
-    return () => observer.disconnect();
-  }, []);
+    if (split) observer.observe(split);
+    if (heading) observer.observe(heading);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [fullscreen, matchPreviewHeight]);
 
   useEffect(() => {
     const split = splitRef.current;
@@ -189,7 +220,8 @@ export default function Workspace({ type, data, children }) {
     if (initialSplitRef.current === key) return;
     const observer = new ResizeObserver(() => {
       const availableWidth = split.clientWidth - 12; // Divider width.
-      const availableHeight = container.clientHeight;
+      const heading = previewPanelRef.current?.querySelector('.panel-heading');
+      const availableHeight = split.clientHeight - (heading?.offsetHeight ?? 42) - 2;
       if (availableWidth <= 0 || availableHeight <= 0) return;
       // Match the initial pane to the canvas's height-constrained display width.
       // Afterwards only the user's divider actions change the split.
@@ -357,12 +389,19 @@ export default function Workspace({ type, data, children }) {
     { key: 'Ctrl-s', preventDefault: true, run: () => { saveFromShortcut?.(); return true; } },
     { key: 'Meta-s', preventDefault: true, run: () => { saveFromShortcut?.(); return true; } },
   ])), [saveFromShortcut]);
+  const foldKey = projectId ? `${projectId}:${isJsMode ? 'js' : activeName}` : null;
+  const foldMemory = useMemo(() => editorFoldMemory(foldKey), [foldKey]);
+  const indentExtensions = useMemo(
+    () => [indentUnit.of(' '.repeat(indentSize)), EditorState.tabSize.of(indentSize)],
+    [indentSize],
+  );
   const editorExtensions = useMemo(
     () => [
       ...getExtensionsForFile(activeName, isJsMode), editorValueTools, editorSearch,
-      editorFoldGutter, editorFoldKeymap, editorCommentFolding, editorDocComments, EditorView.lineWrapping, saveKeymap,
+      editorFoldGutter, editorFoldKeymap, editorCommentFolding, foldMemory, editorUnfoldScroll, editorDocComments, EditorView.lineWrapping, saveKeymap,
+      indentExtensions, editorTabKey, editorLineScroll,
     ],
-    [activeName, isJsMode, saveKeymap],
+    [activeName, isJsMode, saveKeymap, foldMemory, indentExtensions],
   );
 
   const hasConsole = type !== 'shader';
@@ -481,6 +520,7 @@ export default function Workspace({ type, data, children }) {
       className={workspaceClassName}
       aria-label="Program"
       style={{
+        height: matchPreviewHeight ? canvasHeight * previewScale + 44 : undefined,
         '--editor-share': `${editorShare}fr`,
         '--canvas-share': `${100 - editorShare}fr`,
         '--preview-width': `calc(${canvasWidth}px + 2px)`,
@@ -515,6 +555,24 @@ export default function Workspace({ type, data, children }) {
                 <option value="ctx2d">Canvas 2D</option>
               </select>
             )}
+            <select
+              className="renderer-select"
+              aria-label="Indent width"
+              title="How far Tab indents (saved in this browser)"
+              value={indentSize}
+              onChange={event => {
+                const size = Number(event.target.value);
+                setIndentSize(size);
+                try {
+                  localStorage.setItem(INDENT_STORAGE_KEY, size);
+                } catch {
+                  // storage may be disabled
+                }
+              }}
+            >
+              <option value={2}>2 spaces</option>
+              <option value={4}>4 spaces</option>
+            </select>
           </div>
           <input
             id={titleId}
@@ -1060,6 +1118,7 @@ export default function Workspace({ type, data, children }) {
         onPointerCancel={() => setResizing(false)}
       />
       <section ref={previewPanelRef} className={`workspace-panel preview-panel${fullscreen ? ' is-fullscreen' : ''}`} aria-label="Preview"
+        style={!fullscreen ? { height: `calc(${canvasHeight * previewScale}px + 44px)` } : undefined}
         id={`${workspaceId}-preview`} hidden={isMobile && mobilePanel !== 'preview'}
         role={isMobile ? 'tabpanel' : undefined} aria-labelledby={isMobile ? `${workspaceId}-preview-tab` : undefined}>
         <div className="panel-heading">
@@ -1094,7 +1153,7 @@ export default function Workspace({ type, data, children }) {
               </button>
             </div>
           )}
-          <div className="preview-heading-actions">
+          {data.allowFullscreen !== false && <div className="preview-heading-actions">
             <FullscreenButton workspace onClick={toggleWorkspaceFullscreen}
               fullscreen={workspaceFullscreen} disabled={fullscreen} />
             <FullscreenButton
@@ -1102,13 +1161,14 @@ export default function Workspace({ type, data, children }) {
               fullscreen={fullscreen}
               disabled={!editorReady || workspaceFullscreen}
             />
-          </div>
+          </div>}
         </div>
-        <div className="preview-frame preview-frame-canvas" ref={previewContainerRef}>
-          <div className="workspace-preview-scaler" style={{
+        <div className="preview-frame preview-frame-canvas" ref={previewContainerRef}
+          style={!fullscreen ? { flex: '0 0 auto', height: canvasHeight * previewScale } : undefined}>
+          <div className="workspace-preview-scaler" style={fillScreen ? { width: '100%', height: '100%' } : {
             width: canvasWidth * previewScale, height: canvasHeight * previewScale,
           }}>
-          <div style={{
+          <div style={fillScreen ? { width: '100%', height: '100%' } : {
             width: canvasWidth, height: canvasHeight,
             transform: `scale(${previewScale})`, transformOrigin: 'top left',
           }}>
@@ -1120,11 +1180,13 @@ export default function Workspace({ type, data, children }) {
             autoRetry={data.autoRetryPreview ?? false}
             active={workspaceActive}
             {...liveCode}
+            enableProgramAudio={type === 'html'}
             captureEnabled
             onConsole={hasConsole ? handleConsole : undefined}
             programCode={isJsMode ? editedSource : undefined}
             viewportWidth={canvasWidth}
             viewportHeight={canvasHeight}
+            scaleCanvasToFit={fillScreen}
             shaderBufferOptions={type === 'shader' ? shaderBufferOptions : undefined}
             shaderPaused={type === 'shader' ? shaderPaused : false}
           />

@@ -1171,7 +1171,9 @@ svg.hero-spark {
 
 .contributors-scroll {
   width: 100%;
-  overflow: hidden;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 
 .contributors-track,
@@ -1184,12 +1186,43 @@ svg.hero-spark {
 
 .contributors-track {
   padding: 8px 0;
-  animation: contributors-scroll 80s linear infinite;
+  margin-inline: auto;
 }
 
-.contributors-scroll:hover .contributors-track,
-.contributors-scroll:focus-within .contributors-track {
-  animation-play-state: paused;
+.contributors-group[hidden] {
+  display: none;
+}
+
+.contributors-arrows {
+  display: flex;
+  gap: 12px;
+}
+
+.contributors-arrows button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.contributors-arrows button:hover {
+  background: var(--surface-hover);
+}
+
+.contributors-arrows svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .contributors-group > a {
@@ -1233,9 +1266,6 @@ svg.hero-spark {
   font-size: 12px;
 }
 
-@keyframes contributors-scroll {
-  to { transform: translateX(calc(-50% - 6px)); }
-}
 
 
 

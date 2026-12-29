@@ -28,7 +28,12 @@ function createTheme(dark) {
       '.cm-activeLine': { backgroundColor: dark ? '#ffffff0d' : '#00000008' },
       '.cm-activeLineGutter': { backgroundColor: colors.active },
       '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: colors.selection },
-      '.cm-matchingBracket': { backgroundColor: colors.selection, outline: `1px solid ${colors.gutterText}` },
+      // Underline instead of a filled, outlined box: the box's sides sat right on
+      // top of the cursor and hid which side of the bracket it was on.
+      // '&.cm-focused' is needed to override CodeMirror's own fill.
+      '.cm-matchingBracket, &.cm-focused .cm-matchingBracket': {
+        backgroundColor: 'transparent', boxShadow: `inset 0 -2px 0 ${colors.keyword}`,
+      },
       '&.cm-focused .cm-content ::selection, &.cm-focused .cm-content::selection': { backgroundColor: colors.selection },
     }, { dark }),
     syntaxHighlighting(HighlightStyle.define([

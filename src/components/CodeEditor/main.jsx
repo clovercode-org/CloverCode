@@ -493,7 +493,11 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
 
   useLayoutEffect(() => {
     saveShortcutRef.current = () => {
-      if (editorReady && (project?.newly_made || (currentUserId && currentUserId === project?.author_id))) void save();
+      const isOwner = Boolean(currentUserId && currentUserId === project?.author_id);
+      const isContributor = Boolean(currentUserId && project?.project_contributors?.some(
+        contributor => contributor.user_id === currentUserId
+      ));
+      if (editorReady && (project?.newly_made || isOwner || isContributor)) void save();
     };
   });
 
@@ -566,17 +570,17 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
           canvasHeight,
         }}
       >
-      <ActionBar
-        data={{
-          project, setProject, projectTab, setProjectTab, onApply: settings => {
-            if (settings.title !== undefined) setEditorTitle(settings.title);
-            setProject(current => ({ ...current, ...settings }));
-          },
-          helpRequestCallbackRef, savingProject, save, editorReady, restartProgram, documentation,
-          saveProjectError, saveProjectStatus,
-        }}
-      />
-      {saveSignInOpen && !session?.user?.id && <SaveSignInPrompt onClose={closeSaveSignIn} />}
+        <ActionBar
+          data={{
+            project, setProject, projectTab, setProjectTab, onApply: settings => {
+              if (settings.title !== undefined) setEditorTitle(settings.title);
+              setProject(current => ({ ...current, ...settings }));
+            },
+            helpRequestCallbackRef, savingProject, save, editorReady, restartProgram, documentation,
+            saveProjectError, saveProjectStatus,
+          }}
+        />
+        {saveSignInOpen && !session?.user?.id && <SaveSignInPrompt onClose={closeSaveSignIn} />}
       </Workspace>
     </div>
   );

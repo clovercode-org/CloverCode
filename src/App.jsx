@@ -2,7 +2,8 @@
  * Routes, top navigation and footer.
  * @module App
  */
-import { HashRouter, createHashRouter, RouterProvider, Routes, Route, Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Routes, Route, Link, NavLink, useLocation, useNavigate, Navigate } from 'react-router-dom';
+import { redirectLegacyUrl } from './lib/legacyUrl';
 import { AuthProvider, useAuth, signIn, signOut } from './lib/AuthContext';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import RouteScrollReset from './components/RouteScrollReset';
@@ -14,6 +15,7 @@ import Home from './pages/Home';
 import NewProgramGate from './components/NewProgramGate';
 import RouteFallback from './components/RouteFallback';
 import CloverLoading from './components/CloverLoading';
+import NotificationsLoading from './components/NotificationsLoading';
 import DarkModeBtn from './components/DarkModeButton';
 import HamburgerMenu from './components/HamburgerMenu';
 import logo from './assets/logo.png';
@@ -22,12 +24,14 @@ import logo from './assets/logo.png';
 const Editor = lazy(() => import('./pages/Editor'));
 const EditorJS = lazy(() => import('./pages/EditorJS'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
+const PasswordPage = lazy(() => import('./pages/PasswordPage'));
 const EditorShader = lazy(() => import('./pages/EditorShader'));
 const Subscriptions = lazy(() => import('./pages/Subscriptions'));
 const Project = lazy(() => import('./pages/Project'));
-const Profile = lazy(() => import('./pages/profile/main'));
+const ProfileRoute = lazy(() => import('./pages/profile/ProfileRoute'));
 const EditProfile = lazy(() => import('./pages/EditProfile'));
-const Notifications = lazy(() => import('./pages/Notifications'));
+const loadNotificationsPage = () => import('./pages/Notifications');
+const Notifications = lazy(loadNotificationsPage);
 const ModCenter = lazy(() => import('./pages/ModCenter'));
 const Documentation = lazy(() => import('./pages/Documentation'));
 const Contests = lazy(() => import('./pages/Contests'));
@@ -106,7 +110,7 @@ function Nav() {
   const headerRef = useRef(null);
   const notificationBackground = location.pathname === '/notifications'
     ? location.state?.backgroundLocation ??
-    { ...location, pathname: '/', search: '', hash: '', state: null }
+    { ...location, pathname: '/browse', search: '', hash: '', state: null }
     : location;
   const profileStatus = useProfileStatus(userId);
   const communityUsername = profileStatus?.username
@@ -236,7 +240,7 @@ function Nav() {
   return (
     <>
       <header className="site-header" ref={headerRef}>
-        <Link className="brand" to="/">
+        <Link className="brand" to="/browse">
           <img className="brand-logo" src={logo} alt="" width="32" height="32" />
           CloverCode
         </Link>
@@ -244,7 +248,7 @@ function Nav() {
           className={`site-nav${mobileMenuOpen ? ' is-open' : ''}`}
           aria-label="Main navigation">
 
-          <NavLink to="/" end>Browse Projects</NavLink>
+          <NavLink to="/browse" end>Browse Projects</NavLink>
           <NavLink to="/docs">Documentation</NavLink>
           <NavLink to="/contests">Contests</NavLink>
           <NavLink to="/arcade">Arcade <span className="beta-tag">Beta</span></NavLink>
@@ -285,6 +289,8 @@ function Nav() {
                   : `Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
                 className="nav-account-notifications"
                 to="/notifications"
+                onPointerEnter={() => { void loadNotificationsPage().catch(() => {}); }}
+                onFocus={() => { void loadNotificationsPage().catch(() => {}); }}
                 state={{ backgroundLocation: notificationBackground }}
                 onClick={event => { event.currentTarget.closest('details').open = false; }}
               >
@@ -449,7 +455,7 @@ function Footer() {
     <footer className="site-footer">
       <div id="footer-flexbox">
         <div className="footer-brand">
-          <Link to="/" className="footer-home"><img src={logo} alt="" width="26" height="26" /><strong>CloverCode</strong></Link>
+          <Link to="/browse" className="footer-home"><img src={logo} alt="" width="26" height="26" /><strong>CloverCode</strong></Link>
           <span>Learn, build, and share.</span>
         </div>
         <nav className="footer-links" aria-label="Footer">
@@ -502,7 +508,7 @@ function AppContent() {
   const isNotificationsOpen = location.pathname === '/notifications';
   const backgroundLocation = location.state?.backgroundLocation ??
     (isNotificationsOpen
-      ? { ...location, pathname: '/', search: '', hash: '', state: null }
+      ? { ...location, pathname: '/browse', search: '', hash: '', state: null }
       : null);
   return (
     <>
@@ -512,7 +518,8 @@ function AppContent() {
         <RecoverableBoundary resetKey={(backgroundLocation || location).pathname}>
         <Suspense fallback={<CloverLoading label="Loading…" />}>
         <Routes location={backgroundLocation || location}>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Navigate to="/browse" replace />} />
+          <Route path="/browse" element={<Home />} />
           <Route path="/contests" element={<Contests />} />
           <Route path="/arcade" element={<Arcade />} />
           <Route path="/arcade/:gameId" element={<ArcadeGame />} />
@@ -520,13 +527,15 @@ function AppContent() {
           <Route path="/new/html" element={newProgram(<Editor />)} />
           <Route path="/login" element={<AuthPage />} />
           <Route path="/register" element={<AuthPage />} />
+          <Route path="/forgot-password" element={<PasswordPage />} />
+          <Route path="/reset-password" element={<PasswordPage />} />
           <Route path="/new/js" element={newProgram(<EditorJS key="p5" />)} />
           <Route path="/new/pjs" element={newProgram(<EditorJS key="pjs" renderer="pjs" />)} />
           <Route path="/new/ctx2d" element={newProgram(<EditorJS key="ctx2d" renderer="ctx2d" />)} />
           <Route path="/new/shader" element={newProgram(<EditorShader />)} />
           <Route path="/project/:id" element={<Project />} />
           <Route path="/profile/edit" element={<EditProfile />} />
-          <Route path="/profile/:id" element={<Profile />} />
+          <Route path="/profile/:id" element={<ProfileRoute />} />
           <Route path="/subscriptions/:id" element={<Subscriptions />} />
           <Route path="/mod-center" element={<ModCenter />} />
           <Route path="/docs" element={<Documentation />} />
@@ -538,7 +547,7 @@ function AppContent() {
         </RecoverableBoundary>
       </div>
       {isNotificationsOpen && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<NotificationsLoading />}>
           <Routes location={location}>
             <Route path="/notifications" element={<Notifications />} />
           </Routes>
@@ -549,7 +558,9 @@ function AppContent() {
   );
 }
 
-const router = createHashRouter([{ path: '*', element: <AppContent /> }]);
+// Must run before the router reads the address.
+redirectLegacyUrl(window, import.meta.env.BASE_URL);
+const router = createBrowserRouter([{ path: '*', element: <AppContent /> }], { basename: import.meta.env.BASE_URL });
 
 /**
  * Root component.

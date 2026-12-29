@@ -5,16 +5,34 @@
 import durations from '../assets/Sounds/durations.json' with { type: 'json' };
 
 let modules = {};
+let fileModules = {};
 try {
   modules = import.meta.glob(
     '../assets/Sounds/**/*.wav',
     { eager: true, query: '?inline', import: 'default' },
+  );
+  fileModules = import.meta.glob(
+    '../assets/Sounds/**/*.wav',
+    { eager: true, query: '?url&no-inline', import: 'default' },
   );
 } catch {
   // import.meta.glob isn't available outside vite
 }
 
 const descriptions = {
+  'electro/thrust': 'Ship thrust engine loop turbine rumble movement steering boost',
+  'electro/laser': 'Electro laser short bright synth shot zap',
+  'electro/beam': 'Electro beam charged electric weapon burst',
+  'electro/impact': 'Electro impact electronic hit damage',
+  'electro/explosion': 'Electro explosion deep distorted synth crash',
+  'electro/pickup': 'Electro pickup crystal collect bright blip',
+  'electro/combo': 'Electro combo crystal reward shimmer',
+  'electro/power-up': 'Electro power up rising synth upgrade',
+  'electro/warning': 'Electro warning pulsing radar alarm',
+  'electro/click': 'Electro click interface button tick',
+  'electro/confirm': 'Electro confirm success interface chime',
+  'electro/back': 'Electro back cancel descending interface tone',
+  'electro/error': 'Electro error denied electric buzz',
   'retro/coin': 'Coin pickup collect reward jingle',
   'retro/jump1': 'Arcade jump bounce platformer',
   'retro/jump2': 'Soft jump spring bounce platformer',
@@ -57,3 +75,7 @@ export const programSounds = Object.entries(modules).map(([path, src]) => {
 }).sort((a, b) => a.name.localeCompare(b.name));
 
 export const programSoundSources = Object.fromEntries(programSounds.map(sound => [sound.name, sound.src]));
+
+// Hidden capture copies must remain small enough for an opaque data: document.
+export const programSoundFileSources = Object.fromEntries(Object.entries(fileModules)
+  .map(([path, src]) => [path.split('/Sounds/')[1].replace(/\.wav$/, ''), src]));

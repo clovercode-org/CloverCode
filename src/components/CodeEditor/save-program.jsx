@@ -72,6 +72,14 @@ export default async function saveProgram(data) {
     }
     session = auth.session;
 
+    const isOwner = project.newly_made || !project.author_id || project.author_id === session.user.id;
+    const isContributor = Boolean(project.project_contributors?.some(
+      contributor => contributor.user_id === session.user.id
+    ));
+    if (!shouldSaveAsSpinOff && !isOwner && !isContributor) {
+      throw new Error('Only the project owner or a contributor can save changes to this program.');
+    }
+
     const capturedThumbnail = await previewRef.current?.captureThumbnail();
     if (!capturedThumbnail) throw new Error('Could not capture the program preview.');
     const thumbnail = await uploadThumbnail('thumbnails', capturedThumbnail);
@@ -157,9 +165,13 @@ export default async function saveProgram(data) {
     if (project.newly_made) {
       await createProject({ title });
       return;
-    } else {
-      await putProjectCode(project.id, code, session);
-      if (!project.is_published) await shareProjectCode(supabase, project.id, code);
+    }
+
+    await putProjectCode(project.id, code, session);
+    if (!project.is_published) await shareProjectCode(supabase, project.id, code);
+
+    let savedTitle = project.title;
+    if (isOwner) {
       const { data: updated, error: updateError } = await supabase.from('projects')
         .update({
           title,
@@ -173,11 +185,14 @@ export default async function saveProgram(data) {
       if (updateError) throw new Error(updateError.message);
       if (!updated) throw new Error('The program was saved, but its details could not be updated.');
       savedUpdatedAt = updated.updated_at ?? updatedAt;
+      savedTitle = title;
+    } else {
+      savedUpdatedAt = project.updated_at ?? savedUpdatedAt;
     }
 
     setProject(current => ({
       ...current,
-      title,
+      title: savedTitle,
       code,
       type: projectType,
       code_storage: 'spektor',
@@ -185,7 +200,11 @@ export default async function saveProgram(data) {
       canvas_height: canvasHeight,
       updated_at: savedUpdatedAt,
     }));
-    setSaveProjectStatus('Saved!');
+    setSaveProjectStatus(
+      !isOwner && editorTitle.trim() && editorTitle.trim() !== project.title
+        ? 'Saved code! Only the project owner can rename the project.'
+        : 'Saved!'
+    );
   } catch (saveError) {
     setSaveProjectError(saveError instanceof Error ? saveError.message : String(saveError));
   } finally {
