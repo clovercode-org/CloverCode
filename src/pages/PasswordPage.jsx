@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
+import { recovery, supabase } from '../lib/supabase';
 import { useAuth } from '../lib/AuthContext';
 
 /**
@@ -23,7 +23,7 @@ export default function PasswordPage() {
   const [busy, setBusy] = useState(false);
   // Supabase reports an expired or already used link in the address.
   const linkError = reset && new URLSearchParams(hash.slice(1)).get('error_description');
-  const invalid = reset && !done && (linkError || (!loading && !session));
+  const invalid = reset && !done && (linkError || (!loading && (!session || !recovery.active)));
 
   /**
    * @param {Event} event
@@ -44,8 +44,16 @@ export default function PasswordPage() {
         : await supabase.auth.resetPasswordForEmail(value.trim(), {
             redirectTo: window.location.origin + import.meta.env.BASE_URL + 'reset-password',
           });
-      if (authError) setError(authError.message);
-      else setDone(true);
+      if (authError) {
+        setError(authError.message);
+        return;
+      }
+      setDone(true);
+      if (reset) {
+        recovery.active = false;
+        const { error: signOutError } = await supabase.auth.signOut({ scope: 'others' });
+        if (signOutError) setError('Your password changed, but other devices may still be signed in.');
+      }
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : String(requestError));
     } finally {
@@ -70,6 +78,7 @@ export default function PasswordPage() {
         {reset
           ? <>Password updated. <Link to="/browse">Continue to CloverCode</Link>.</>
           : 'If an account exists for that email, a reset link is on its way. Check your spam folder too.'}
+        {error && <span className="error"> {error}</span>}
       </p>
     );
   } else if (reset && loading) {

@@ -180,10 +180,14 @@ export default function Notifications() {
     }
 
     loadNotifications();
-    const intervalId = window.setInterval(loadNotifications, 30000);
+    // Hidden tabs don't poll; they catch up when shown again.
+    const poll = () => { if (!document.hidden) loadNotifications(); };
+    const intervalId = window.setInterval(poll, 30000);
+    document.addEventListener('visibilitychange', poll);
     return () => {
       active = false;
       window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', poll);
     };
   }, [authLoading, userId, session]);
 

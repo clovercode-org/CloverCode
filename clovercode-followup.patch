@@ -1,0 +1,155 @@
+diff --git a/src/App.jsx b/src/App.jsx
+index 31f4ea9..1311b2f 100644
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -186,11 +186,15 @@ function Nav() {
+     }
+ 
+     loadUnreadCount();
+-    const intervalId = window.setInterval(loadUnreadCount, 30000);
++    // Hidden tabs don't poll; they catch up when shown again.
++    const poll = () => { if (!document.hidden) loadUnreadCount(); };
++    const intervalId = window.setInterval(poll, 30000);
++    document.addEventListener('visibilitychange', poll);
+ 
+     return () => {
+       active = false;
+       window.clearInterval(intervalId);
++      document.removeEventListener('visibilitychange', poll);
+     };
+   }, [userId, session, location.key]);
+ 
+diff --git a/src/lib/supabase.js b/src/lib/supabase.js
+index 4767bf1..997bfd8 100644
+--- a/src/lib/supabase.js
++++ b/src/lib/supabase.js
+@@ -7,8 +7,16 @@ import { clockSafeFetch, ignoreRedirectExpiry } from './authClock';
+ 
+ ignoreRedirectExpiry();
+ 
++// Read before the client clears the address. Only a reset email link sets this.
++export const recovery = {
++  active: new URLSearchParams(globalThis.window?.location.hash.slice(1)).get('type') === 'recovery',
++};
++
+ export const supabase = createClient(
+   import.meta.env.VITE_SUPABASE_URL,
+   import.meta.env.VITE_SUPABASE_ANON_KEY,
+   { global: { fetch: clockSafeFetch } }
+-);
+\ No newline at end of file
++);
++supabase.auth.onAuthStateChange(event => {
++  if (event === 'SIGNED_OUT') recovery.active = false;
++});
+diff --git a/src/pages/Notifications.jsx b/src/pages/Notifications.jsx
+index 003b3df..3a7f7de 100644
+--- a/src/pages/Notifications.jsx
++++ b/src/pages/Notifications.jsx
+@@ -180,10 +180,14 @@ export default function Notifications() {
+     }
+ 
+     loadNotifications();
+-    const intervalId = window.setInterval(loadNotifications, 30000);
++    // Hidden tabs don't poll; they catch up when shown again.
++    const poll = () => { if (!document.hidden) loadNotifications(); };
++    const intervalId = window.setInterval(poll, 30000);
++    document.addEventListener('visibilitychange', poll);
+     return () => {
+       active = false;
+       window.clearInterval(intervalId);
++      document.removeEventListener('visibilitychange', poll);
+     };
+   }, [authLoading, userId, session]);
+ 
+diff --git a/src/pages/PasswordPage.jsx b/src/pages/PasswordPage.jsx
+index 54a4e94..9672f70 100644
+--- a/src/pages/PasswordPage.jsx
++++ b/src/pages/PasswordPage.jsx
+@@ -4,7 +4,7 @@
+  */
+ import { useState } from 'react';
+ import { Link, useLocation } from 'react-router-dom';
+-import { supabase } from '../lib/supabase';
++import { recovery, supabase } from '../lib/supabase';
+ import { useAuth } from '../lib/AuthContext';
+ 
+ /**
+@@ -23,7 +23,7 @@ export default function PasswordPage() {
+   const [busy, setBusy] = useState(false);
+   // Supabase reports an expired or already used link in the address.
+   const linkError = reset && new URLSearchParams(hash.slice(1)).get('error_description');
+-  const invalid = reset && !done && (linkError || (!loading && !session));
++  const invalid = reset && !done && (linkError || (!loading && (!session || !recovery.active)));
+ 
+   /**
+    * @param {Event} event
+@@ -44,8 +44,16 @@ export default function PasswordPage() {
+         : await supabase.auth.resetPasswordForEmail(value.trim(), {
+             redirectTo: window.location.origin + import.meta.env.BASE_URL + 'reset-password',
+           });
+-      if (authError) setError(authError.message);
+-      else setDone(true);
++      if (authError) {
++        setError(authError.message);
++        return;
++      }
++      setDone(true);
++      if (reset) {
++        recovery.active = false;
++        const { error: signOutError } = await supabase.auth.signOut({ scope: 'others' });
++        if (signOutError) setError('Your password changed, but other devices may still be signed in.');
++      }
+     } catch (requestError) {
+       setError(requestError instanceof Error ? requestError.message : String(requestError));
+     } finally {
+@@ -70,6 +78,7 @@ export default function PasswordPage() {
+         {reset
+           ? <>Password updated. <Link to="/browse">Continue to CloverCode</Link>.</>
+           : 'If an account exists for that email, a reset link is on its way. Check your spam folder too.'}
++        {error && <span className="error"> {error}</span>}
+       </p>
+     );
+   } else if (reset && loading) {
+diff --git a/supabase/migrations/20261228000000_comment_rate_limit.sql b/supabase/migrations/20261228000000_comment_rate_limit.sql
+new file mode 100644
+index 0000000..5e46fd4
+--- /dev/null
++++ b/supabase/migrations/20261228000000_comment_rate_limit.sql
+@@ -0,0 +1,36 @@
++-- Five comments per user per minute, and indexes for that check and mod notifications.
++create index if not exists mod_notifications_recipient_idx
++  on public.mod_notifications (recipient_id, created_at desc);
++
++create index if not exists project_comments_author_created_at_idx
++  on public.project_comments (author_id, created_at desc);
++
++create or replace function public.limit_comment_rate()
++returns trigger
++language plpgsql
++security definer
++set search_path = ''
++as $$
++begin
++  -- Dashboard and server inserts have no user, so they aren't limited.
++  if (select auth.uid()) is null then
++    return new;
++  end if;
++
++  -- Stops simultaneous requests from slipping past the count.
++  perform pg_advisory_xact_lock(hashtextextended(new.author_id::text, 0));
++
++  if (select count(*) from public.project_comments
++      where author_id = new.author_id
++        and created_at > now() - interval '1 minute') >= 5 then
++    raise exception 'You''re commenting too fast. Wait a minute and try again.'
++      using errcode = 'PT429';
++  end if;
++
++  return new;
++end;
++$$;
++
++create or replace trigger project_comments_rate_limit
++  before insert on public.project_comments
++  for each row execute function public.limit_comment_rate();
