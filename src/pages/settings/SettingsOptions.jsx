@@ -36,7 +36,7 @@ const optionSwitchers = (() => {
 
 				buttons.push(
 					<button 
-						className={"settings-button settings-select-inline" + (value === i ? " active" : "")}
+						className={"settings-button settings-select-inline" + (value === i ? " settings-button-active" : "")}
 						onClick={() => onClick(i)}
 						key={i}
 					>
@@ -84,8 +84,9 @@ const optionSwitchers = (() => {
 						defaultValue={settingData ?? ""}
 						autoComplete="off"
 						spellCheck="off"
+						className="settings-short-text-input"
 					/>
-					<button type="submit">Ok</button>
+					<button type="submit" className="settings-button settings-input-button">Ok</button>
 				</form>
 			);
 		},

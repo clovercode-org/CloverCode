@@ -242,3 +242,18 @@
 		padding: 4px 16px;
 	}
 }
+
+.settings-input-button {
+	border: 1px solid grey;
+}
+
+.settings-short-text-input {
+	min-height: 36px;
+	padding: 8px 13px;
+	border: 1px solid grey;
+	border-radius: 5px;
+	background: transparent;
+	color: var(--muted);
+	font-size: 13px;
+	font-weight: 700;
+}
