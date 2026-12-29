@@ -37,7 +37,7 @@
 		{
 			"id": "username",
 			"name": "Username",
-			"description": "",
+			"description": "The username that you go by on the site",
 			"type": "shortText",
 			"allowedValues": [],
 			"default": "Default Username"
@@ -46,7 +46,7 @@
 		{
 			"id": "darkmode",
 			"name": "Dark Mode",
-			"description": "",
+			"description": "Changes the theme of the whole website to dark or light",
 			"type": "selectInline",
 			"allowedValues": ["On", "Off"],
 			"default": "Off"
@@ -54,7 +54,7 @@
 		{
 			"id": "defaultlanguage",
 			"name": "Default Programming Language",
-			"description": "test description",
+			"description": "Changes which programming language a new program is opened with",
 			"type": "selectInline",
 			"allowedValues": ["none", "HTML", "pjs", "p5.js", "glsl"],
 			"default": "none"
@@ -62,7 +62,7 @@
 		{
 			"id": "tabwidth",
 			"name": "Tab Width",
-			"description": "",
+			"description": "Change the tab width that the editor uses when editing programs",
 			"type": "selectInline",
 			"allowedValues": ["2 spaces", "4 spaces"],
 			"default": "4 spaces"
@@ -70,7 +70,7 @@
 		{
 			"id": "linewrap",
 			"name": "Line Wrap",
-			"description": "",
+			"description": "Determines whether or not the editor wraps lines",
 			"type": "selectInline",
 			"allowedValues": ["On", "Off"],
 			"default": "On"
@@ -78,7 +78,7 @@
 		{
 			"id": "receivenotifications",
 			"name": "Receive Notifications",
-			"description": "",
+			"description": "Determines whether or not you receive notifications",
 			"type": "selectInline",
 			"allowedValues": ["On", "Off"],
 			"default": "On"

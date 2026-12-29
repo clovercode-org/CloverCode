@@ -144,7 +144,7 @@ export default function Settings () {
 				validatorData: { session, supabase, },
 			})
 			.then(() => _applySettings(settings))
-			.catch(e => console.error("Failed to change setting:", e));
+			// .catch(e => console.error("Failed to change setting:", e));
 	}
 
 	const _applySettings = (settings = getUnsavedSettings()) => {
@@ -179,9 +179,9 @@ export default function Settings () {
 					setCurrentTab={setCurrentTab}
 				/>
 
-				<div className="setings-right-side">
+				<div className="settings-right-side">
 
-					<ActionBar data={{ unsavedSettings, applySettings: _applySettings }} />
+					{/*<ActionBar data={{ unsavedSettings, applySettings: _applySettings }} />*/}
 				
 					{status === "loading" && <LoadingOptionsMessage />}
 					{status === "error" && <LoadingError message={error}/>}

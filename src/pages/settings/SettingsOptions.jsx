@@ -11,6 +11,10 @@ function ErrorMessage ({ message, onAnimationEnd }) {
 	return (<p className="settings-error" onAnimationEnd={onAnimationEnd}> {message} </p>);
 }
 
+function Description ({ setting }) {
+	return (<p className="settings-description"> {setting.description} </p>);
+}
+
 const optionSwitchers = (() => {
 
 	return {
@@ -121,9 +125,17 @@ function SettingsOption ({ data }) {
 
 	return (
 		<div className="settings-option">
-			<span className="settings-name"> { setting.name } </span>
-			<OptionSwitcher {...data} setError={setError} />
-			<ErrorMessage message={error} onAnimationEnd={() => setError("")} />
+			<div className="settings-option-top">
+				<span className="settings-name"> { setting.name } </span>
+				<OptionSwitcher {...data} setError={setError} />
+			</div>
+			<div className="settings-option-bottom">
+				{
+					error ? <ErrorMessage message={error} onAnimationEnd={() => setError("")} />:
+					<Description setting={setting}/>
+				}
+			</div>
+			
 		</div>
 	)
 }
