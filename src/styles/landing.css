@@ -736,17 +736,6 @@ svg.hero-spark {
   background: var(--surface);
 }
 
-.landing-program-preview > img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform .4s;
-}
-
-.landing-program-card:hover .landing-program-preview > img {
-  transform: scale(1.06);
-}
-
 .program-rank {
   position: absolute;
   top: 10px;

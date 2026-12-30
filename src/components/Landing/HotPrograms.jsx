@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { contentRequest } from '../../lib/content-api';
 import { getAvatarPreset } from '../../lib/avatars';
 import { siteRouteUrl } from '../../lib/siteRouteUrl';
+import ProgramThumbnail from '../ProgramThumbnail';
 
 export default function HotPrograms() {
   const [result, setResult] = useState(null);
@@ -65,7 +66,7 @@ export default function HotPrograms() {
           const avatar = avatarValue || Object.hasOwn(authorAvatars, profile?.id) ? getAvatarPreset(avatarValue) : null;
           return <li className="landing-program-card" key={program.id}>
             <a className="landing-program-preview" href={siteRouteUrl(`project/${encodeURIComponent(program.id)}`)} aria-label={`Open ${program.title}`}>
-              {program.thumbnail ? <img src={program.thumbnail} alt="" loading="lazy" /> : <span className="program-no-thumbnail" aria-hidden="true">{'</>'}</span>}
+              {program.thumbnail ? <ProgramThumbnail src={program.thumbnail} /> : <span className="program-no-thumbnail" aria-hidden="true">{'</>'}</span>}
               <span className="program-rank">#{index + 1} <span>{index === 0 ? 'Looking hot' : 'Hot list'}</span></span>
             </a>
             <div className="landing-program-details">

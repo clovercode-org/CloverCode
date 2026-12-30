@@ -505,30 +505,6 @@
   line-height: 1.4;
 }
 
-.program-thumbnail {
-  position: relative;
-  display: grid;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  place-items: center;
-  isolation: isolate;
-  container-type: size;
-}
-.project-card-preview .program-thumbnail-backdrop {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(18px) brightness(.75);
-  transform: scale(1.65);
-  pointer-events: none;
-}
-.program-thumbnail-art { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
-.project-card-preview .program-thumbnail-image { width: 100%; height: 100%; object-fit: contain; }
-.project-card-preview .program-thumbnail-image.is-trimmed { position: absolute; max-width: none; object-fit: fill; }
-
 .project-card {
   display: flex;
   position: relative;

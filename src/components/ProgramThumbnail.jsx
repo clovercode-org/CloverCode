@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import '../styles/program-thumbnail.css';
 
 /** Keep the artwork intact, with a blurred copy filling the surrounding space. */
 export default function ProgramThumbnail({ src }) {
