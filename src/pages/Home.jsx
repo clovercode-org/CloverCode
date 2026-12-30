@@ -4,11 +4,12 @@ import UiIcon from '../components/UiIcon';
  * @module pages/Home
  */
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import RoleBadges from '../components/RoleBadges';
+import ProgramCard from '../components/ProgramCard';
+import useProgramCardDetails from '../lib/useProgramCardDetails';
 import { contentRequest } from '../lib/content-api';
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 30;
+const API_PAGE_SIZE = 12;
 
 const sortTabs = [
   {id: "hot", label: "Hot"},
@@ -23,11 +24,20 @@ const sortTabs = [
  * @function fetchProjectsPage
  * @memberof module:pages/Home~
  */
-function fetchProjectsPage({ page, term, searchType, category, sort, range, rangeStart, rangeEnd }, signal) {
-  const query = new URLSearchParams({ page, term, searchType, category, sort, range, rangeStart, rangeEnd });
-  return contentRequest(`/api/v2/discovery/projects?${query}`, { signal })
-    .then(({ items, total }) => ({ data: items, count: total, error: null }))
-    .catch(error => ({ data: null, count: 0, error }));
+async function fetchProjectsPage({ page, term, searchType, category, sort, range, rangeStart, rangeEnd }, signal) {
+  const start = (page - 1) * PAGE_SIZE;
+  const firstPage = Math.floor(start / API_PAGE_SIZE) + 1;
+  const lastPage = Math.ceil((start + PAGE_SIZE) / API_PAGE_SIZE);
+  try {
+    const pages = await Promise.all(Array.from({ length: lastPage - firstPage + 1 }, (_, index) => {
+      const query = new URLSearchParams({ page: firstPage + index, term, searchType, category, sort, range, rangeStart, rangeEnd });
+      return contentRequest(`/api/v2/discovery/projects?${query}`, { signal });
+    }));
+    const offset = start % API_PAGE_SIZE;
+    return { data: pages.flatMap(result => result.items).slice(offset, offset + PAGE_SIZE), count: pages[0].total, error: null };
+  } catch (error) {
+    return { data: null, count: 0, error };
+  }
 }
 /**
  * Date range filter.
@@ -151,6 +161,7 @@ export default function Home() {
   const attempt = request?.filterKey === filterKey ? request.attempt : 0;
   const requestKey = JSON.stringify([filterKey, page, attempt]);
   const projects = results?.filterKey === filterKey ? results.projects : [];
+  const cardProjects = useProgramCardDetails(projects);
   const total = results?.filterKey === filterKey ? results.total : 0;
   const loading = results?.requestKey !== requestKey;
   const error = !loading ? results.error : '';
@@ -431,41 +442,7 @@ export default function Home() {
 
 
           <div className="project-grid">
-            {projects.map(project => {
-              const profile = Array.isArray(project.profiles) ? project.profiles[0] : project.profiles;
-              const username = profile?.username || 'Member';
-
-              return (
-                <article className="project-card" key={project.id}>
-                  {project.tags && project.tags.toLowerCase() !== 'other' && (
-                    <span className="project-card-tag" title={project.tags}>
-                      {project.tags.toUpperCase()}
-                    </span>
-                  )}
-                  <Link
-                    className="project-card-preview"
-                    to={`/project/${project.id}`}
-                    aria-label={project.title}
-                  >
-                    {project.thumbnail && <img src={project.thumbnail} alt="" loading="lazy" />}
-                  </Link>
-                  <div className="project-card-details">
-                    <h2><Link to={`/project/${project.id}`}>{project.title}</Link></h2>
-                    <div className="project-card-author-row">
-                      {profile?.id
-                        ? <Link className="project-card-author" to={`/profile/${profile.id}`}>
-                            {username}
-                            {sort !== 'hot' && <RoleBadges roles={profile.project_moderators} />}
-                          </Link>
-                        : <span className="project-card-author">{username}</span>}
-                      <span className="project-card-votes" title={`${project.vote_count ?? 0} ${(project.vote_count ?? 0) === 1 ? 'vote' : 'votes'}`}>
-                        {project.vote_count ?? 0} {(project.vote_count ?? 0) === 1 ? 'Vote' : 'Votes'}
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {cardProjects.map(project => <ProgramCard key={project.id} project={project} showRoles={sort !== 'hot'} />)}
           </div>
 
           <div className="project-load-more" ref={loadMoreRef}>

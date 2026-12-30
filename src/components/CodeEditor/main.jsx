@@ -215,22 +215,31 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
   }, [entryFile, files, previewEntry, projectType]);
 
   const projectKey = project?.id ?? (project?.newly_made ? '__new__' : '');
+  const [autoPreview, setAutoPreview] = useState(() => {
+    try { return localStorage.getItem('clover:auto-preview') !== 'false'; } catch { return true; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('clover:auto-preview', String(autoPreview)); } catch { /* Storage may be unavailable. */ }
+  }, [autoPreview]);
   const previewInput = useMemo(() => ({
-    canvasHeight, canvasWidth, editedSource, editorTitle, files, jsRenderer,
+    canvasHeight, canvasWidth, editedSource, editorTitle, files, jsRenderer, autoPreview,
     isShaderMode, liveShaderProjectFiles, projectType, safePreviewEntry, projectKey,
-  }), [canvasHeight, canvasWidth, editedSource, editorTitle, files, jsRenderer, isShaderMode, liveShaderProjectFiles, projectType, safePreviewEntry, projectKey]);
+  }), [canvasHeight, canvasWidth, editedSource, editorTitle, files, jsRenderer, autoPreview, isShaderMode, liveShaderProjectFiles, projectType, safePreviewEntry, projectKey]);
   const [settledPreview, flushPreview] = useLivePreview(previewInput, previewRef);
   const liveCode = useMemo(() => buildPreviewCode(settledPreview), [settledPreview]);
 
   // null means "take a fresh snapshot of the saved code on the next render"
-  const snapshot = useMemo(() => JSON.stringify([editedSource, jsRenderer, files, shaderBufferOptions,
+  const snapshot = [editedSource, jsRenderer, files, JSON.stringify([shaderBufferOptions,
     project?.newly_made ? [editorTitle, project.canvas_width, project.canvas_height,
-      project.tags, project.is_published, project.is_hidden, project.pendingContributors] : null]),
-  [editedSource, jsRenderer, files, shaderBufferOptions, editorTitle, project?.newly_made,
-    project?.canvas_width, project?.canvas_height, project?.tags, project?.is_published, project?.is_hidden, project?.pendingContributors]);
+      project.tags, project.is_published, project.is_hidden, project.pendingContributors] : null])];
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
   if (savedSnapshot === null) setSavedSnapshot(snapshot);
-  useUnsavedWarning(savedSnapshot !== null && snapshot !== savedSnapshot);
+  const isSaved = savedSnapshot !== null && snapshot[0] === savedSnapshot[0]
+    && snapshot[1] === savedSnapshot[1] && snapshot[3] === savedSnapshot[3]
+    && (snapshot[2] === savedSnapshot[2] || (snapshot[2].length === savedSnapshot[2].length
+      && snapshot[2].every((file, index) => file.name === savedSnapshot[2][index].name
+        && file.content === savedSnapshot[2][index].content)));
+  useUnsavedWarning(savedSnapshot !== null && !isSaved);
 
   // Keep local editor state in step with the `project` prop. This runs during render
   // (React's "adjusting state when a prop changes" pattern) instead of in an effect, so
@@ -493,9 +502,10 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
 
   useLayoutEffect(() => {
     saveShortcutRef.current = () => {
-      const isOwner = Boolean(currentUserId && currentUserId === project?.author_id);
-      const isContributor = Boolean(currentUserId && project?.project_contributors?.some(
-        contributor => contributor.user_id === currentUserId
+      const userId = session?.user?.id;
+      const isOwner = Boolean(userId && userId === project?.author_id);
+      const isContributor = Boolean(userId && project?.project_contributors?.some(
+        contributor => contributor.user_id === userId
       ));
       if (editorReady && (project?.newly_made || isOwner || isContributor)) void save();
     };
@@ -533,6 +543,8 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
           setEditorTitle,
           editorReady,
           saveFromShortcut,
+          autoPreview,
+          setAutoPreview,
           editedSource,
           setEditedSource,
           setSaveProjectError,

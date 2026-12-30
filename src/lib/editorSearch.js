@@ -7,7 +7,7 @@ import { keymap, runScopeHandlers } from '@codemirror/view';
 import { editorControlIcon } from './editorControlIcon';
 import {
   closeSearchPanel, findNext, findPrevious, getSearchQuery,
-  replaceAll, replaceNext, search, searchKeymap, SearchQuery, setSearchQuery,
+  openSearchPanel, replaceAll, replaceNext, search, searchKeymap, SearchQuery, setSearchQuery,
 } from '@codemirror/search';
 
 /**
@@ -173,7 +173,19 @@ class EditorSearchPanel {
   }
 }
 
+function openReplace(view) {
+  openSearchPanel(view);
+  const panel = view.dom.querySelector('.editor-search-panel');
+  const toggle = panel?.querySelector('.editor-search-expand');
+  if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
+  return true;
+}
+
 export const editorSearch = [
   search({ top: true, createPanel: view => new EditorSearchPanel(view) }),
-  Prec.highest(keymap.of(searchKeymap)),
+  Prec.highest(keymap.of([
+    { key: 'Ctrl-h', scope: 'editor search-panel', preventDefault: true, run: openReplace },
+    { key: 'Meta-h', scope: 'editor search-panel', preventDefault: true, run: openReplace },
+    ...searchKeymap,
+  ])),
 ];

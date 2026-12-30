@@ -57,7 +57,11 @@ export default function ProfileHero ({ data }) {
 				<div className="profile-heading-row"><h1>
 					{profile.username || 'New creator'}
 					<RoleBadges roles={profile.project_moderators} />
-				</h1><EditButton session={session} profile={profile} /></div>
+				</h1>{session?.user.id === profile.id
+          ? <EditButton session={session} profile={profile} />
+          : <button type="button" className="report-user profile-edit-link" onClick={() => setFlagFormOpen(true)}>
+              <FlagIcon /> Report User
+            </button>}</div>
 				
 				{profile.bio && <p className="profile-bio">{profile.bio}</p>}
 
@@ -74,9 +78,6 @@ export default function ProfileHero ({ data }) {
 						</div>
 						{isOwnProfile && <Link className="button-secondary" to={`/subscriptions/${profile.id}`}>Your subscriptions</Link>}
 					</>}
-					{session?.user.id !== profile.id &&
-						<button className='report-user' onClick={() => setFlagFormOpen(true)}><FlagIcon /> Report User</button>
-					}
 				</div>
 			</div>
 			

@@ -62,6 +62,17 @@ export function editorFoldMemory(key) {
   return ViewPlugin.define(view => {
     let restored = false;
     let timer;
+    let saveTimer;
+    const save = () => {
+      saveTimer = undefined;
+      try {
+        const folds = describeFolds(view.state);
+        if (folds.length) localStorage.setItem(storageKey, JSON.stringify(folds));
+        else localStorage.removeItem(storageKey);
+      } catch {
+        // storage may be disabled or full
+      }
+    };
 
     const restore = () => {
       // The saved code may not have loaded yet; wait for it.
@@ -97,16 +108,13 @@ export function editorFoldMemory(key) {
         const toggled = update.transactions.some(tr =>
           tr.effects.some(effect => effect.is(foldEffect) || effect.is(unfoldEffect)));
         if (!toggled && !(update.docChanged && foldedRanges(update.startState).size)) return;
-        try {
-          const folds = describeFolds(update.state);
-          if (folds.length) localStorage.setItem(storageKey, JSON.stringify(folds));
-          else localStorage.removeItem(storageKey);
-        } catch {
-          // storage may be disabled or full
-        }
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(save, 500);
       },
       destroy() {
         clearTimeout(timer);
+        clearTimeout(saveTimer);
+        if (saveTimer !== undefined) save();
       },
     };
   });

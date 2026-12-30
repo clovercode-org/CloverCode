@@ -1153,15 +1153,18 @@ export default function Workspace({ type, data, children }) {
               </button>
             </div>
           )}
-          {data.allowFullscreen !== false && <div className="preview-heading-actions">
-            <FullscreenButton workspace onClick={toggleWorkspaceFullscreen}
+          <div className="preview-heading-actions">
+            {data.setAutoPreview && <label className="preview-auto-run" title="Turn off to edit without restarting the preview. Use Restart to run your changes.">
+              <input type="checkbox" role="switch" checked={data.autoPreview} onChange={event => data.setAutoPreview(event.target.checked)} /> Auto-run
+            </label>}
+            {data.allowFullscreen !== false && <><FullscreenButton workspace onClick={toggleWorkspaceFullscreen}
               fullscreen={workspaceFullscreen} disabled={fullscreen} />
             <FullscreenButton
               onClick={toggleFullscreen}
               fullscreen={fullscreen}
               disabled={!editorReady || workspaceFullscreen}
-            />
-          </div>}
+            /></>}
+          </div>
         </div>
         <div className="preview-frame preview-frame-canvas" ref={previewContainerRef}
           style={!fullscreen ? { flex: '0 0 auto', height: canvasHeight * previewScale } : undefined}>

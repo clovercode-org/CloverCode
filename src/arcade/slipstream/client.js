@@ -1,4 +1,5 @@
 import { timeline } from './timeline.js'
+import { scoreRequest, scoreUrl } from '../scoreRequest.js'
 
 const directions = new Set(['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','KeyW','KeyA','KeyS','KeyD','Space'])
 const clamp = (n,min,max) => Math.max(min,Math.min(n,max))
@@ -25,9 +26,10 @@ export function slipstream(supabase, server) {
     if (!userId || session?.user.id !== userId || session.user.is_anonymous) throw Error('Log in to fly.')
     return session.access_token
   }
-  async function request(path,{userId,signal,ship}) {
+  async function request(path,{userId,signal,ship,offset}) {
     const headers = userId ? {Authorization:'Bearer ' + await token(userId)} : {}
     const options = {headers, signal, cache:'no-store', redirect:'error'}
+    if (path === 'scores') return scoreRequest(scoreUrl(path, base, offset), { headers, signal })
     if (ship !== undefined) {
       options.method = 'POST'
       headers['Content-Type'] = 'application/json'

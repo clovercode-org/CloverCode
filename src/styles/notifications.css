@@ -161,6 +161,10 @@
 
 .notification-open:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
 .notifications-skeleton { padding: 2px 14px; }
+.notifications-skeleton .loading { background-color: var(--surface-hover); }
+.notifications-skeleton .loading::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--muted) 10%, transparent), transparent);
+}
 .notification-placeholder { display: flex; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--border); }
 .notification-placeholder-avatar { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; }
 .notification-placeholder > span:last-child { flex: 1; display: grid; gap: 8px; }

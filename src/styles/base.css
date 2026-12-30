@@ -626,6 +626,7 @@ button {
 }
 
 .home-page {
+  width: min(1440px, calc(100% - 64px));
   padding: 32px 0 72px;
 }
 

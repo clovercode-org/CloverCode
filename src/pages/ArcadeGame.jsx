@@ -29,8 +29,18 @@ function Game({ game, userId, loading }) {
   const [names, setNames] = useState(() => new Map());
   const [revision, setRevision] = useState(0);
   const [purchasing, setPurchasing] = useState(false);
-  const { board, failed } = useScores(game, userId, loading, revision);
-  const rank = board && rankOf(board.rows, userId);
+  const { board, failed, retry, hasMore, loadMore, loadingMore, pageFailed } = useScores(game, userId, loading, revision);
+  const rank = board && (board.rank ?? rankOf(board.rows, userId));
+  const moreRef = useRef(null);
+
+  useEffect(() => {
+    if (!hasMore || loadingMore || pageFailed || !moreRef.current || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) void loadMore();
+    }, { rootMargin: '200px' });
+    observer.observe(moreRef.current);
+    return () => observer.disconnect();
+  }, [hasMore, loadingMore, pageFailed, loadMore]);
 
   useEffect(() => () => runRef.current?.stop(), []);
 
@@ -106,7 +116,7 @@ function Game({ game, userId, loading }) {
         <div className="arcade-card-title">
           <h2 id="arcade-board-title">Leaderboard</h2>
         </div>
-        {failed && <p className="arcade-note">The leaderboard is unavailable right now.</p>}
+        {failed && <p className="arcade-note">{board ? 'Could not refresh scores. Showing the last loaded scores.' : 'The leaderboard is unavailable right now.'} <button type="button" onClick={retry}>Retry</button></p>}
         {!failed && !board && <p className="arcade-note">Loading scores…</p>}
         {board?.rows.length === 0 && <p className="arcade-note">No scores yet.</p>}
         {board?.rows.length > 0 && (
@@ -115,7 +125,7 @@ function Game({ game, userId, loading }) {
             <tbody>
               {board.rows.map((row, index) => (
                 <tr key={row.user_id}>
-                  <td>{index + 1}</td>
+                  <td>{row.rank ?? index + 1}</td>
                   <td><Link to={`/profile/${row.user_id}`}>{names.get(row.user_id) || 'Player'}</Link></td>
                   <td>{row.score}</td>
                 </tr>
@@ -123,6 +133,15 @@ function Game({ game, userId, loading }) {
             </tbody>
           </table>
         )}
+        {hasMore && <div ref={moreRef} className="arcade-note">
+          {pageFailed && <span>Could not load more scores. </span>}
+          <button type="button" onClick={loadMore} disabled={loadingMore}>
+            {loadingMore ? 'Loading scores…' : pageFailed ? 'Retry' : 'Load more scores'}
+          </button>
+        </div>}
+        {board && !Object.hasOwn(board, 'nextOffset') && <p className="arcade-note">
+          The game server currently shares only the top scores{board.best != null && !rank ? '; your full rank is not available yet' : ''}.
+        </p>}
       </section>
     </main>
   );

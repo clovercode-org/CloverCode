@@ -2,6 +2,7 @@
 // Changed for CloverCode: connects to `server` (an https:// origin) instead of the page's own origin.
 import { createRenderer } from './render.js'
 import { playSnapshots } from './playback.js'
+import { scoreRequest, scoreUrl } from '../scoreRequest.js'
 
 const keys = new Map([
   ['KeyA', 'left'], ['ArrowLeft', 'left'],
@@ -18,17 +19,13 @@ async function sessionFor(supabase, userId) {
 }
 
 // Pass the active account ID for a personal best. Omit it for the public board.
-export async function getScores({ supabase, userId, signal, server } = {}) {
+export async function getScores({ supabase, userId, signal, server, offset } = {}) {
   const headers = {}
   if (userId) {
     const session = await sessionFor(supabase, userId)
     headers.Authorization = 'Bearer ' + session.access_token
   }
-  const response = await fetch(new URL('/scores', server), {
-    headers, signal, cache: 'no-store', redirect: 'error', mode: 'cors',
-  })
-  if (!response.ok) throw new Error('Scores unavailable (' + response.status + ').')
-  return response.json()
+  return scoreRequest(scoreUrl('/scores', server, offset), { headers, signal })
 }
 
 // Returns immediately so the caller can stop even during the session lookup.

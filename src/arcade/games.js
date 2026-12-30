@@ -9,7 +9,10 @@
  * - `controls`: `{ keys, action }`, shown under the game.
  * - `width`, `height`: canvas size in pixels.
  * - `hud(state)`: the text drawn over the game from what `onHud` reports.
- * - `getScores({ userId, signal })`: resolves to `{ best, rows: [{ user_id, score }] }`,
+ * - `getScores({ userId, signal, offset })`: resolves to `{ best, rank, nextOffset, rows }`,
+ *   where rows contain `{ user_id, score, rank }`. `rank` is the signed-in player's
+ *   global rank; `nextOffset` is the next page's offset, or null for the last page.
+ *   Legacy servers may omit ranks and nextOffset (top scores only).
  *   with `rows` sorted best first. `userId` is undefined for guests.
  * - `startRun({ canvas, userId, onReady, onHud, onEnd, onError })`: returns `{ stop }`.
  *   `onEnd` receives `{ score, saved }`.

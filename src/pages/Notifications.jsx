@@ -214,7 +214,12 @@ export default function Notifications() {
       setModMessage(notification);
       setModMessageOpen(true);
     } else if (notification.notification_type === 'profile_post') {
-      openPage(`profile/${notification.actor_id}`);
+      const query = new URLSearchParams({ view: 'updates' });
+      if (notification.profile_post_id) {
+        query.set('post', notification.profile_post_id);
+        query.set('source', notification.source === 'v2' ? 'v2' : 'legacy');
+      }
+      openPage(`profile/${notification.actor_id}?${query}`);
     } else {
       openPage(projectDiscussionLink(notification.project_id, notification.comment_id,
         notification.comment?.category || notification.commentCategory).slice(1));

@@ -67,6 +67,7 @@ export default function useLivePreview(input, previewRef) {
   }, []);
 
   useEffect(() => {
+    if (input.autoPreview === false && input.projectKey === settled.projectKey) return;
     let active = true;
     let restartTimer;
     let timer;

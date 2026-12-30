@@ -4,8 +4,6 @@
  */
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { getBuddyTip } from '../../lib/errorBuddy';
-
 const MAX_LINES = 200;
 // When the graphic is ready, import it and set it here.
 const BUDDY_IMAGE = null;
@@ -57,39 +55,44 @@ const ConsolePanel = forwardRef(function ConsolePanel({ lintSource, onJump, onCo
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Runs even while closed, so the problem count in the bar stays current.
+  const error = lines.find(line => line.level === 'error');
+  const firstError = error?.text;
+  const errorLine = error?.line;
+
+  // Keep parsing and help scans off the UI thread. New edits cancel stale work.
   useEffect(() => {
-    if (lintSource === null) return undefined;
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
+    let worker;
+    const timer = window.setTimeout(() => {
       try {
-        const module = await import('jshint/dist/jshint.js');
-        const JSHINT = module.JSHINT ?? module.default.JSHINT;
-        JSHINT(lintSource, {
-          esversion: 11,
-          module: /^\s*(import|export)\s/m.test(lintSource),
-          browser: true,
-          devel: true,
-          sub: true,
-          undef: false, // p5 and Processing.js define many globals
+        worker = new Worker(new URL('../../workers/editorChecks.worker.js', import.meta.url), { type: 'module' });
+        worker.onmessage = event => {
+          setLint(event.data);
+          worker.terminate();
+        };
+        worker.onerror = () => {
+          setLint({ failed: true });
+          worker.terminate();
+        };
+        worker.postMessage({
+          source: lintSource,
+          runtime: firstError ? [{ level: 'error', text: firstError, line: errorLine }] : [],
         });
-        if (!cancelled) setLint({ errors: JSHINT.data().errors ?? [] });
       } catch {
-        if (!cancelled) setLint({ failed: true });
+        setLint({ failed: true });
       }
-    }, 400);
+    }, (lintSource?.length ?? 0) > 100000 ? 1000 : 400);
     return () => {
-      cancelled = true;
       window.clearTimeout(timer);
+      worker?.terminate();
     };
-  }, [lintSource]);
+  }, [lintSource, firstError, errorLine]);
 
   const problems = useMemo(() => (lintSource === null ? [] : lint?.errors ?? []), [lint, lintSource]);
   let lintRows;
   if (lintSource === null) lintRows = <li>Open a .js file to check it.</li>;
   else if (!lint) lintRows = <li>Checking…</li>;
   else if (lint.failed) lintRows = <li>JSHint could not be loaded.</li>;
-  else if (!problems.length) lintRows = <li>No problems found.</li>;
+  else if (!problems.length) lintRows = <li>{lint.syntaxOnly ? 'Syntax checked. JSHint style checks are unavailable for class fields and static blocks.' : 'No problems found.'}</li>;
   else {
     lintRows = problems.map((error, index) => (
       <li key={index} className={error.code?.startsWith('E') ? 'is-error' : 'is-warn'}>
@@ -104,14 +107,7 @@ const ConsolePanel = forwardRef(function ConsolePanel({ lintSource, onJump, onCo
   const errors = total('error');
   const warnings = total('warn');
 
-  // Only work out a new tip when the code or the first error changes, not on every log.
-  const error = lines.find(line => line.level === 'error');
-  const firstError = error?.text;
-  const errorLine = error?.line;
-  const tip = useMemo(
-    () => getBuddyTip(problems, firstError ? [{ level: 'error', text: firstError, line: errorLine }] : [], lintSource ?? ''),
-    [problems, firstError, errorLine, lintSource],
-  );
+  const tip = lint?.tip;
   const face = BUDDY_IMAGE ? <img src={BUDDY_IMAGE} alt="" className="buddy-image" /> : null;
 
   /**

@@ -46,9 +46,6 @@
 .arcade-stage canvas { display: block; width: 100%; height: auto; touch-action: none; }
 .arcade-stage .slipstream-world { position: absolute; inset: 0; pointer-events: none; }
 .slipstream-world + canvas { position: relative; }
-/* The square cover has 80px of white padding above and below the 480×320 artwork. */
-.flight-cover { display: block; height: 100%; background: var(--bg); }
-.flight-cover img { clip-path: inset(17% 0); }
 .arcade-overlay { isolation: isolate; }
 .flight-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; opacity: .56; }
 .arcade-overlay:has(.flight-backdrop) { justify-content: flex-end; padding-bottom: 8%; text-shadow: 0 1px 4px #070c21; }

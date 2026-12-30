@@ -2,7 +2,7 @@
  * Runs user programs in a sandboxed iframe.
  * @module components/SandboxPreview
  */
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { consoleBridgeScript } from '../lib/consoleBridge';
 import { previewLoadingScript } from '../lib/previewLoading';
 import { protectProjectPreview } from '../lib/projectMediaPolicy';
@@ -629,4 +629,4 @@ window.addEventListener('message', async event => {
   );
 });
 
-export default SandboxPreview;
+export default memo(SandboxPreview);

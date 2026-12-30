@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase';
 import { games } from '../arcade/games';
 import { rankOf } from '../arcade/standing';
 import { useScores } from '../arcade/useScores';
+import ProgramThumbnail from '../components/ProgramThumbnail';
 
 /**
  * The saved thumbnail of a game's project. Shows nothing if there is none.
@@ -33,7 +34,7 @@ function Thumbnail({ projectId }) {
     return () => { active = false; };
   }, [projectId]);
 
-  return src && <img src={src} alt="" />;
+  return <ProgramThumbnail src={src} />;
 }
 
 /**
@@ -43,13 +44,13 @@ function Thumbnail({ projectId }) {
  * @memberof module:pages/Arcade~
  */
 function ScoreRow({ game, userId, loading }) {
-  const { board, failed } = useScores(game, userId, loading);
-  const rank = board && rankOf(board.rows, userId);
+  const { board, failed, retry } = useScores(game, userId, loading);
+  const rank = board && (board.rank ?? rankOf(board.rows, userId));
 
   return (
     <tr>
       <th scope="row"><Link to={`/arcade/${game.id}`}>{game.title}</Link></th>
-      {failed && <td colSpan="2">Scores unavailable</td>}
+      {failed && !board && <td colSpan="2">Scores unavailable <button type="button" onClick={retry}>Retry</button></td>}
       {!failed && !board && <td colSpan="2">Loading…</td>}
       {board && <>
         <td>{board.best ?? 'Not played yet'}</td>
@@ -78,7 +79,7 @@ export default function Arcade() {
             <article className="project-card">
               <Link className="project-card-preview" to={`/arcade/${game.id}`} aria-label={`Play ${game.title}`}>
                 {game.cover
-                  ? <span className="flight-cover"><img src={game.cover} alt="" /></span>
+                  ? <ProgramThumbnail src={game.cover} />
                   : <Thumbnail projectId={game.projectId} />}
               </Link>
               <div className="project-card-details">

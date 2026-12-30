@@ -28,7 +28,7 @@ export default function ProfileTabs ({ buttons, projectTab, setProjectTab}) {
 	}
 	
 	return (
-		<div className="profile-project-tabs" role="tablist" aria-label="Program visibility">
+		<div className="profile-project-tabs" role="tablist" aria-label="Profile programs">
 			{buttonElements}
 		</div>
 	)

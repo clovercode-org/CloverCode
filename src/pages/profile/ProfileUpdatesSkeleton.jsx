@@ -12,11 +12,11 @@ export function UpdatesFeedSkeleton() {
 
 export default function ProfileUpdatesSkeleton({ isOwnProfile }) {
   return <section className={`profile-updates${isOwnProfile ? '' : ' profile-updates-public'}`} aria-label="Loading updates section">
-    <div className="profile-updates-feed"><h2>{isOwnProfile ? 'Your updates' : 'Creator updates'}</h2><UpdatesFeedSkeleton /></div>
     {isOwnProfile && <div className="profile-skeleton profile-update-composer-placeholder" aria-hidden="true">
       <div className="profile-skeleton-title loading" />
       <div className="profile-skeleton-textarea loading" />
       <div className="profile-skeleton-button loading" />
     </div>}
+    <div className="profile-updates-feed"><UpdatesFeedSkeleton /></div>
   </section>;
 }

@@ -433,9 +433,10 @@ class ValueTools {
       read: view => ({ coords: view.coordsAtPos(target.from), end: view.coordsAtPos(target.to), width: dom.offsetWidth, height: dom.offsetHeight }),
       write: ({ coords, end, width, height }) => {
         if (!coords || this.dom !== dom) return;
-        const side = (end?.right ?? coords.right) + 12;
+        const spacing = target.kind === 'color' ? 22 : 12;
+        const side = (end?.right ?? coords.right) + spacing;
         const left = target.kind !== 'number'
-          ? (side + width < window.innerWidth - 8 ? side : coords.left - width - 12)
+          ? (side + width < window.innerWidth - 8 ? side : coords.left - width - spacing)
           : coords.left - width / 2;
         const top = target.kind !== 'number' ? coords.top : (coords.top > height + 12 ? coords.top - height - 8 : coords.bottom + 8);
         dom.style.left = `${Math.max(8, Math.min(left, window.innerWidth - width - 8))}px`;

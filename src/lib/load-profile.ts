@@ -41,7 +41,7 @@ function getProfileContent (profileData, id, session, signal) {
 function getProjects (profileData, id, session, supabase, signal, onProjects) {
 	let query = supabase
 		.from('projects')
-		.select('id,title,is_published,is_hidden,vote_count,tags,created_at,thumbnail:code->>thumbnail')
+		.select('id,title,author_id,is_published,is_hidden,vote_count,tags,created_at,thumbnail:code->>thumbnail')
 		.eq('author_id', id)
 
 	// Unpublished programs are shared by direct link, not through public profiles.
@@ -96,7 +96,7 @@ async function getStarredProjects (profileData, id, session, supabase, signal, o
 		return profileData;
 	}
 	const { data, error } = await supabase.from('projects')
-		.select('id,title,is_published,vote_count,tags,created_at,thumbnail:code->>thumbnail')
+		.select('id,title,author_id,is_published,vote_count,tags,created_at,thumbnail:code->>thumbnail')
 		.in('id', ids).eq('is_published', true);
 	if (error) throw getErrors([error.message]);
 	profileData.favoriteProjects = data ?? [];
@@ -128,7 +128,7 @@ function getContributingProjects (profileData, id, session, supabase, signal, on
 
 			let contributedQuery = supabase
 				.from('projects')
-				.select('id,title,is_published,vote_count,created_at,thumbnail:code->>thumbnail')
+				.select('id,title,author_id,is_published,vote_count,tags,created_at,thumbnail:code->>thumbnail')
 				.in('id', contributedIds)
 				.order('created_at', { ascending: false });
 
