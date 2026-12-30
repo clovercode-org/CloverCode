@@ -382,7 +382,7 @@
 
     content: '';
 }
-.user-lookup {
+.trifold {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 3fr));
     gap: 4rem;

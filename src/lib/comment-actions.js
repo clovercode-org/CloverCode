@@ -2,12 +2,36 @@
  * Creating and changing comments in either store.
  * @module lib/comment-actions
  */
+
+/**
+ * Checks for inappropriate content
+ * @param {string} payload
+ */
+async function filterContent(payload, session){
+  const res = await fetch('/contentFilter', { 
+    body: JSON.stringify(payload),
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`
+    }
+  });
+  if (!res.ok) throw new Error('Content filtering failed with status', res.status)
+  if ((await res.json()).flagged !== false) throw new Error('Failed to send message.');
+}
+
 /**
  * Posts a comment. Replies to older comments go to Supabase; everything else to the v2 API.
  * @param {Object} options `projectId`, `parent`, `category`, `body`, `session`, `supabase` and `contentRequest`.
  * @returns {Promise<void>}
  */
 export async function createComment({ projectId, parent, category, body, session, supabase, contentRequest }) {
+  await filterContent({
+    content: body,
+    source: 'user',
+    id: session?.user.id
+  }, session);
+  
   if (parent && parent.source !== 'v2') {
     const { error } = await supabase.from('project_comments').insert({
       project_id: projectId, author_id: session.user.id,
@@ -51,6 +75,10 @@ export async function removeComment(comment, session, supabase, contentRequest) 
  * @returns {Promise<void>}
  */
 export async function updateComment(comment, body, session, supabase, contentRequest) {
+  await filterContent({
+    content: body,
+  });
+
   if (comment.source === 'v2') {
     await contentRequest(`/api/v2/comments/${encodeURIComponent(comment.id)}`, {
       method: 'PATCH', session, body: { body },
