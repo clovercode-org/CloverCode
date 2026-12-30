@@ -22,3 +22,4 @@
 .status-admin { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding: 16px 20px; border: 1px dashed var(--border); border-radius: var(--bigger-radius); }
 .status-admin label, .status-admin input, .status-admin p { width: 100%; margin: 0; }
 .status-admin input { box-sizing: border-box; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--ink); font: inherit; }
+.maintenance-banner { margin: 0; padding: 10px 16px; border-bottom: 1px solid #c98a00; background: color-mix(in srgb, #c98a00 12%, var(--surface)); color: var(--ink); text-align: center; }

@@ -1,5 +1,5 @@
 /**
- * Maintenance banner, with a switch for admins.
+ * Maintenance banner, with a switch for moderators and admins.
  * @module pages/status/MaintenanceNotice
  */
 import { useEffect, useState } from 'react';
@@ -10,7 +10,7 @@ export default function MaintenanceNotice() {
   const userId = useAuth().session?.user.id;
   const [flag, setFlag] = useState(null);
   const [message, setMessage] = useState('');
-  const [adminId, setAdminId] = useState(null);
+  const [staffId, setStaffId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -29,8 +29,7 @@ export default function MaintenanceNotice() {
 
   useEffect(() => {
     if (!userId) return;
-    supabase.from('project_moderators').select('user_id').eq('user_id', userId).eq('role', 'admin')
-      .maybeSingle().then(({ data }) => setAdminId(data?.user_id ?? null));
+    supabase.rpc('is_project_moderator').then(({ data }) => setStaffId(data === true ? userId : null));
   }, [userId]);
 
   async function save(maintenance) {
@@ -39,7 +38,7 @@ export default function MaintenanceNotice() {
     const { data, error: saveError } = await supabase.from('site_status')
       .update({ maintenance, message: message.trim() }).eq('id', true)
       .select('maintenance,message').maybeSingle();
-    if (saveError || !data) setError(saveError?.message ?? 'Only admins can change this.');
+    if (saveError || !data) setError(saveError?.message ?? 'Only moderators and admins can change this.');
     else setFlag(data);
     setBusy(false);
   }
@@ -52,7 +51,7 @@ export default function MaintenanceNotice() {
           <strong>Maintenance in progress.</strong> {flag.message}
         </p>
       )}
-      {userId && adminId === userId && (
+      {userId && staffId === userId && (
         <div className="status-admin">
           <label htmlFor="maintenance-message">Maintenance message</label>
           <input id="maintenance-message" maxLength={300} value={message}

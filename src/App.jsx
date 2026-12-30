@@ -18,6 +18,8 @@ import CloverLoading from './components/CloverLoading';
 import NotificationsLoading from './components/NotificationsLoading';
 import DarkModeBtn from './components/DarkModeButton';
 import HamburgerMenu from './components/HamburgerMenu';
+import { useMaintenance } from './lib/useMaintenance';
+import './styles/status.css';
 import logo from './assets/logo.png';
 
 // Each page downloads when first visited, so opening one does not wait for all of them.
@@ -26,6 +28,7 @@ const EditorJS = lazy(() => import('./pages/EditorJS'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const PasswordPage = lazy(() => import('./pages/PasswordPage'));
 const Status = lazy(() => import('./pages/Status'));
+const Maintenance = lazy(() => import('./pages/Maintenance'));
 const EditorShader = lazy(() => import('./pages/EditorShader'));
 const EditorWat = lazy(() => import('./pages/EditorWat'));
 const Subscriptions = lazy(() => import('./pages/Subscriptions'));
@@ -517,6 +520,7 @@ function AppContent() {
       {editor}
     </NewProgramGate>
   );
+  const maintenance = useMaintenance(location.pathname);
   const isNotificationsOpen = location.pathname === '/notifications';
   const backgroundLocation = location.state?.backgroundLocation ??
     (isNotificationsOpen
@@ -528,7 +532,9 @@ function AppContent() {
       <RouteScrollReset pathname={(backgroundLocation || location).pathname} />
       <div className="page-content">
         <RecoverableBoundary resetKey={(backgroundLocation || location).pathname}>
+        {maintenance.warn && <p className="maintenance-banner" role="status">CloverCode is under maintenance. Saving may not work.</p>}
         <Suspense fallback={<CloverLoading label="Loading…" />}>
+        {maintenance.blocked ? <Navigate to="/maintenance" replace /> : maintenance.checking ? <CloverLoading label="Loading…" /> : (
         <Routes location={backgroundLocation || location}>
           <Route path="/" element={<Navigate to="/browse" replace />} />
           <Route path="/browse" element={<Home />} />
@@ -552,15 +558,17 @@ function AppContent() {
           <Route path="/subscriptions/:id" element={<Subscriptions />} />
           <Route path="/mod-center" element={<ModCenter />} />
           <Route path="/status" element={<Status />} />
+          <Route path="/maintenance" element={<Maintenance flag={maintenance.flag} />} />
           <Route path="/docs" element={<Documentation />} />
           <Route path="/docs/:sectionId" element={<Documentation />} />
           <Route path="/docs/:sectionId/:entryId" element={<Documentation />} />
           <Route path="*" element={<RouteFallback loading={authLoading} />} />
         </Routes>
+        )}
         </Suspense>
         </RecoverableBoundary>
       </div>
-      {isNotificationsOpen && (
+      {isNotificationsOpen && !maintenance.blocked && !maintenance.checking && (
         <Suspense fallback={<NotificationsLoading />}>
           <Routes location={location}>
             <Route path="/notifications" element={<Notifications />} />
