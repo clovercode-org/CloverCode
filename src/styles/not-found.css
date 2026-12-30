@@ -116,7 +116,9 @@
   color: var(--404-button-ink);
   font-size: 1.05rem;
   font-weight: 650;
-  transition: transform 150ms ease, background-color 150ms ease;
+  transition:
+    transform 150ms ease,
+    background-color 150ms ease;
 }
 
 .not-found__home-link svg {

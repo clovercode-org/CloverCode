@@ -15,7 +15,7 @@ Options -MultiViews
   # BrowserRouter routes must serve the app document directly, without a
   # redirect or hash URL. Match before directory checks so a hosting-created
   # folder named "login", "profile", etc. cannot intercept these routes.
-  RewriteRule ^(?:browse|login|register|forgot-password|reset-password|notifications|contests(?:/.*)?|arcade(?:/.*)?|new/.*|project/.*|profile/.*|subscriptions/.*|mod-center|docs(?:/.*)?)/?$ app/index.html [L]
+  RewriteRule ^(?:browse|login|register|forgot-password|reset-password|notifications|contests(?:/.*)?|arcade(?:/.*)?|new/.*|project/.*|profile/.*|subscriptions/.*|mod-center|status|maintenance|docs(?:/.*)?)/?$ app/index.html [L]
 
   # Anything that isn't a real file or folder is a page inside the app.
   RewriteCond %{REQUEST_FILENAME} !-f

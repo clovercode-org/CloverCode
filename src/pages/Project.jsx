@@ -27,18 +27,34 @@ import '../styles/project-skeleton.css';
 function isProjectRecord(value) {
   if (!value || typeof value !== 'object') return false;
   const project = value;
-  if (typeof project.id !== 'string' || typeof project.title !== 'string') return false;
-  if (typeof project.author_id !== 'string' || typeof project.is_published !== 'boolean') return false;
+  if (typeof project.id !== 'string' || typeof project.title !== 'string')
+    return false;
+  if (
+    typeof project.author_id !== 'string' ||
+    typeof project.is_published !== 'boolean'
+  )
+    return false;
   if (!project.code || typeof project.code !== 'object') return false;
   const code = project.code;
   if (code.format === 'pjs') return typeof code.source === 'string';
   if (code.format === 'single') return typeof code.source === 'string';
   if (code.format === 'multifile') {
-    return Array.isArray(code.files)
-      && code.files.length > 0
-      && code.files.every(file => file && typeof file.name === 'string' && typeof file.content === 'string');
+    return (
+      Array.isArray(code.files) &&
+      code.files.length > 0 &&
+      code.files.every(
+        (file) =>
+          file &&
+          typeof file.name === 'string' &&
+          typeof file.content === 'string',
+      )
+    );
   }
-  return typeof code.html === 'string' && typeof code.css === 'string' && typeof code.js === 'string';
+  return (
+    typeof code.html === 'string' &&
+    typeof code.css === 'string' &&
+    typeof code.js === 'string'
+  );
 }
 
 /**
@@ -53,14 +69,18 @@ export default function Project() {
   const [loading, setLoading] = useState(true);
   const [loadedFor, setLoadedFor] = useState(null);
   const [notFound, setNotFound] = useState(false);
-  const profilesLoadedFor = useRef(new Set);
+  const profilesLoadedFor = useRef(new Set());
   const [loadRevision, setLoadRevision] = useState(0);
   const [error, setError] = useState('');
   const [projectTab, setProjectTab] = useState('documentation');
   const [documentationSection, setDocumentationSection] = useState();
   const [projectActionError, setProjectActionError] = useState('');
   const helpRequestCallbackRef = useRef(null); // helpRequestCallbackRef.current is called when the "Request Help" button is pressed.
-  const [contestData, setContestData] = useState({ hasLoaded: false, contest: null, error: '' });
+  const [contestData, setContestData] = useState({
+    hasLoaded: false,
+    contest: null,
+    error: '',
+  });
 
   const profile = useProfileStatus(session?.user?.id);
 
@@ -80,28 +100,41 @@ export default function Project() {
       setNotFound(false);
       setProject(null);
       try {
-        const loaded = await loadProject(supabase, id, session?.user.id, undefined, {
-          deferDetails: true, prefetchCode: getPublishedProjectCode,
-        });
+        const loaded = await loadProject(
+          supabase,
+          id,
+          session?.user.id,
+          undefined,
+          {
+            deferDetails: true,
+            prefetchCode: getPublishedProjectCode,
+          },
+        );
         if (!active) return;
-        if (!isProjectRecord(loaded)) throw new Error('This project has invalid code.');
+        if (!isProjectRecord(loaded))
+          throw new Error('This project has invalid code.');
         setProjectTab(loaded.is_published ? 'discussion' : 'documentation');
         setProject(loaded);
       } catch (loadError) {
         if (!active) return;
         if (loadError instanceof ProjectNotFoundError) setNotFound(true);
-        else setError(loadError instanceof Error ? loadError.message : String(loadError));
+        else
+          setError(
+            loadError instanceof Error ? loadError.message : String(loadError),
+          );
       } finally {
         if (active) {
           setLoadedFor(`${id}:${session?.user.id ?? 'guest'}:${loadRevision}`);
           setLoading(false);
-          profilesLoadedFor.current = new Set;
+          profilesLoadedFor.current = new Set();
         }
       }
     }
 
     void fetchProject();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [authLoading, id, session?.user.id, loadRevision]);
 
   // Load profiles
@@ -109,11 +142,20 @@ export default function Project() {
     if (!project?.author_id || !project?.project_contributors) return;
 
     let active = true;
-    const timeout = window.setTimeout(() => { active = false; }, 10000);
-    const ids = [...new Set([project.author_id, ...project.project_contributors.map(item => item.user_id)].filter(Boolean))];
+    const timeout = window.setTimeout(() => {
+      active = false;
+    }, 10000);
+    const ids = [
+      ...new Set(
+        [
+          project.author_id,
+          ...project.project_contributors.map((item) => item.user_id),
+        ].filter(Boolean),
+      ),
+    ];
 
     // Only fetch unloaded profiles
-    const missingIds = ids.filter(id => !profilesLoadedFor.current.has(id));
+    const missingIds = ids.filter((id) => !profilesLoadedFor.current.has(id));
     if (missingIds.length === 0) return;
 
     const loadProfiles = async () => {
@@ -126,15 +168,20 @@ export default function Project() {
 
         if (error) throw error;
 
-        const fetchedProfiles = new Map((data ?? []).map(profile => [profile.id, profile]));
+        const fetchedProfiles = new Map(
+          (data ?? []).map((profile) => [profile.id, profile]),
+        );
 
-        setProject(current => ({
+        setProject((current) => ({
           ...current,
           profiles: fetchedProfiles.get(current.author_id) ?? null,
-          project_contributors: current.project_contributors.map(item => ({ ...item, profiles: fetchedProfiles.get(item.user_id) ?? null })),
+          project_contributors: current.project_contributors.map((item) => ({
+            ...item,
+            profiles: fetchedProfiles.get(item.user_id) ?? null,
+          })),
         }));
 
-        missingIds.forEach(id => profilesLoadedFor.current.add(id));
+        missingIds.forEach((id) => profilesLoadedFor.current.add(id));
       } catch (error) {
         window.clearTimeout(timeout);
       }
@@ -142,7 +189,10 @@ export default function Project() {
 
     loadProfiles();
 
-    return () => { active = false; window.clearTimeout(timeout); };
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
   }, [project?.author_id, project?.project_contributors]);
 
   // Load contest info
@@ -153,7 +203,9 @@ export default function Project() {
 
     supabase
       .from('contests')
-      .select('id,rules,status,description,project_id,start_date,end_date,created_at')
+      .select(
+        'id,rules,status,description,project_id,start_date,end_date,created_at',
+      )
       .eq('project_id', project?.id)
       .maybeSingle()
       .then(({ data, error: queryError }) => {
@@ -164,20 +216,33 @@ export default function Project() {
           error: queryError?.message ?? '',
         });
       })
-      .catch(queryError => {
+      .catch((queryError) => {
         if (!active) return;
         setContestData({
           hasLoaded: true,
           contest: null,
-          error: queryError instanceof Error ? queryError.message : String(queryError),
+          error:
+            queryError instanceof Error
+              ? queryError.message
+              : String(queryError),
         });
       });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [project?.id]);
 
-  if (authLoading || loading || loadedFor !== `${id}:${session?.user.id ?? 'guest'}:${loadRevision}`) {
-    return <main className="project-page"><CloverLoading label="Loading project…" /></main>;
+  if (
+    authLoading ||
+    loading ||
+    loadedFor !== `${id}:${session?.user.id ?? 'guest'}:${loadRevision}`
+  ) {
+    return (
+      <main className="project-page">
+        <CloverLoading label="Loading project…" />
+      </main>
+    );
   }
   if (notFound) return <NotFound />;
   if (error || !project) {
@@ -185,9 +250,19 @@ export default function Project() {
       <main className="project-page">
         <section className="project-error">
           <h1>Unavailable</h1>
-          <p role="alert">{error || 'This project doesn’t exist or isn’t available to you.'}</p>
-          <button className="button-secondary" type="button" onClick={() => setLoadRevision(value => value + 1)}>Try again</button>
-          <Link className="button-primary" to="/browse">Browse</Link>
+          <p role="alert">
+            {error || 'This project doesn’t exist or isn’t available to you.'}
+          </p>
+          <button
+            className="button-secondary"
+            type="button"
+            onClick={() => setLoadRevision((value) => value + 1)}
+          >
+            Try again
+          </button>
+          <Link className="button-primary" to="/browse">
+            Browse
+          </Link>
         </section>
       </main>
     );
@@ -205,7 +280,11 @@ export default function Project() {
         setProjectActionError={setProjectActionError}
         contestRules={contestData.contest?.rules}
       />
-      {projectActionError && <p className="discussion-error" role="alert">{projectActionError}</p>}
+      {projectActionError && (
+        <p className="discussion-error" role="alert">
+          {projectActionError}
+        </p>
+      )}
       <ProjectLowerSection
         documentationSection={documentationSection}
         isNew={false}

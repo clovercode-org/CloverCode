@@ -1,6 +1,8 @@
 // A small pixel animation studio built with HTML, CSS, and JavaScript.
 export const arcadeStarter = [
-  { name: 'index.html', content: `<!doctype html>
+  {
+    name: 'index.html',
+    content: `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -28,8 +30,11 @@ export const arcadeStarter = [
   </main>
   <script src="script.js"></script>
 </body>
-</html>` },
-  { name: 'style.css', content: `/* Change the palette in script.js, or style your studio here. */
+</html>`,
+  },
+  {
+    name: 'style.css',
+    content: `/* Change the palette in script.js, or style your studio here. */
 * {
   box-sizing: border-box;
 }
@@ -128,8 +133,11 @@ p {
   color: #aab2cc;
   font-size: 11px;
   text-align: center;
-}` },
-  { name: 'script.js', content: `// Each frame is an 8 x 8 array. Try adding your own colors!
+}`,
+  },
+  {
+    name: 'script.js',
+    content: `// Each frame is an 8 x 8 array. Try adding your own colors!
 const colors = ['#96d6bb', '#b5a2ed', '#f4bc87', '#ec89ad'];
 const blank = '#242c42';
 const pattern = [
@@ -233,5 +241,6 @@ setInterval(() => {
   render();
 }, 220);
 remix();
-render();` },
+render();`,
+  },
 ];

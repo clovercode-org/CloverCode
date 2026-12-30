@@ -12,7 +12,11 @@ import ProfileProjectsSkeleton from './ProfileProjectsSkeleton';
  */
 export default function ProfileSkeleton() {
   return (
-    <main className="profile-page profile-skeleton" aria-busy="true" aria-label="Loading profile">
+    <main
+      className="profile-page profile-skeleton"
+      aria-busy="true"
+      aria-label="Loading profile"
+    >
       <section className="profile-wrapper" aria-hidden="true">
         <section className="profile-hero">
           <div className="profile-avatar-large profile-skeleton-avatar loading" />

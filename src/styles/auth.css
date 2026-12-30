@@ -1,27 +1,26 @@
 .auth-main {
-    background-image: url('./assets/login_background.svg');
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-attachment: fixed;
-    
+  background-image: url('./assets/login_background.svg');
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
 
-    padding: 8rem;
+  padding: 8rem;
 
-    width: 100vw;
-    height: 100vh;
+  width: 100vw;
+  height: 100vh;
 
-    display: flex;
-    justify-items: center;
-    align-items: center;
+  display: flex;
+  justify-items: center;
+  align-items: center;
 }
 .auth-form {
-    background-color: var(--surface);
-    
-    padding: 2rem;
-    border-radius: 20px;
+  background-color: var(--surface);
+
+  padding: 2rem;
+  border-radius: 20px;
 }
 .auth-form input {
-    padding: 0.5rem;
+  padding: 0.5rem;
 
-    border: 1px var(--border);
+  border: 1px var(--border);
 }

@@ -12,6 +12,8 @@ export const documentationSections = [
   { id: 'css', label: 'CSS' },
   { id: 'javascript', label: 'JavaScript' },
   { id: 'glsl', label: 'GLSL / Shaders' },
+  { id: 'wat', label: 'WebAssembly / WAT', available: true },
+  { id: 'cpp', label: 'C++', available: true },
 ];
 
 const SECTION_STORAGE_KEY = 'clovercode:documentation-section';
@@ -23,7 +25,8 @@ const SECTION_STORAGE_KEY = 'clovercode:documentation-section';
 export function readDocumentationSection() {
   try {
     const saved = globalThis.sessionStorage?.getItem(SECTION_STORAGE_KEY);
-    if (documentationSections.some(section => section.id === saved)) return saved;
+    if (documentationSections.some((section) => section.id === saved))
+      return saved;
   } catch {
     // storage may be blocked
   }
@@ -35,7 +38,7 @@ export function readDocumentationSection() {
  * @param {string} id
  */
 export function rememberDocumentationSection(id) {
-  if (!documentationSections.some(section => section.id === id)) return;
+  if (!documentationSections.some((section) => section.id === id)) return;
   try {
     globalThis.sessionStorage?.setItem(SECTION_STORAGE_KEY, id);
   } catch {
@@ -49,23 +52,42 @@ export function rememberDocumentationSection(id) {
  * @param {Object} [options] `renderer` and `activeFileName`.
  * @returns {string} Section ID.
  */
-export function getDocumentationSection(project, { renderer, activeFileName } = {}) {
+export function getDocumentationSection(
+  project,
+  { renderer, activeFileName } = {},
+) {
   const code = project?.code;
   const type = String(project?.type ?? project?.language ?? '').toLowerCase();
-  if (type === 'shader' || type === 'glsl' || code?.kind === 'shader') return 'glsl';
-  const source = typeof code === 'string' ? code : code?.source ?? '';
-  const isWrapped = code?.format === 'single' && /processing\.js|runPJS\(Program\)/.test(source);
-  const isJs = ['js', 'pjs', 'processingjs', 'p5', 'p5js', 'ctx2d'].includes(type)
-    || code?.format === 'pjs' || isWrapped;
+  if (type === 'shader' || type === 'glsl' || code?.kind === 'shader')
+    return 'glsl';
+  if (type === 'cpp' || code?.kind === 'cpp') return 'cpp';
+  if (type === 'wat' || code?.kind === 'wat') {
+    return /\.wat$/i.test(activeFileName ?? '') ? 'wat' : 'javascript';
+  }
+  const source = typeof code === 'string' ? code : (code?.source ?? '');
+  const isWrapped =
+    code?.format === 'single' &&
+    /processing\.js|runPJS\(Program\)/.test(source);
+  const isJs =
+    ['js', 'pjs', 'processingjs', 'p5', 'p5js', 'ctx2d'].includes(type) ||
+    code?.format === 'pjs' ||
+    isWrapped;
   if (isJs) {
     const selected = renderer ?? code?.renderer ?? project?.renderer;
-    if (selected) return selected === 'pjs' ? 'processingjs' : (selected === "ctx2d" ? "ctx2d" : 'p5js');
-    if (isWrapped || type === 'pjs' || type === 'processingjs') return 'processingjs';
+    if (selected)
+      return selected === 'pjs'
+        ? 'processingjs'
+        : selected === 'ctx2d'
+          ? 'ctx2d'
+          : 'p5js';
+    if (isWrapped || type === 'pjs' || type === 'processingjs')
+      return 'processingjs';
     const r = getJsRenderer(source);
-    return r === 'pjs' ? 'processingjs' : (r === "ctx2d" ? "ctx2d" : 'p5js');
+    return r === 'pjs' ? 'processingjs' : r === 'ctx2d' ? 'ctx2d' : 'p5js';
   }
   const file = activeFileName ?? code?.entry ?? '';
   if (/\.css$/i.test(file) || type === 'css') return 'css';
-  if (/\.(?:js|mjs|cjs)$/i.test(file) || type === 'javascript') return 'javascript';
+  if (/\.(?:js|mjs|cjs)$/i.test(file) || type === 'javascript')
+    return 'javascript';
   return 'html';
 }

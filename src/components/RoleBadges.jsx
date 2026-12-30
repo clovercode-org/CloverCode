@@ -18,7 +18,9 @@ export default function RoleBadges({ roles }) {
 
   const role = roles.some(({ role }) => role === 'admin')
     ? 'admin'
-    : roles.some(({ role }) => role === 'moderator') ? 'moderator' : null;
+    : roles.some(({ role }) => role === 'moderator')
+      ? 'moderator'
+      : null;
 
   if (!role) return null;
 

@@ -1,0 +1,70 @@
+.cpp-output {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+.cpp-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cpp-controls button {
+  min-width: 80px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--on-primary);
+  cursor: pointer;
+}
+.cpp-output label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.cpp-output textarea,
+.cpp-output pre {
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: monospace;
+  font-size: 0.9rem;
+}
+.cpp-output textarea {
+  resize: vertical;
+}
+.cpp-output pre {
+  flex-shrink: 0;
+  min-height: 3em;
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cpp-output .cpp-diagnostics {
+  border-color: #cf222e;
+}
+.cpp-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #000;
+}
+.cpp-screen canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  touch-action: none;
+  cursor: grab;
+}
+.cpp-screen canvas:active {
+  cursor: grabbing;
+}

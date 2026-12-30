@@ -3,7 +3,7 @@
  * @module components/CodeEditor/SpinoffButton
  */
 
-import SpinOffIcon from "../../../assets/fork.svg?react";
+import SpinOffIcon from '../../../assets/fork.svg?react';
 
 /**
  * Renders the spin-off control for published projects.
@@ -13,7 +13,6 @@ import SpinOffIcon from "../../../assets/fork.svg?react";
  * @returns {JSX.Element|null}
  */
 export default function SpinoffButton({ project, editorReady, saveProgram }) {
-
   if (!project) return null;
   if (!project.is_published) return null;
 

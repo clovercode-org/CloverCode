@@ -10,7 +10,11 @@ import { useId, useState } from 'react';
  * @memberof module:components/CommentThread~
  */
 function containsComment(comment, id) {
-  return id != null && (comment.id === id || (comment.replies ?? []).some(reply => containsComment(reply, id)));
+  return (
+    id != null &&
+    (comment.id === id ||
+      (comment.replies ?? []).some((reply) => containsComment(reply, id)))
+  );
 }
 
 /**
@@ -68,13 +72,16 @@ export default function CommentThread({
   const [replyExpansion, setReplyExpansion] = useState(null);
   // A notification reveals its branch by default, but never overrides a user's
   // subsequent collapse. A different focus target gets its own initial reveal.
-  const repliesExpanded = replyExpansion?.focusId === focusId
-    ? replyExpansion.expanded : containsComment(comment, focusId);
+  const repliesExpanded =
+    replyExpansion?.focusId === focusId
+      ? replyExpansion.expanded
+      : containsComment(comment, focusId);
   const showReplies = repliesExpanded || containsComment(comment, replyToId);
-  const setRepliesExpanded = next => setReplyExpansion({
-    focusId,
-    expanded: typeof next === 'function' ? next(showReplies) : next,
-  });
+  const setRepliesExpanded = (next) =>
+    setReplyExpansion({
+      focusId,
+      expanded: typeof next === 'function' ? next(showReplies) : next,
+    });
 
   return (
     <article
@@ -92,25 +99,25 @@ export default function CommentThread({
           onEdit,
           showEdit: comment.author_id === currentUserId,
           onEditSubmit,
-          onEditCancel
+          onEditCancel,
         }}
         delete={{
           onDelete,
           showDelete: isModerator || comment.author_id === currentUserId,
-          deletingCommentId
+          deletingCommentId,
         }}
         pin={{
           onTogglePin,
           showPin: canPin,
-          pendingPinId
+          pendingPinId,
         }}
         vote={{
           onVote,
           vote,
-          voteCount
+          voteCount,
         }}
         reply={{
-          onReply: selected => {
+          onReply: (selected) => {
             setRepliesExpanded(true);
             onReply(selected, rootComment);
           },
@@ -119,63 +126,69 @@ export default function CommentThread({
           parentProfile,
           repliesId,
           repliesExpanded: showReplies,
-          setRepliesExpanded
+          setRepliesExpanded,
         }}
       />
-      {showReplies && (comment.replies?.length > 0 || replyToId === comment.id) && (
-        <div className="comment-replies" id={repliesId} role="group" aria-label={`Replies to ${profile?.username || 'Member'}`}>
-          {(comment.replies ?? []).map(reply => (
-            <CommentThread
-              currentProfile={currentProfile}
-              key={reply.id}
-              comment={reply}
-              level={level + 1}
-              rootComment={rootComment}
-              parentProfile={profile}
-              isModerator={isModerator}
-              currentUserId={currentUserId}
-              deletingCommentId={deletingCommentId}
-              pendingPinId={pendingPinId}
-              canPin={canPin}
-              replyToId={replyToId}
-              replyText={replyText}
-              replyAvatarUrl={replyAvatarUrl}
-              submittingReply={submittingReply}
-              onReply={onReply}
-              onReplyTextChange={onReplyTextChange}
-              onReplySubmit={onReplySubmit}
-              onReplyCancel={onReplyCancel}
-              onVote={onVote}
-              onDelete={onDelete}
-              onEditSubmit={onEditSubmit}
-              onTogglePin={onTogglePin}
-              userInfoCache={userInfoCache}
-              focusId={focusId}
-              onFocusedLoaded={onFocusedLoaded}
-            />
-          ))}
-          {replyToId === comment.id && (
-            <Comment
-              currentProfile={currentProfile}
-              profile={currentProfile}
-              userInfoCache={userInfoCache}
-              comment={{ author_id: currentProfile?.userId }}
-              isForm
-              form={{
-                formPrompt: 'Add a reply to this thread',
-                formAriaLabel: "Write a reply",
-                formId: `reply-${comment.id}`,
-                formPlaceholder: "Write a reply…",
-                onSubmit: onReplySubmit,
-                onCancel: onReplyCancel,
-                onTextChange: onReplyTextChange,
-                text: replyText,
-                submitting: submittingReply
-              }}
-            />
-          )}
-        </div>
-      )}
+      {showReplies &&
+        (comment.replies?.length > 0 || replyToId === comment.id) && (
+          <div
+            className="comment-replies"
+            id={repliesId}
+            role="group"
+            aria-label={`Replies to ${profile?.username || 'Member'}`}
+          >
+            {(comment.replies ?? []).map((reply) => (
+              <CommentThread
+                currentProfile={currentProfile}
+                key={reply.id}
+                comment={reply}
+                level={level + 1}
+                rootComment={rootComment}
+                parentProfile={profile}
+                isModerator={isModerator}
+                currentUserId={currentUserId}
+                deletingCommentId={deletingCommentId}
+                pendingPinId={pendingPinId}
+                canPin={canPin}
+                replyToId={replyToId}
+                replyText={replyText}
+                replyAvatarUrl={replyAvatarUrl}
+                submittingReply={submittingReply}
+                onReply={onReply}
+                onReplyTextChange={onReplyTextChange}
+                onReplySubmit={onReplySubmit}
+                onReplyCancel={onReplyCancel}
+                onVote={onVote}
+                onDelete={onDelete}
+                onEditSubmit={onEditSubmit}
+                onTogglePin={onTogglePin}
+                userInfoCache={userInfoCache}
+                focusId={focusId}
+                onFocusedLoaded={onFocusedLoaded}
+              />
+            ))}
+            {replyToId === comment.id && (
+              <Comment
+                currentProfile={currentProfile}
+                profile={currentProfile}
+                userInfoCache={userInfoCache}
+                comment={{ author_id: currentProfile?.userId }}
+                isForm
+                form={{
+                  formPrompt: 'Add a reply to this thread',
+                  formAriaLabel: 'Write a reply',
+                  formId: `reply-${comment.id}`,
+                  formPlaceholder: 'Write a reply…',
+                  onSubmit: onReplySubmit,
+                  onCancel: onReplyCancel,
+                  onTextChange: onReplyTextChange,
+                  text: replyText,
+                  submitting: submittingReply,
+                }}
+              />
+            )}
+          </div>
+        )}
     </article>
   );
 }

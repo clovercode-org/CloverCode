@@ -50,7 +50,9 @@ export default function ContestEntryModal({
         }
       });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [open, session?.user.id]);
 
   function closeModal() {
@@ -84,13 +86,11 @@ export default function ContestEntryModal({
     // Submit the entry
     setSubmitting(true);
     setActionError('');
-    const { error } = await supabase
-      .from('contest_entries')
-      .insert({
-        id: crypto.randomUUID(),
-        contest_id: contest.id,
-        project_id: selectedProjectId,
-      });
+    const { error } = await supabase.from('contest_entries').insert({
+      id: crypto.randomUUID(),
+      contest_id: contest.id,
+      project_id: selectedProjectId,
+    });
     setSubmitting(false);
 
     if (error) {
@@ -103,8 +103,8 @@ export default function ContestEntryModal({
 
   if (!open) return null;
 
-  const filteredProjects = projects.filter(project =>
-    project.title?.toLowerCase().includes(search.trim().toLowerCase())
+  const filteredProjects = projects.filter((project) =>
+    project.title?.toLowerCase().includes(search.trim().toLowerCase()),
   );
   const visibleProjects = search.trim()
     ? filteredProjects
@@ -114,13 +114,20 @@ export default function ContestEntryModal({
     <div
       className="contest-entry-backdrop"
       role="presentation"
-      onMouseDown={event => {
+      onMouseDown={(event) => {
         if (event.target === event.currentTarget) closeModal();
       }}
     >
-      <section className="contest-entry-modal" role="dialog" aria-modal="true" aria-labelledby="contest-entry-title">
+      <section
+        className="contest-entry-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="contest-entry-title"
+      >
         <div className="contest-entry-heading">
-          <h2 id="contest-entry-title">Submit to {contest.title || 'contest'}</h2>
+          <h2 id="contest-entry-title">
+            Submit to {contest.title || 'contest'}
+          </h2>
           <button
             className="contest-entry-close"
             type="button"
@@ -137,21 +144,37 @@ export default function ContestEntryModal({
             <input
               type="search"
               value={search}
-              onChange={event => setSearch(event.target.value)}
+              onChange={(event) => setSearch(event.target.value)}
               placeholder="Search published projects"
             />
           </label>
-          {loadingProjects && <p className="state-message">Loading projects...</p>}
-          {projectsError && <p className="state-message state-error" role="alert">{projectsError}</p>}
-          {!loadingProjects && !projectsError && visibleProjects.length === 0 && (
-            <p className="state-message">
-              {projects.length ? 'No matching projects.' : 'You need a published project first.'}
+          {loadingProjects && (
+            <p className="state-message">Loading projects...</p>
+          )}
+          {projectsError && (
+            <p className="state-message state-error" role="alert">
+              {projectsError}
             </p>
           )}
+          {!loadingProjects &&
+            !projectsError &&
+            visibleProjects.length === 0 && (
+              <p className="state-message">
+                {projects.length
+                  ? 'No matching projects.'
+                  : 'You need a published project first.'}
+              </p>
+            )}
           {!loadingProjects && !projectsError && visibleProjects.length > 0 && (
-            <div className="contest-entry-projects" role="radiogroup" aria-label="Project to submit">
-              {visibleProjects.map(project => {
-                const alreadySubmitted = entries?.some(entry => entry.project_id === project.id);
+            <div
+              className="contest-entry-projects"
+              role="radiogroup"
+              aria-label="Project to submit"
+            >
+              {visibleProjects.map((project) => {
+                const alreadySubmitted = entries?.some(
+                  (entry) => entry.project_id === project.id,
+                );
                 return (
                   <label
                     className={`contest-project-option${selectedProjectId === project.id ? ' is-selected' : ''}`}
@@ -165,9 +188,14 @@ export default function ContestEntryModal({
                       disabled={alreadySubmitted}
                       onChange={() => setSelectedProjectId(project.id)}
                     />
-                    {project.thumbnail
-                      ? <img src={project.thumbnail} alt="" />
-                      : <span className="contest-project-placeholder" aria-hidden="true" />}
+                    {project.thumbnail ? (
+                      <img src={project.thumbnail} alt="" />
+                    ) : (
+                      <span
+                        className="contest-project-placeholder"
+                        aria-hidden="true"
+                      />
+                    )}
                     <span>
                       <strong>{project.title}</strong>
                       {alreadySubmitted && <small>Already submitted</small>}
@@ -177,17 +205,30 @@ export default function ContestEntryModal({
               })}
             </div>
           )}
-          {actionError && <p className="state-message state-error" role="alert">{actionError}</p>}
+          {actionError && (
+            <p className="state-message state-error" role="alert">
+              {actionError}
+            </p>
+          )}
           {!search.trim() && projects.length > 9 && (
             <p className="state-message contest-message">
               Showing 9 most recent projects. Search to find older projects.
             </p>
           )}
           <div className="contest-entry-actions">
-            <button className="button-secondary" type="button" disabled={submitting} onClick={closeModal}>
+            <button
+              className="button-secondary"
+              type="button"
+              disabled={submitting}
+              onClick={closeModal}
+            >
               Cancel
             </button>
-            <button className="button-primary" type="submit" disabled={submitting || !selectedProjectId}>
+            <button
+              className="button-primary"
+              type="submit"
+              disabled={submitting || !selectedProjectId}
+            >
               {submitting ? 'Submitting...' : 'Submit entry'}
             </button>
           </div>

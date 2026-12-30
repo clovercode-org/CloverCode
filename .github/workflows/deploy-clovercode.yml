@@ -23,6 +23,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Check Prettier formatting
+        run: npx prettier . --check
       - name: Build for clovercode.org
         run: npm run build
         env:

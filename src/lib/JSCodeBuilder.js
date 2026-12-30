@@ -16,25 +16,25 @@ import { programAudioScript } from './programAudio.js';
  * @returns {Object} `directives` and `lines`.
  */
 function parseDirectives(baseCode) {
-    const directives = [];
-    const lines = String(baseCode ?? '').split('\n');
+  const directives = [];
+  const lines = String(baseCode ?? '').split('\n');
 
-    for (let i = 0; i < lines.length; i += 1) {
-        const line = lines[i].replace(/\r$/, '');
-        if (!line.startsWith('//')) {
-            break;
-        }
-        if (line.startsWith('///')) {
-            const [rawType, ...rest] = line.slice(3).split(':');
-            directives.push({
-                index: i,
-                type: rawType.trim().toLowerCase(),
-                arg: rest.join(':').trim(),
-            });
-        }
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i].replace(/\r$/, '');
+    if (!line.startsWith('//')) {
+      break;
     }
+    if (line.startsWith('///')) {
+      const [rawType, ...rest] = line.slice(3).split(':');
+      directives.push({
+        index: i,
+        type: rawType.trim().toLowerCase(),
+        arg: rest.join(':').trim(),
+      });
+    }
+  }
 
-    return { directives, lines };
+  return { directives, lines };
 }
 
 /**
@@ -43,33 +43,40 @@ function parseDirectives(baseCode) {
  * @returns {'p5' | 'pjs' | 'ctx2d'}
  */
 export function getJsRenderer(baseCode) {
-    const { directives } = parseDirectives(baseCode);
-    let renderer = 'p5';
-    for (const directive of directives) {
-        if (directive.type === 'renderer') {
-            const arg = directive.arg.toLowerCase();
-            if (arg === 'pjs' || arg === 'legacy') renderer = 'pjs';
-            else if (arg === 'p5') renderer = 'p5';
-            else if (arg === 'ctx2d') renderer = 'ctx2d';
-        }
+  const { directives } = parseDirectives(baseCode);
+  let renderer = 'p5';
+  for (const directive of directives) {
+    if (directive.type === 'renderer') {
+      const arg = directive.arg.toLowerCase();
+      if (arg === 'pjs' || arg === 'legacy') renderer = 'pjs';
+      else if (arg === 'p5') renderer = 'p5';
+      else if (arg === 'ctx2d') renderer = 'ctx2d';
     }
-    return renderer;
+  }
+  return renderer;
 }
 
 /** Read metadata first, retaining compatibility with older source directives. */
 export function getProjectJsRenderer(project) {
-    const saved = project?.code?.renderer ?? project?.renderer;
-    if (['pjs', 'p5', 'ctx2d'].includes(saved)) return saved;
-    const source = typeof project?.code === 'string' ? project.code : project?.code?.source ?? '';
-    if (/^\/\/\/renderer:/m.test(source)) return getJsRenderer(source);
-    if (project?.code?.format === 'single' && /processing\.js|runPJS\(Program/.test(source)) return 'pjs';
-    // Older p5 projects used format: 'pjs' too; preserve their historical default.
-    return 'p5';
+  const saved = project?.code?.renderer ?? project?.renderer;
+  if (['pjs', 'p5', 'ctx2d'].includes(saved)) return saved;
+  const source =
+    typeof project?.code === 'string'
+      ? project.code
+      : (project?.code?.source ?? '');
+  if (/^\/\/\/renderer:/m.test(source)) return getJsRenderer(source);
+  if (
+    project?.code?.format === 'single' &&
+    /processing\.js|runPJS\(Program/.test(source)
+  )
+    return 'pjs';
+  // Older p5 projects used format: 'pjs' too; preserve their historical default.
+  return 'p5';
 }
 
 /** Old directives are migrated to the renderer setting, not kept in editor text. */
 export function stripRendererDirective(source) {
-    return source.replace(/^\/\/\/renderer:[^\r\n]*(?:\r?\n|$)/gm, '');
+  return source.replace(/^\/\/\/renderer:[^\r\n]*(?:\r?\n|$)/gm, '');
 }
 
 /**
@@ -79,34 +86,36 @@ export function stripRendererDirective(source) {
  * @returns {string}
  */
 export function setJsRenderer(baseCode, renderer) {
-    const target = renderer;
-    const { directives, lines } = parseDirectives(baseCode);
-    const directiveLine = `///renderer:${target}`;
-    const rendererDirectives = directives.filter(d => d.type === 'renderer');
+  const target = renderer;
+  const { directives, lines } = parseDirectives(baseCode);
+  const directiveLine = `///renderer:${target}`;
+  const rendererDirectives = directives.filter((d) => d.type === 'renderer');
 
-    if (rendererDirectives.length > 0) {
-        // Update the last renderer directive (the effective one) and remove any duplicates
-        const keepIndex = rendererDirectives[rendererDirectives.length - 1].index;
-        const removeSet = new Set(rendererDirectives.slice(0, -1).map(d => d.index));
-        const nextLines = [];
-        for (let i = 0; i < lines.length; i += 1) {
-            if (removeSet.has(i)) continue;
-            nextLines.push(i === keepIndex ? directiveLine : lines[i]);
-        }
-        return nextLines.join('\n');
+  if (rendererDirectives.length > 0) {
+    // Update the last renderer directive (the effective one) and remove any duplicates
+    const keepIndex = rendererDirectives[rendererDirectives.length - 1].index;
+    const removeSet = new Set(
+      rendererDirectives.slice(0, -1).map((d) => d.index),
+    );
+    const nextLines = [];
+    for (let i = 0; i < lines.length; i += 1) {
+      if (removeSet.has(i)) continue;
+      nextLines.push(i === keepIndex ? directiveLine : lines[i]);
     }
+    return nextLines.join('\n');
+  }
 
-    if (directives.length > 0) {
-        const insertAt = directives[directives.length - 1].index + 1;
-        const nextLines = [...lines];
-        nextLines.splice(insertAt, 0, directiveLine);
-        return nextLines.join('\n');
-    }
+  if (directives.length > 0) {
+    const insertAt = directives[directives.length - 1].index + 1;
+    const nextLines = [...lines];
+    nextLines.splice(insertAt, 0, directiveLine);
+    return nextLines.join('\n');
+  }
 
-    if (!lines.length || (lines.length === 1 && lines[0] === '')) {
-        return directiveLine + '\n';
-    }
-    return `${directiveLine}\n${baseCode}`;
+  if (!lines.length || (lines.length === 1 && lines[0] === '')) {
+    return directiveLine + '\n';
+  }
+  return `${directiveLine}\n${baseCode}`;
 }
 
 /**
@@ -114,10 +123,10 @@ export function setJsRenderer(baseCode, renderer) {
  * @returns {string} Text safe to put in HTML content.
  */
 function escapeHtml(text) {
-    return String(text ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 /**
@@ -128,67 +137,80 @@ function escapeHtml(text) {
  * @param {string} title The program title.
  * @param {string} baseCode The base code.
  * @returns {string}
-*/
-export default function buildJs(width, height, title, baseCode, livePlan = null, selectedRenderer) {
-    if (livePlan) baseCode = livePlan.source;
-    const baseURL = `${window.location.origin}${import.meta.env.BASE_URL}`.replace(/\/$/, '');
-    const { directives } = parseDirectives(baseCode);
+ */
+export default function buildJs(
+  width,
+  height,
+  title,
+  baseCode,
+  livePlan = null,
+  selectedRenderer,
+) {
+  if (livePlan) baseCode = livePlan.source;
+  const baseURL =
+    `${window.location.origin}${import.meta.env.BASE_URL}`.replace(/\/$/, '');
+  const { directives } = parseDirectives(baseCode);
 
-    let renderer = selectedRenderer ?? 'p5.js';
-    /** @type {string[]} */
-    let fontNames = [];
+  let renderer = selectedRenderer ?? 'p5.js';
+  /** @type {string[]} */
+  let fontNames = [];
 
-    for (const directive of directives) {
-        switch (directive.type) {
-            case 'renderer': {
-                if (selectedRenderer) break;
-                const arg = directive.arg.toLowerCase();
-                switch (arg) {
-                    case "pjs":
-                    case "processing":
-                    case "processing.js":
-                    case "legacy":
-                        renderer = 'pjs'; break;
-                    case "p5":
-                    case "p5.js":
-                        renderer = 'p5'; break;
-                    case "ctx2d":
-                        renderer = 'ctx2d'; break;
-                    default:
-                        console.error(`Invalid renderer type: must be "pjs", "p5", or "ctx2d"; recieved "${directive.arg}"`);
-                        renderer = 'p5'; break;
-                }
-                break;
-            }
-            case 'font':
-                if (fontNames.includes(directive.arg)) {
-                    console.warn(`Duplicate font import "${directive.arg}"`);
-                } else if (directive.arg) {
-                    fontNames.push(directive.arg);
-                }
-                break;
-            default:
-                console.error(`Unknown import type "${directive.type}"`);
+  for (const directive of directives) {
+    switch (directive.type) {
+      case 'renderer': {
+        if (selectedRenderer) break;
+        const arg = directive.arg.toLowerCase();
+        switch (arg) {
+          case 'pjs':
+          case 'processing':
+          case 'processing.js':
+          case 'legacy':
+            renderer = 'pjs';
+            break;
+          case 'p5':
+          case 'p5.js':
+            renderer = 'p5';
+            break;
+          case 'ctx2d':
+            renderer = 'ctx2d';
+            break;
+          default:
+            console.error(
+              `Invalid renderer type: must be "pjs", "p5", or "ctx2d"; recieved "${directive.arg}"`,
+            );
+            renderer = 'p5';
+            break;
         }
+        break;
+      }
+      case 'font':
+        if (fontNames.includes(directive.arg)) {
+          console.warn(`Duplicate font import "${directive.arg}"`);
+        } else if (directive.arg) {
+          fontNames.push(directive.arg);
+        }
+        break;
+      default:
+        console.error(`Unknown import type "${directive.type}"`);
     }
+  }
 
-    let imports =
-        `${programAudioScript(window.location.origin, import.meta.env.BASE_URL)}
+  let imports = `${programAudioScript(window.location.origin, import.meta.env.BASE_URL)}
          <script src="${baseURL}/p5.min.js"></script>
          <script src="${baseURL}/p5Injector.js"></script>`;
-        
-    let codeWithBackend;
-    
-    // pjs code requires different imports, a premade canvas element, and some backend wrapping
-    if (renderer === "pjs") {
-        imports = `<canvas class="sketch" width="${width}" height="${height}"></canvas>
+
+  let codeWithBackend;
+
+  // pjs code requires different imports, a premade canvas element, and some backend wrapping
+  if (renderer === 'pjs') {
+    imports = `<canvas class="sketch" width="${width}" height="${height}"></canvas>
                           <script>window.__cloverInstallMusicPlayback = ${installMusicPlayback.toString()};</script>
                           <script>window.__cloverImages = ${JSON.stringify(programImageSources).replace(/</g, '\\u003c')};</script>
                           <script>window.__cloverSounds = ${JSON.stringify(programSoundSources).replace(/</g, '\\u003c')};</script>
                           <script>window.__cloverMusic = ${JSON.stringify(Object.fromEntries(Object.entries(programMusicSources).map(([name, src]) => [name, new URL(src, `${baseURL}/`).href]))).replace(/</g, '\\u003c')};</script>
                          <script type="text/javascript" src="${baseURL}/processing.js"></script>
                          <script type="text/javascript" src="${baseURL}/exporter.js"></script>`;
-        codeWithBackend = `const Program = () => {
+    codeWithBackend = `const Program = () => {
             ${baseCode}
         };
         try {
@@ -200,9 +222,9 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
             console.error(err);
             window.__cloverPreviewFailed?.();
         }`;
-    } else if (renderer === "ctx2d") {
-        imports = `<canvas class="sketch" width="${width}" height="${height}"></canvas>`;
-        const workerCode = `
+  } else if (renderer === 'ctx2d') {
+    imports = `<canvas class="sketch" width="${width}" height="${height}"></canvas>`;
+    const workerCode = `
             self.onmessage = ({ data }) => {
                 const println = (...args) => console.log(...args);
                 const canvas = data.canvas;
@@ -212,7 +234,7 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
                 ${baseCode}
             };
         `;
-        codeWithBackend = `
+    codeWithBackend = `
             const workerCode = ${JSON.stringify(workerCode)}
 
             const blob = new Blob([workerCode], {
@@ -228,8 +250,8 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
             worker.postMessage({ canvas: offscreen }, [offscreen]);
             requestAnimationFrame(() => window.__cloverPreviewReady?.());
         `;
-    } else {
-        codeWithBackend = `(() => {
+  } else {
+    codeWithBackend = `(() => {
             window.println = (...values) => console.log(...values);
             const originalCreateCanvas = p5.prototype.createCanvas;
             let configuredCanvas = false;
@@ -242,20 +264,20 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
             };
         })();
         ${baseCode}`;
-    } 
+  }
 
-    if (fontNames.length > 0) {
-        const linkArg = `family=${fontNames.map((n) => n.split(' ').join('+')).join('&family=')}`;
+  if (fontNames.length > 0) {
+    const linkArg = `family=${fontNames.map((n) => n.split(' ').join('+')).join('&family=')}`;
 
-        imports += `
+    imports += `
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?${linkArg}&display=swap" rel="stylesheet">`;
-    }
+  }
 
-    const safeCode = codeWithBackend.replace(/<\/script/gi, '<\\/script');
+  const safeCode = codeWithBackend.replace(/<\/script/gi, '<\\/script');
 
-    const wrapped = `
+  const wrapped = `
 <!DOCTYPE html>
 <html lang="en">
     <head>
@@ -297,5 +319,5 @@ export default function buildJs(width, height, title, baseCode, livePlan = null,
     </body>
 </html>
     `;
-    return wrapped;
+  return wrapped;
 }

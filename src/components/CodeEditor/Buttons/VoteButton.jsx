@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { useAuth } from "../../../lib/AuthContext";
-import { contentId, contentRequest } from "../../../lib/content-api";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from 'react';
+import { useAuth } from '../../../lib/AuthContext';
+import { contentId, contentRequest } from '../../../lib/content-api';
+import { useNavigate } from 'react-router-dom';
 
 export default function VoteButton({ project, setProjectActionError }) {
   const { session } = useAuth();
@@ -14,13 +14,18 @@ export default function VoteButton({ project, setProjectActionError }) {
   useEffect(() => {
     if (!project?.id) return;
     let active = true;
-    contentRequest(`/api/v2/projects/${contentId(project?.id)}/vote`, { session })
-      .then(data => {
+    contentRequest(`/api/v2/projects/${contentId(project?.id)}/vote`, {
+      session,
+    })
+      .then((data) => {
         if (!active) return;
         setVoted(data.viewerVoted ? project?.id : null);
         setVoteCount(data.count);
-      }).catch(() => {});
-    return () => { active = false; };
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [project?.id, session]);
 
   /**
@@ -31,7 +36,7 @@ export default function VoteButton({ project, setProjectActionError }) {
   async function voteUpProject() {
     if (!project) return;
     if (!session) {
-      navigate("/login");
+      navigate('/login');
       return;
     }
     if (voted) return;
@@ -39,9 +44,13 @@ export default function VoteButton({ project, setProjectActionError }) {
     // Optimistic: the button locks right away, then we confirm with the database
     setVoted(true);
     try {
-      const updated = await contentRequest(`/api/v2/projects/${contentId(project.id)}/vote`, {
-        method: 'PUT', session,
-      });
+      const updated = await contentRequest(
+        `/api/v2/projects/${contentId(project.id)}/vote`,
+        {
+          method: 'PUT',
+          session,
+        },
+      );
       setVoteCount(updated.count);
     } catch (voteError) {
       setVoted(false);
@@ -50,8 +59,18 @@ export default function VoteButton({ project, setProjectActionError }) {
   }
 
   return (
-    <button type="button" className="button-primary project-heading-vote" disabled={voted || session?.user.id === project.author_id} onClick={voteUpProject}>
-      {session?.user.id === project.author_id ? 'Votes' : voted ? 'Voted Up!' : 'Vote Up'} · {voteCount ?? 0}
+    <button
+      type="button"
+      className="button-primary project-heading-vote"
+      disabled={voted || session?.user.id === project.author_id}
+      onClick={voteUpProject}
+    >
+      {session?.user.id === project.author_id
+        ? 'Votes'
+        : voted
+          ? 'Voted Up!'
+          : 'Vote Up'}{' '}
+      · {voteCount ?? 0}
     </button>
   );
 }

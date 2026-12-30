@@ -2,14 +2,32 @@
  * Runs user programs in a sandboxed iframe.
  * @module components/SandboxPreview
  */
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  forwardRef,
+  memo,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { consoleBridgeScript } from '../lib/consoleBridge';
 import { previewLoadingScript } from '../lib/previewLoading';
 import { protectProjectPreview } from '../lib/projectMediaPolicy';
 import CloverLoading from './CloverLoading';
 import { programAudioScript } from '../lib/programAudio';
 
-const CONSOLE_LEVELS = ['log', 'info', 'warn', 'error', 'debug', 'input', 'result', 'repl-error'];
+const CONSOLE_LEVELS = [
+  'log',
+  'info',
+  'warn',
+  'error',
+  'debug',
+  'input',
+  'result',
+  'repl-error',
+];
 const MAX_THUMBNAIL_LENGTH = 300_000;
 const MAX_PROGRAM_STORAGE_LENGTH = 32_000;
 const MAX_PROGRAM_STORAGE_ENTRIES = 64;
@@ -59,17 +77,27 @@ function requestThumbnail(target) {
       if (error) reject(error);
       else resolve(data);
     };
-    const onMessage = event => {
+    const onMessage = (event) => {
       if (event.source !== target) return;
       if (!event.data || typeof event.data !== 'object') return;
       const message = event.data;
       if (message.requestId !== requestId) return;
       if (message.type === 'kacl:thumbnail-error') {
-        finish(new Error(typeof message.message === 'string' ? message.message : 'Thumbnail capture failed.'));
+        finish(
+          new Error(
+            typeof message.message === 'string'
+              ? message.message
+              : 'Thumbnail capture failed.',
+          ),
+        );
       } else if (message.type === 'kacl:thumbnail') {
-        if (typeof message.data !== 'string' ||
+        if (
+          typeof message.data !== 'string' ||
           message.data.length > MAX_THUMBNAIL_LENGTH ||
-          !/^data:image\/(?:webp|png);base64,[A-Za-z0-9+/]+=*$/.test(message.data)) {
+          !/^data:image\/(?:webp|png);base64,[A-Za-z0-9+/]+=*$/.test(
+            message.data,
+          )
+        ) {
           finish(new Error('The captured thumbnail is invalid or too large.'));
         } else {
           finish(undefined, message.data);
@@ -77,7 +105,9 @@ function requestThumbnail(target) {
       }
     };
     const timeout = window.setTimeout(() => {
-      finish(new Error('Thumbnail capture timed out. Please try saving again.'));
+      finish(
+        new Error('Thumbnail capture timed out. Please try saving again.'),
+      );
     }, 15000);
 
     window.addEventListener('message', onMessage);
@@ -119,17 +149,31 @@ const SandboxPreview = forwardRef(function SandboxPreview(
 ) {
   const previewFrameRef = useRef(null);
   const liveValuesRef = useRef(null);
-  const storageKey = projectId ? `clovercode:program-storage:${viewerId || 'guest'}:${projectId}` : null;
-  const storageChannel = useMemo(() => `${storageKey}:${Date.now()}-${Math.random()}`, [storageKey]);
+  const storageKey = projectId
+    ? `clovercode:program-storage:${viewerId || 'guest'}:${projectId}`
+    : null;
+  const storageChannel = useMemo(
+    () => `${storageKey}:${Date.now()}-${Math.random()}`,
+    [storageKey],
+  );
   const initialStorage = useMemo(() => {
     if (!storageKey) return [];
     try {
-      const entries = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
-      return Array.isArray(entries) && entries.length <= MAX_PROGRAM_STORAGE_ENTRIES &&
+      const entries = JSON.parse(
+        window.localStorage.getItem(storageKey) || '[]',
+      );
+      return Array.isArray(entries) &&
+        entries.length <= MAX_PROGRAM_STORAGE_ENTRIES &&
         JSON.stringify(entries).length <= MAX_PROGRAM_STORAGE_LENGTH
-        ? entries.filter(entry => Array.isArray(entry) && entry.length === 2 &&
-          typeof entry[0] === 'string' && entry[0].length <= 256 &&
-          typeof entry[1] === 'string' && entry[1].length <= 16_000)
+        ? entries.filter(
+            (entry) =>
+              Array.isArray(entry) &&
+              entry.length === 2 &&
+              typeof entry[0] === 'string' &&
+              entry[0].length <= 256 &&
+              typeof entry[1] === 'string' &&
+              entry[1].length <= 16_000,
+          )
         : [];
     } catch {
       return [];
@@ -169,17 +213,35 @@ const SandboxPreview = forwardRef(function SandboxPreview(
 
   useEffect(() => {
     if (!storageKey) return undefined;
-    const onStorageMessage = event => {
+    const onStorageMessage = (event) => {
       if (event.source !== previewFrameRef.current?.contentWindow) return;
-      if (event.data?.type !== 'kacl:program-storage' || event.data.channel !== storageChannel) return;
+      if (
+        event.data?.type !== 'kacl:program-storage' ||
+        event.data.channel !== storageChannel
+      )
+        return;
       const entries = event.data.entries;
-      if (!Array.isArray(entries) || entries.length > MAX_PROGRAM_STORAGE_ENTRIES ||
-          entries.some(entry => !Array.isArray(entry) || entry.length !== 2 ||
-            typeof entry[0] !== 'string' || entry[0].length > 256 ||
-            typeof entry[1] !== 'string' || entry[1].length > 16_000)) return;
+      if (
+        !Array.isArray(entries) ||
+        entries.length > MAX_PROGRAM_STORAGE_ENTRIES ||
+        entries.some(
+          (entry) =>
+            !Array.isArray(entry) ||
+            entry.length !== 2 ||
+            typeof entry[0] !== 'string' ||
+            entry[0].length > 256 ||
+            typeof entry[1] !== 'string' ||
+            entry[1].length > 16_000,
+        )
+      )
+        return;
       const serialized = JSON.stringify(entries);
       if (serialized.length > MAX_PROGRAM_STORAGE_LENGTH) return;
-      try { window.localStorage.setItem(storageKey, serialized); } catch { /* Storage may be full or disabled. */ }
+      try {
+        window.localStorage.setItem(storageKey, serialized);
+      } catch {
+        /* Storage may be full or disabled. */
+      }
     };
     window.addEventListener('message', onStorageMessage);
     return () => window.removeEventListener('message', onStorageMessage);
@@ -282,49 +344,102 @@ window.addEventListener('message', async event => {
 })();
 </script>`;
   const hasConsole = Boolean(onConsole);
-  const loadingIdentity = useMemo(() => ({
-    channel: `${Date.now()}-${Math.random()}`,
-    source, html, css, js, format, projectId, viewerId,
-  }), [source, html, css, js, format, projectId, viewerId]);
+  const loadingIdentity = useMemo(
+    () => ({
+      channel: `${Date.now()}-${Math.random()}`,
+      source,
+      html,
+      css,
+      js,
+      format,
+      projectId,
+      viewerId,
+    }),
+    [source, html, css, js, format, projectId, viewerId],
+  );
   const loadingChannel = loadingIdentity.channel;
-  const baseScripts = captureEnabled ? `${storageScript}${keepWebglScript}${captureScript}` : storageScript;
+  const baseScripts = captureEnabled
+    ? `${storageScript}${keepWebglScript}${captureScript}`
+    : storageScript;
   // First in <head>, so it also catches syntax errors in the program.
-  const audioScript = useMemo(() => enableProgramAudio
-    ? programAudioScript(typeof window === 'undefined' ? 'http://localhost' : window.location.origin, import.meta.env.BASE_URL)
-    : '', [enableProgramAudio]);
-  const captureAudioScript = useMemo(() => enableProgramAudio
-    ? programAudioScript(typeof window === 'undefined' ? 'http://localhost' : window.location.origin, import.meta.env.BASE_URL, { inlineSounds: false })
-    : '', [enableProgramAudio]);
+  const audioScript = useMemo(
+    () =>
+      enableProgramAudio
+        ? programAudioScript(
+            typeof window === 'undefined'
+              ? 'http://localhost'
+              : window.location.origin,
+            import.meta.env.BASE_URL,
+          )
+        : '',
+    [enableProgramAudio],
+  );
+  const captureAudioScript = useMemo(
+    () =>
+      enableProgramAudio
+        ? programAudioScript(
+            typeof window === 'undefined'
+              ? 'http://localhost'
+              : window.location.origin,
+            import.meta.env.BASE_URL,
+            { inlineSounds: false },
+          )
+        : '',
+    [enableProgramAudio],
+  );
   const headScripts = `${previewLoadingScript(loadingChannel)}${hasConsole ? consoleBridgeScript : ''}${baseScripts}${audioScript}`;
 
   const isSingleFile = format === 'single';
-  const rawDoc = isSingleFile ? addToHead(source, headScripts) : `<!doctype html><html><head>${headScripts}<style>${css}</style></head>
+  const rawDoc = isSingleFile
+    ? addToHead(source, headScripts)
+    : `<!doctype html><html><head>${headScripts}<style>${css}</style></head>
 <body>${html}<script>${js}</script></body></html>`;
-  const doc = protectProjectPreview(rawDoc, typeof window === 'undefined' ? 'http://localhost' : window.location.origin, import.meta.env.BASE_URL);
+  const doc = protectProjectPreview(
+    rawDoc,
+    typeof window === 'undefined' ? 'http://localhost' : window.location.origin,
+    import.meta.env.BASE_URL,
+  );
   const [preview, setPreview] = useState({ doc, channel: loadingChannel });
   const previewDoc = preview.doc;
   const previewChannel = preview.channel;
   const [previewStatus, setPreviewStatus] = useState(null);
   const [previewRetry, setPreviewRetry] = useState(null);
-  const previewAttempt = previewRetry?.doc === previewDoc ? previewRetry.attempt : 0;
-  const previewPending = previewStatus?.doc !== previewDoc || previewStatus?.attempt !== previewAttempt;
+  const previewAttempt =
+    previewRetry?.doc === previewDoc ? previewRetry.attempt : 0;
+  const previewPending =
+    previewStatus?.doc !== previewDoc ||
+    previewStatus?.attempt !== previewAttempt;
   const wasActive = useRef(active);
 
   useEffect(() => {
     const revealed = active && !wasActive.current;
     wasActive.current = active;
-    if (!autoRetry || !active || previewPending || !previewStatus?.error) return;
+    if (!autoRetry || !active || previewPending || !previewStatus?.error)
+      return;
     // Retry again on reveal, even if an earlier background preload exhausted retries.
     if (!revealed && previewAttempt >= 3) return;
-    const timer = window.setTimeout(() => {
-      setPreviewRetry({ doc: previewDoc, attempt: revealed ? 0 : previewAttempt + 1 });
-    }, revealed ? 0 : 1000);
+    const timer = window.setTimeout(
+      () => {
+        setPreviewRetry({
+          doc: previewDoc,
+          attempt: revealed ? 0 : previewAttempt + 1,
+        });
+      },
+      revealed ? 0 : 1000,
+    );
     return () => window.clearTimeout(timer);
-  }, [active, autoRetry, previewPending, previewStatus?.error, previewDoc, previewAttempt]);
+  }, [
+    active,
+    autoRetry,
+    previewPending,
+    previewStatus?.error,
+    previewDoc,
+    previewAttempt,
+  ]);
 
   useEffect(() => {
     let settled = false;
-    const finish = error => {
+    const finish = (error) => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timeout);
@@ -334,15 +449,29 @@ window.addEventListener('message', async event => {
       }
       setPreviewStatus({ doc: previewDoc, attempt: previewAttempt, error });
     };
-    const onReady = event => {
+    const onReady = (event) => {
       if (event.source !== previewFrameRef.current?.contentWindow) return;
-      if (event.data?.type !== 'clover:preview-ready' || event.data.channel !== previewChannel) return;
+      if (
+        event.data?.type !== 'clover:preview-ready' ||
+        event.data.channel !== previewChannel
+      )
+        return;
       if (!event.data.error && liveValuesRef.current?.doc === previewDoc) {
         event.source.postMessage(liveValuesRef.current.message, '*');
       }
-      finish(event.data.error ? 'The program could not start. Check the console or restart the preview.' : null);
+      finish(
+        event.data.error
+          ? 'The program could not start. Check the console or restart the preview.'
+          : null,
+      );
     };
-    const timeout = window.setTimeout(() => finish('This program is taking a while to load. Try restarting the preview.'), 20000);
+    const timeout = window.setTimeout(
+      () =>
+        finish(
+          'This program is taking a while to load. Try restarting the preview.',
+        ),
+      20000,
+    );
     window.addEventListener('message', onReady);
     return () => {
       settled = true;
@@ -353,18 +482,39 @@ window.addEventListener('message', async event => {
 
   useEffect(() => {
     if (!onConsole) return undefined;
-    const onMessage = event => {
+    const onMessage = (event) => {
       if (event.source !== previewFrameRef.current?.contentWindow) return;
-      if (event.data?.type !== 'kacl:console' || !Array.isArray(event.data.entries)) return;
+      if (
+        event.data?.type !== 'kacl:console' ||
+        !Array.isArray(event.data.entries)
+      )
+        return;
       // The browser counts lines from the top of the page; convert to lines in the program.
-      const start = programCode ? previewDoc.indexOf(programCode.replace(/<\/script/gi, '<\\/script')) : -1;
-      const offset = start < 0 ? null : previewDoc.slice(0, start).split('\n').length - 1;
+      const start = programCode
+        ? previewDoc.indexOf(programCode.replace(/<\/script/gi, '<\\/script'))
+        : -1;
+      const offset =
+        start < 0 ? null : previewDoc.slice(0, start).split('\n').length - 1;
       const length = programCode?.split('\n').length;
-      const programLine = line => (offset !== null && Number.isInteger(line) && line > offset && line - offset <= length
-        ? line - offset : undefined);
-      const entries = event.data.entries.slice(-200)
-        .filter(entry => CONSOLE_LEVELS.includes(entry?.level) && typeof entry.text === 'string')
-        .map(entry => ({ level: entry.level, text: entry.text.slice(0, 8000), line: programLine(entry.line) }));
+      const programLine = (line) =>
+        offset !== null &&
+        Number.isInteger(line) &&
+        line > offset &&
+        line - offset <= length
+          ? line - offset
+          : undefined;
+      const entries = event.data.entries
+        .slice(-200)
+        .filter(
+          (entry) =>
+            CONSOLE_LEVELS.includes(entry?.level) &&
+            typeof entry.text === 'string',
+        )
+        .map((entry) => ({
+          level: entry.level,
+          text: entry.text.slice(0, 8000),
+          line: programLine(entry.line),
+        }));
       onConsole(entries, event.data.reset === true);
     };
     window.addEventListener('message', onMessage);
@@ -374,8 +524,11 @@ window.addEventListener('message', async event => {
   useLayoutEffect(() => {
     if (!shaderPaused) {
       // replace the iframe and its document together, never with stale source
-      setPreview(current => current.doc === doc && current.channel === loadingChannel
-        ? current : { doc, channel: loadingChannel });
+      setPreview((current) =>
+        current.doc === doc && current.channel === loadingChannel
+          ? current
+          : { doc, channel: loadingChannel },
+      );
     }
   }, [doc, loadingChannel, shaderPaused]);
 
@@ -385,248 +538,371 @@ window.addEventListener('message', async event => {
     const syncShaderState = () => {
       const target = frame.contentWindow;
       if (!target) return;
-      target.postMessage({ type: 'kacl:shader-buffer-options', options: shaderBufferOptions }, '*');
-      target.postMessage({ type: 'kacl:shader-playback', paused: shaderPaused }, '*');
+      target.postMessage(
+        { type: 'kacl:shader-buffer-options', options: shaderBufferOptions },
+        '*',
+      );
+      target.postMessage(
+        { type: 'kacl:shader-playback', paused: shaderPaused },
+        '*',
+      );
     };
     frame.addEventListener('load', syncShaderState);
     syncShaderState();
     return () => frame.removeEventListener('load', syncShaderState);
   }, [previewDoc, shaderBufferOptions, shaderPaused, previewAttempt]);
 
-  useImperativeHandle(ref, () => ({
-    applyLiveFunctions(plan) {
-      const target = previewFrameRef.current?.contentWindow;
-      if (!target || previewPending || previewStatus?.error) return Promise.resolve(false);
-      const requestId = `${Date.now()}-${Math.random()}`;
-      return new Promise(resolve => {
-        const finish = applied => {
-          window.clearTimeout(timeout);
-          window.removeEventListener('message', onMessage);
-          resolve(applied);
+  useImperativeHandle(
+    ref,
+    () => ({
+      applyLiveFunctions(plan) {
+        const target = previewFrameRef.current?.contentWindow;
+        if (!target || previewPending || previewStatus?.error)
+          return Promise.resolve(false);
+        const requestId = `${Date.now()}-${Math.random()}`;
+        return new Promise((resolve) => {
+          const finish = (applied) => {
+            window.clearTimeout(timeout);
+            window.removeEventListener('message', onMessage);
+            resolve(applied);
+          };
+          const onMessage = (event) => {
+            if (
+              event.source === target &&
+              event.data?.type === 'clover:pjs-functions-applied' &&
+              event.data.requestId === requestId
+            )
+              finish(event.data.applied === true);
+          };
+          const timeout = window.setTimeout(() => finish(false), 700);
+          window.addEventListener('message', onMessage);
+          target.postMessage(
+            {
+              type: 'clover:pjs-functions',
+              name: plan.name,
+              functions: plan.functions,
+              requestId,
+            },
+            '*',
+          );
+        });
+      },
+      applyLiveValues(plan) {
+        const target = previewFrameRef.current?.contentWindow;
+        if (!target || previewPending || previewStatus?.error)
+          return Promise.resolve(false);
+        const requestId = `${Date.now()}-${Math.random()}`;
+        const message = {
+          type: 'clover:live-values',
+          name: plan.name,
+          values: plan.values,
+          requestId,
         };
-        const onMessage = event => {
-          if (event.source === target && event.data?.type === 'clover:pjs-functions-applied' && event.data.requestId === requestId) finish(event.data.applied === true);
-        };
-        const timeout = window.setTimeout(() => finish(false), 700);
-        window.addEventListener('message', onMessage);
-        target.postMessage({ type: 'clover:pjs-functions', name: plan.name, functions: plan.functions, requestId }, '*');
-      });
-    },
-    applyLiveValues(plan) {
-      const target = previewFrameRef.current?.contentWindow;
-      if (!target || previewPending || previewStatus?.error) return Promise.resolve(false);
-      const requestId = `${Date.now()}-${Math.random()}`;
-      const message = { type: 'clover:live-values', name: plan.name, values: plan.values, requestId };
-      return new Promise(resolve => {
-        const finish = applied => {
-          window.clearTimeout(timeout);
-          window.removeEventListener('message', onMessage);
-          if (applied) liveValuesRef.current = { doc: previewDoc, message };
-          resolve(applied);
-        };
-        const onMessage = event => {
-          if (event.source === target && event.data?.type === 'clover:live-values-applied' && event.data.requestId === requestId) finish(true);
-        };
-        const timeout = window.setTimeout(() => finish(false), 500);
-        window.addEventListener('message', onMessage);
-        target.postMessage(message, '*');
-      });
-    },
-    /**
-     * Opens the preview in a new tab, still sandboxed.
-     * @throws {Error} If the pop-up is blocked.
-     * @function openInNewPage
-     * @memberof module:components/SandboxPreview~
-     */
-    openInNewPage() {
-      const base = `${window.location.origin}${import.meta.env.BASE_URL}`;
-      const programDocument = addToHead(previewDoc.replace(consoleBridgeScript, ''), `<base href="${base}">`);
-      // A blob: page has this site's origin, so the program must stay in a sandboxed frame.
-      const srcdoc = programDocument.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-      const documentWithBase = `<!doctype html><meta charset="utf-8"><title>Preview</title>
+        return new Promise((resolve) => {
+          const finish = (applied) => {
+            window.clearTimeout(timeout);
+            window.removeEventListener('message', onMessage);
+            if (applied) liveValuesRef.current = { doc: previewDoc, message };
+            resolve(applied);
+          };
+          const onMessage = (event) => {
+            if (
+              event.source === target &&
+              event.data?.type === 'clover:live-values-applied' &&
+              event.data.requestId === requestId
+            )
+              finish(true);
+          };
+          const timeout = window.setTimeout(() => finish(false), 500);
+          window.addEventListener('message', onMessage);
+          target.postMessage(message, '*');
+        });
+      },
+      /**
+       * Opens the preview in a new tab, still sandboxed.
+       * @throws {Error} If the pop-up is blocked.
+       * @function openInNewPage
+       * @memberof module:components/SandboxPreview~
+       */
+      openInNewPage() {
+        const base = `${window.location.origin}${import.meta.env.BASE_URL}`;
+        const programDocument = addToHead(
+          previewDoc.replace(consoleBridgeScript, ''),
+          `<base href="${base}">`,
+        );
+        // A blob: page has this site's origin, so the program must stay in a sandboxed frame.
+        const srcdoc = programDocument
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;');
+        const documentWithBase = `<!doctype html><meta charset="utf-8"><title>Preview</title>
 <style>html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style>
 <iframe sandbox="allow-scripts allow-pointer-lock" srcdoc="${srcdoc}"></iframe>`;
-      let previewUrl;
+        let previewUrl;
 
-      if (typeof Blob !== 'undefined' && typeof URL.createObjectURL === 'function') {
-        previewUrl = URL.createObjectURL(new Blob([documentWithBase], { type: 'text/html' }));
-      } else {
-        previewUrl = `data:text/html;charset=utf-8,${encodeURIComponent(documentWithBase)}`;
-      }
+        if (
+          typeof Blob !== 'undefined' &&
+          typeof URL.createObjectURL === 'function'
+        ) {
+          previewUrl = URL.createObjectURL(
+            new Blob([documentWithBase], { type: 'text/html' }),
+          );
+        } else {
+          previewUrl = `data:text/html;charset=utf-8,${encodeURIComponent(documentWithBase)}`;
+        }
 
-      // Passing "noopener" here makes window.open return null even when it works.
-      const opened = window.open(previewUrl, '_blank');
-      if (opened) opened.opener = null;
-      if (!opened) {
-        if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
-        throw new Error('The browser blocked the preview page. Allow pop-ups and try again.');
-      }
+        // Passing "noopener" here makes window.open return null even when it works.
+        const opened = window.open(previewUrl, '_blank');
+        if (opened) opened.opener = null;
+        if (!opened) {
+          if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
+          throw new Error(
+            'The browser blocked the preview page. Allow pop-ups and try again.',
+          );
+        }
 
-      if (previewUrl.startsWith('blob:')) {
-        window.setTimeout(() => URL.revokeObjectURL(previewUrl), 60_000);
-      }
-    },
-    /**
-     * Runs a console command inside the preview.
-     * @param {string} code
-     * @function runCommand
-     * @memberof module:components/SandboxPreview~
-     */
-    runCommand(code) {
-      previewFrameRef.current?.contentWindow?.postMessage({ type: 'kacl:eval', code }, '*');
-    },
-    /**
-     * @param {Window} source
-     * @returns {boolean}
-     * @function isMessageFromPreview
-     * @memberof module:components/SandboxPreview~
-     */
-    isMessageFromPreview(source) {
-      return source === previewFrameRef.current?.contentWindow;
-    },
-    /**
-     * @param {Object} options `width`, `height`, `frames` and `time`.
-     * @returns {Promise<string>} PNG data URL.
-     * @function captureShaderPreview
-     * @memberof module:components/SandboxPreview~
-     */
-    captureShaderPreview(options) {
-      const target = previewFrameRef.current?.contentWindow;
-      if (!target) throw new Error('Shader preview is unavailable.');
-
-      const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      return new Promise((resolve, reject) => {
-        const finish = (error, data) => {
-          window.clearTimeout(timeout);
-          window.removeEventListener('message', onMessage);
-          if (error) reject(error);
-          else resolve(data);
-        };
-        const onMessage = event => {
-          if (event.source !== target || !event.data || event.data.requestId !== requestId) return;
-          if (event.data.type === 'kacl:shader-capture-error') {
-            finish(new Error(typeof event.data.message === 'string'
-              ? event.data.message
-              : 'Shader screenshot failed.'));
-          } else if (event.data.type === 'kacl:shader-capture-result') {
-            if (typeof event.data.data !== 'string'
-              || !/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(event.data.data)) {
-              finish(new Error('The shader screenshot data is invalid.'));
-            } else {
-              finish(undefined, event.data.data);
-            }
-          }
-        };
-        const timeout = window.setTimeout(
-          () => finish(new Error('Shader screenshot timed out.')),
-          120000,
+        if (previewUrl.startsWith('blob:')) {
+          window.setTimeout(() => URL.revokeObjectURL(previewUrl), 60_000);
+        }
+      },
+      /**
+       * Runs a console command inside the preview.
+       * @param {string} code
+       * @function runCommand
+       * @memberof module:components/SandboxPreview~
+       */
+      runCommand(code) {
+        previewFrameRef.current?.contentWindow?.postMessage(
+          { type: 'kacl:eval', code },
+          '*',
         );
+      },
+      /**
+       * @param {Window} source
+       * @returns {boolean}
+       * @function isMessageFromPreview
+       * @memberof module:components/SandboxPreview~
+       */
+      isMessageFromPreview(source) {
+        return source === previewFrameRef.current?.contentWindow;
+      },
+      /**
+       * @param {Object} options `width`, `height`, `frames` and `time`.
+       * @returns {Promise<string>} PNG data URL.
+       * @function captureShaderPreview
+       * @memberof module:components/SandboxPreview~
+       */
+      captureShaderPreview(options) {
+        const target = previewFrameRef.current?.contentWindow;
+        if (!target) throw new Error('Shader preview is unavailable.');
 
-        window.addEventListener('message', onMessage);
-        target.postMessage({ type: 'kacl:capture-shader', requestId, ...options }, '*');
-      });
-    },
-    /**
-     * Restarts the shader without recompiling.
-     * @function resetShader
-     * @memberof module:components/SandboxPreview~
-     */
-    resetShader() {
-      const target = previewFrameRef.current?.contentWindow;
-      if (!target) throw new Error('Shader preview is unavailable.');
-      target.postMessage({ type: 'kacl:shader-reset' }, '*');
-    },
-    /**
-     * Snapshots the running preview, falling back to a hidden copy rendered with html2canvas.
-     * @returns {Promise<string>} Image data URL.
-     * @function captureThumbnail
-     * @memberof module:components/SandboxPreview~
-     */
-    async captureThumbnail() {
-      if (!captureEnabled) throw new Error('Thumbnail capture is unavailable.');
-      // Snapshot what is on screen right now. This only works for canvas programs,
-      // so anything else falls through to a fresh copy that html2canvas can read.
-      try {
-        return await requestThumbnail(previewFrameRef.current?.contentWindow);
-      } catch {
-        // Fall through
-      }
-      const { default: html2canvasSource } = await import('html2canvas/dist/html2canvas.min.js?raw');
-      const safeHtml2canvasSource = html2canvasSource.replace(/<\/script/gi, '<\\/script');
-      const base = `${window.location.origin}${import.meta.env.BASE_URL}`;
-      const captureHead = `<base href="${base}">${storageScript}${keepWebglScript}${captureAudioScript}<script>${safeHtml2canvasSource}</script>${captureScript}`;
-      const rawCaptureDocument = isSingleFile
-        ? addToHead(source, captureHead)
-        : `<!doctype html><html><head>${captureHead}<style>${css}</style></head><body>${html}<script>${js}</script></body></html>`;
-      const captureDocument = protectProjectPreview(rawCaptureDocument, window.location.origin, import.meta.env.BASE_URL);
-      const captureUrl = `data:text/html;charset=utf-8,${encodeURIComponent(captureDocument)}`;
-      if (captureUrl.length > 2_000_000) {
-        throw new Error('This project is too large to capture a thumbnail in the browser.');
-      }
-
-      const captureFrame = document.createElement('iframe');
-      // A data: document has its own opaque origin. html2canvas needs this flag
-      // to clone ordinary DOM content for thumbnails.
-      captureFrame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
-      captureFrame.setAttribute('aria-hidden', 'true');
-      captureFrame.tabIndex = -1;
-      captureFrame.style.cssText = `position:fixed;left:0;top:0;z-index:-1;width:${viewportWidth}px;height:${viewportHeight}px;border:0;opacity:0;pointer-events:none`;
-      captureFrame.src = captureUrl;
-      document.body.appendChild(captureFrame);
-
-      try {
-        await new Promise((resolve, reject) => {
-          const timeout = window.setTimeout(() => {
-            captureFrame.removeEventListener('load', onLoad);
-            reject(new Error('Project preview is still loading. Please try saving again.'));
-          }, 15000);
-          const onLoad = () => {
+        const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        return new Promise((resolve, reject) => {
+          const finish = (error, data) => {
             window.clearTimeout(timeout);
-            resolve();
+            window.removeEventListener('message', onMessage);
+            if (error) reject(error);
+            else resolve(data);
           };
-          captureFrame.addEventListener('load', onLoad, { once: true });
+          const onMessage = (event) => {
+            if (
+              event.source !== target ||
+              !event.data ||
+              event.data.requestId !== requestId
+            )
+              return;
+            if (event.data.type === 'kacl:shader-capture-error') {
+              finish(
+                new Error(
+                  typeof event.data.message === 'string'
+                    ? event.data.message
+                    : 'Shader screenshot failed.',
+                ),
+              );
+            } else if (event.data.type === 'kacl:shader-capture-result') {
+              if (
+                typeof event.data.data !== 'string' ||
+                !/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(
+                  event.data.data,
+                )
+              ) {
+                finish(new Error('The shader screenshot data is invalid.'));
+              } else {
+                finish(undefined, event.data.data);
+              }
+            }
+          };
+          const timeout = window.setTimeout(
+            () => finish(new Error('Shader screenshot timed out.')),
+            120000,
+          );
+
+          window.addEventListener('message', onMessage);
+          target.postMessage(
+            { type: 'kacl:capture-shader', requestId, ...options },
+            '*',
+          );
         });
+      },
+      /**
+       * Restarts the shader without recompiling.
+       * @function resetShader
+       * @memberof module:components/SandboxPreview~
+       */
+      resetShader() {
+        const target = previewFrameRef.current?.contentWindow;
+        if (!target) throw new Error('Shader preview is unavailable.');
+        target.postMessage({ type: 'kacl:shader-reset' }, '*');
+      },
+      /**
+       * Snapshots the running preview, falling back to a hidden copy rendered with html2canvas.
+       * @returns {Promise<string>} Image data URL.
+       * @function captureThumbnail
+       * @memberof module:components/SandboxPreview~
+       */
+      async captureThumbnail() {
+        if (!captureEnabled)
+          throw new Error('Thumbnail capture is unavailable.');
+        // Snapshot what is on screen right now. This only works for canvas programs,
+        // so anything else falls through to a fresh copy that html2canvas can read.
+        try {
+          return await requestThumbnail(previewFrameRef.current?.contentWindow);
+        } catch {
+          // Fall through
+        }
+        const { default: html2canvasSource } =
+          await import('html2canvas/dist/html2canvas.min.js?raw');
+        const safeHtml2canvasSource = html2canvasSource.replace(
+          /<\/script/gi,
+          '<\\/script',
+        );
+        const base = `${window.location.origin}${import.meta.env.BASE_URL}`;
+        const captureHead = `<base href="${base}">${storageScript}${keepWebglScript}${captureAudioScript}<script>${safeHtml2canvasSource}</script>${captureScript}`;
+        const rawCaptureDocument = isSingleFile
+          ? addToHead(source, captureHead)
+          : `<!doctype html><html><head>${captureHead}<style>${css}</style></head><body>${html}<script>${js}</script></body></html>`;
+        const captureDocument = protectProjectPreview(
+          rawCaptureDocument,
+          window.location.origin,
+          import.meta.env.BASE_URL,
+        );
+        const captureUrl = `data:text/html;charset=utf-8,${encodeURIComponent(captureDocument)}`;
+        if (captureUrl.length > 2_000_000) {
+          throw new Error(
+            'This project is too large to capture a thumbnail in the browser.',
+          );
+        }
 
-        const target = captureFrame.contentWindow;
-        if (!target) throw new Error('Project preview is unavailable.');
+        const captureFrame = document.createElement('iframe');
+        // A data: document has its own opaque origin. html2canvas needs this flag
+        // to clone ordinary DOM content for thumbnails.
+        captureFrame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+        captureFrame.setAttribute('aria-hidden', 'true');
+        captureFrame.tabIndex = -1;
+        captureFrame.style.cssText = `position:fixed;left:0;top:0;z-index:-1;width:${viewportWidth}px;height:${viewportHeight}px;border:0;opacity:0;pointer-events:none`;
+        captureFrame.src = captureUrl;
+        document.body.appendChild(captureFrame);
 
-        // Let draw loops, timers and images run before taking the snapshot
-        await new Promise(resolve => window.setTimeout(resolve, CAPTURE_SETTLE_MS));
+        try {
+          await new Promise((resolve, reject) => {
+            const timeout = window.setTimeout(() => {
+              captureFrame.removeEventListener('load', onLoad);
+              reject(
+                new Error(
+                  'Project preview is still loading. Please try saving again.',
+                ),
+              );
+            }, 15000);
+            const onLoad = () => {
+              window.clearTimeout(timeout);
+              resolve();
+            };
+            captureFrame.addEventListener('load', onLoad, { once: true });
+          });
 
-        return await requestThumbnail(target);
-      } finally {
-        captureFrame.remove();
-      }
-    },
-  }), [captureAudioScript, captureEnabled, captureScript, css, html, isSingleFile, js, keepWebglScript, previewDoc, previewPending, previewStatus, source, storageScript, viewportHeight, viewportWidth]);
+          const target = captureFrame.contentWindow;
+          if (!target) throw new Error('Project preview is unavailable.');
+
+          // Let draw loops, timers and images run before taking the snapshot
+          await new Promise((resolve) =>
+            window.setTimeout(resolve, CAPTURE_SETTLE_MS),
+          );
+
+          return await requestThumbnail(target);
+        } finally {
+          captureFrame.remove();
+        }
+      },
+    }),
+    [
+      captureAudioScript,
+      captureEnabled,
+      captureScript,
+      css,
+      html,
+      isSingleFile,
+      js,
+      keepWebglScript,
+      previewDoc,
+      previewPending,
+      previewStatus,
+      source,
+      storageScript,
+      viewportHeight,
+      viewportWidth,
+    ],
+  );
 
   return (
-    <div className="sandbox-preview" aria-busy={previewPending} style={{
-      width: scaleCanvasToFit ? '100%' : viewportWidth,
-      height: scaleCanvasToFit ? '100%' : viewportHeight,
-    }}>
-    <iframe
-      key={`${previewChannel}:${previewAttempt}`}
-      ref={previewFrameRef}
-      title="Project preview"
-      tabIndex={0}
-      sandbox="allow-scripts allow-pointer-lock"
-      srcDoc={previewDoc}
+    <div
+      className="sandbox-preview"
+      aria-busy={previewPending}
       style={{
         width: scaleCanvasToFit ? '100%' : viewportWidth,
         height: scaleCanvasToFit ? '100%' : viewportHeight,
-        border: 0,
-        background: '#fff',
       }}
-    />
-    {previewPending && <div className="preview-loading"><CloverLoading compact label="Loading preview…" /></div>}
-    {!previewPending && previewStatus.error && <div className="preview-loading preview-loading-error" role="alert">
-      <p>{previewStatus.error}</p>
-      {autoRetry && previewAttempt < 3 ? <span role="status">Restarting preview…</span> : <button className="button-secondary" type="button"
-        onClick={() => setPreviewRetry({ doc: previewDoc, attempt: previewAttempt + 1 })}>Restart preview</button>}
-    </div>}
+    >
+      <iframe
+        key={`${previewChannel}:${previewAttempt}`}
+        ref={previewFrameRef}
+        title="Project preview"
+        tabIndex={0}
+        sandbox="allow-scripts allow-pointer-lock"
+        srcDoc={previewDoc}
+        style={{
+          width: scaleCanvasToFit ? '100%' : viewportWidth,
+          height: scaleCanvasToFit ? '100%' : viewportHeight,
+          border: 0,
+          background: '#fff',
+        }}
+      />
+      {previewPending && (
+        <div className="preview-loading">
+          <CloverLoading compact label="Loading preview…" />
+        </div>
+      )}
+      {!previewPending && previewStatus.error && (
+        <div className="preview-loading preview-loading-error" role="alert">
+          <p>{previewStatus.error}</p>
+          {autoRetry && previewAttempt < 3 ? (
+            <span role="status">Restarting preview…</span>
+          ) : (
+            <button
+              className="button-secondary"
+              type="button"
+              onClick={() =>
+                setPreviewRetry({
+                  doc: previewDoc,
+                  attempt: previewAttempt + 1,
+                })
+              }
+            >
+              Restart preview
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 });
 
-export default SandboxPreview;
+export default memo(SandboxPreview);

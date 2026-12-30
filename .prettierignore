@@ -1,0 +1,6 @@
+# Prettier automatically ignores what is in the .gitignore.
+
+# Libraries not written by us should not be formatted.
+public/exporter.js
+public/p5.min.js
+public/processing.js

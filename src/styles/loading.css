@@ -8,8 +8,15 @@
   color: var(--ink);
 }
 
-.section-load-error h2 { margin: 0 0 12px; font-size: 19px; }
-.section-load-error p { color: var(--muted); line-height: 1.6; margin-bottom: 18px; }
+.section-load-error h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+}
+.section-load-error p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 18px;
+}
 
 .clover-loading {
   display: flex;

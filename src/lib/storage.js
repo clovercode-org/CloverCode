@@ -18,7 +18,8 @@ export { imageUploadTarget, putSignedImage };
  */
 export async function uploadImage(kind, blob) {
   const data = await contentRequest('/api/v2/images/uploads', {
-    method: 'POST', body: { kind, contentType: blob.type, size: blob.size },
+    method: 'POST',
+    body: { kind, contentType: blob.type, size: blob.size },
   });
   return putSignedImage(data, blob);
 }

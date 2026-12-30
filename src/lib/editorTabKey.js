@@ -16,7 +16,8 @@ function selectsLines(state, range) {
   if (range.empty) return false;
   const first = state.doc.lineAt(range.from);
   if (range.to > first.to) return true;
-  const textStart = first.from + first.text.length - first.text.trimStart().length;
+  const textStart =
+    first.from + first.text.length - first.text.trimStart().length;
   return range.from <= textStart && range.to === first.to;
 }
 
@@ -29,22 +30,31 @@ function selectsLines(state, range) {
 export function insertTab(view) {
   const { state } = view;
   if (state.readOnly) return false;
-  if (state.selection.ranges.some(range => selectsLines(state, range))) return indentMore(view);
+  if (state.selection.ranges.some((range) => selectsLines(state, range)))
+    return indentMore(view);
 
   const unit = getIndentUnit(state);
-  view.dispatch(state.update(state.changeByRange(range => {
-    const line = state.doc.lineAt(range.from);
-    const column = countColumn(line.text.slice(0, range.from - line.from), state.tabSize);
-    // Go to the next tab stop, like other editors.
-    const spaces = ' '.repeat(unit - column % unit);
-    return {
-      changes: { from: range.from, to: range.to, insert: spaces },
-      range: EditorSelection.cursor(range.from + spaces.length),
-    };
-  }), { scrollIntoView: true, userEvent: 'input' }));
+  view.dispatch(
+    state.update(
+      state.changeByRange((range) => {
+        const line = state.doc.lineAt(range.from);
+        const column = countColumn(
+          line.text.slice(0, range.from - line.from),
+          state.tabSize,
+        );
+        // Go to the next tab stop, like other editors.
+        const spaces = ' '.repeat(unit - (column % unit));
+        return {
+          changes: { from: range.from, to: range.to, insert: spaces },
+          range: EditorSelection.cursor(range.from + spaces.length),
+        };
+      }),
+      { scrollIntoView: true, userEvent: 'input' },
+    ),
+  );
   return true;
 }
 
-export const editorTabKey = Prec.high(keymap.of([
-  { key: 'Tab', run: insertTab, shift: indentLess },
-]));
+export const editorTabKey = Prec.high(
+  keymap.of([{ key: 'Tab', run: insertTab, shift: indentLess }]),
+);

@@ -15,7 +15,9 @@ test('moderation page renders before a session is loaded', async () => {
     optimizeDeps: { noDiscovery: true, entries: [] },
   });
   try {
-    const { default: ModCenter } = await vite.ssrLoadModule('/src/pages/ModCenter.jsx');
+    const { default: ModCenter } = await vite.ssrLoadModule(
+      '/src/pages/ModCenter.jsx',
+    );
     const html = renderToString(createElement(ModCenter));
     assert.match(html, /Mod Center/);
   } finally {

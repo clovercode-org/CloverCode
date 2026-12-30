@@ -56,8 +56,17 @@ const icons = {
   bezier: <path d="M10 56C18-8 62 84 70 20" fill="none" />,
   curveVertex: (
     <>
-      <path d="M10 55 29 23 51 53 70 20" fill="none" strokeDasharray="3 5" opacity=".35" />
-      <path d="M10 55C17 43 21 23 29 23S43 53 51 53 63 32 70 20" fill="none" strokeWidth="4" />
+      <path
+        d="M10 55 29 23 51 53 70 20"
+        fill="none"
+        strokeDasharray="3 5"
+        opacity=".35"
+      />
+      <path
+        d="M10 55C17 43 21 23 29 23S43 53 51 53 63 32 70 20"
+        fill="none"
+        strokeWidth="4"
+      />
       {[
         [10, 55],
         [29, 23],
@@ -107,7 +116,14 @@ const icons = {
         [27, 51],
         [53, 51],
       ].map(([x, y]) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r="3" fill="currentColor" stroke="none" />
+        <circle
+          key={`${x}-${y}`}
+          cx={x}
+          cy={y}
+          r="3"
+          fill="currentColor"
+          stroke="none"
+        />
       ))}
     </>
   ),
@@ -145,7 +161,15 @@ const icons = {
   ),
   stroke: (
     <>
-      <rect x="16" y="14" width="48" height="48" rx="6" fill="none" strokeWidth="5" />
+      <rect
+        x="16"
+        y="14"
+        width="48"
+        height="48"
+        rx="6"
+        fill="none"
+        strokeWidth="5"
+      />
       <rect
         x="25"
         y="23"
@@ -196,7 +220,14 @@ const icons = {
   rotate: (
     <>
       <path d="M14 29a27 27 0 1 1 1 25M14 13v16h16" fill="none" />
-      <rect x="29" y="29" width="24" height="24" rx="3" transform="rotate(30 41 41)" />
+      <rect
+        x="29"
+        y="29"
+        width="24"
+        height="24"
+        rx="3"
+        transform="rotate(30 41 41)"
+      />
     </>
   ),
   scale: (
@@ -243,11 +274,7 @@ const icons = {
     </g>
   ),
   'Program.restart': (
-    <path
-      d="M20 27a23 23 0 1 1-2 20M20 13v14h14"
-      fill="none"
-      strokeWidth="3"
-    />
+    <path d="M20 27a23 23 0 1 1-2 20M20 13v14h14" fill="none" strokeWidth="3" />
   ),
 };
 

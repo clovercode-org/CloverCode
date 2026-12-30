@@ -6,7 +6,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import CodeEditor from './CodeEditor/main';
 import { useAuth } from '../lib/AuthContext';
-import { processingCategories, processingExampleSource } from '../lib/processingDocs';
+import {
+  processingCategories,
+  processingExampleSource,
+} from '../lib/processingDocs';
 
 /**
  * @param {Object} props `item`, a ProcessingJS reference entry.
@@ -23,9 +26,13 @@ export default function DocumentationEditor({ item }) {
     is_published: false,
   }));
   const project = { ...draft, author_id: session?.user.id };
-  const category = processingCategories.find((group) => group.id === item.categoryId);
+  const category = processingCategories.find(
+    (group) => group.id === item.categoryId,
+  );
 
-  const relatedEntries = category.entries.filter((other) => other.id !== item.id);
+  const relatedEntries = category.entries.filter(
+    (other) => other.id !== item.id,
+  );
 
   return (
     <>

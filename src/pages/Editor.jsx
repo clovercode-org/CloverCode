@@ -23,30 +23,43 @@ export default function Editor() {
   // `draft` is what the editor changes (title, saved code...). Who the author is comes
   // from the session, so it is layered on top here rather than copied into state.
   const [draft, setProject] = useState(() => ({
-    title: "New Project",
+    title: 'New Project',
     code: {
       format: 'multifile',
       entry: 'index.html',
-      files: DEFAULT_HTML_FILES.map(file => ({ ...file })),
+      files: DEFAULT_HTML_FILES.map((file) => ({ ...file })),
     },
     is_published: false,
     newly_made: true,
-    type: "html",
+    type: 'html',
   }));
 
   const userId = session?.user.id;
-  const username = profileStatus?.username || "Not signed in";
+  const username = profileStatus?.username || 'Not signed in';
   const avatarUrl = profileStatus?.avatar_url;
-  const project = useMemo(() => ({
-    ...draft,
-    author_id: userId,
-    profiles: { id: userId, username, avatar_url: avatarUrl, project_moderators: [] },
-  }), [draft, userId, username, avatarUrl]);
+  const project = useMemo(
+    () => ({
+      ...draft,
+      author_id: userId,
+      profiles: {
+        id: userId,
+        username,
+        avatar_url: avatarUrl,
+        project_moderators: [],
+      },
+    }),
+    [draft, userId, username, avatarUrl],
+  );
 
   return (
     <main className="project-page">
-      <CodeEditor project={project} setProject={setProject} currentUserId={userId} openHelpRequests={false}
-        onDocumentationSectionChange={setDocumentationSection} />
+      <CodeEditor
+        project={project}
+        setProject={setProject}
+        currentUserId={userId}
+        openHelpRequests={false}
+        onDocumentationSectionChange={setDocumentationSection}
+      />
       <ProjectLowerSection
         documentationSection={documentationSection}
         isNew={true}

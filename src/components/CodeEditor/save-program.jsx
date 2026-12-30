@@ -2,8 +2,13 @@
  * Saving a program.
  * @module components/CodeEditor/save-program
  */
-import { deleteProjectCode, putProjectCode, storedCodeMetadata } from '../../lib/project-storage';
+import {
+  deleteProjectCode,
+  putProjectCode,
+  storedCodeMetadata,
+} from '../../lib/project-storage';
 import { shareProjectCode } from '../../lib/sharedCode';
+import { cppThumbnail } from '../../lib/cppProject';
 import { getCanvasDimension } from '../../lib/canvasDimensions';
 import { contentId, contentRequest } from '../../lib/content-api';
 /**
@@ -15,7 +20,6 @@ import { contentId, contentRequest } from '../../lib/content-api';
  * @memberof module:components/CodeEditor/save-program~
  */
 export default async function saveProgram(data) {
-
   let session = data.session;
   const project = data.project;
   const supabase = data.supabase;
@@ -36,20 +40,31 @@ export default async function saveProgram(data) {
   const uploadThumbnail = data.uploadThumbnail;
   const navigate = data.navigate;
   const setEditorTitle = data.setEditorTitle;
-  const projectType = project.type
-    ?? (project.code?.kind === 'shader'
-      ? 'shader'
-      : project.code?.format === 'multifile'
-        ? 'html'
-        : project.code?.format === 'pjs'
-          || (project.code?.format === 'single'
-            && typeof project.code.source === 'string'
-            && (/processing\.js/.test(project.code.source) || /runPJS\(Program\)/.test(project.code.source)))
-          ? 'js'
-          : 'html');
+  //Bearkirb look later, surely a better way to do this.
+  const projectType =
+    project.code?.kind === 'cpp'
+      ? 'cpp'
+      : project.code?.kind === 'wat'
+        ? 'wat'
+        : (project.type ??
+          (project.code?.kind === 'shader'
+            ? 'shader'
+            : project.code?.format === 'multifile'
+              ? 'html'
+              : project.code?.format === 'pjs' ||
+                  (project.code?.format === 'single' &&
+                    typeof project.code.source === 'string' &&
+                    (/processing\.js/.test(project.code.source) ||
+                      /runPJS\(Program\)/.test(project.code.source)))
+                ? 'js'
+                : 'html'));
 
-  const canvasWidth = getCanvasDimension(project.canvas_width ?? project.code?.canvasWidth);
-  const canvasHeight = getCanvasDimension(project.canvas_height ?? project.code?.canvasHeight);
+  const canvasWidth = getCanvasDimension(
+    project.canvas_width ?? project.code?.canvasWidth,
+  );
+  const canvasHeight = getCanvasDimension(
+    project.canvas_height ?? project.code?.canvasHeight,
+  );
 
   if (!session) {
     setSaveProjectError('Sign in before saving this program.');
@@ -68,39 +83,67 @@ export default async function saveProgram(data) {
     // Get the latest session right before saving (this refreshes an expired token).
     const { data: auth, error: authError } = await supabase.auth.getSession();
     if (authError || !auth.session) {
-      throw new Error('Your login session could not be refreshed. Keep this tab open, log in again in another tab, then save.');
+      throw new Error(
+        'Your login session could not be refreshed. Keep this tab open, log in again in another tab, then save.',
+      );
     }
     session = auth.session;
 
-    const isOwner = project.newly_made || !project.author_id || project.author_id === session.user.id;
-    const isContributor = Boolean(project.project_contributors?.some(
-      contributor => contributor.user_id === session.user.id
-    ));
+    const isOwner =
+      project.newly_made ||
+      !project.author_id ||
+      project.author_id === session.user.id;
+    const isContributor = Boolean(
+      project.project_contributors?.some(
+        (contributor) => contributor.user_id === session.user.id,
+      ),
+    );
     if (!shouldSaveAsSpinOff && !isOwner && !isContributor) {
-      throw new Error('Only the project owner or a contributor can save changes to this program.');
+      throw new Error(
+        'Only the project owner or a contributor can save changes to this program.',
+      );
     }
 
-    const capturedThumbnail = await previewRef.current?.captureThumbnail();
-    if (!capturedThumbnail) throw new Error('Could not capture the program preview.');
+    // A C++ program that hasn't drawn anything shows its code instead.
+    const capturedThumbnail =
+      projectType === 'cpp'
+        ? data.cppRef?.current?.captureThumbnail() ||
+          cppThumbnail(editedFiles, entryFile)
+        : await previewRef.current?.captureThumbnail();
+    if (!capturedThumbnail)
+      throw new Error('Could not capture the program preview.');
     const thumbnail = await uploadThumbnail('thumbnails', capturedThumbnail);
     let title = editorTitle.trim() || project.title;
 
-    const code = projectType === 'js'
-      ? { format: 'pjs', source: editedSource, renderer: data.jsRenderer ?? 'pjs', thumbnail, canvasWidth, canvasHeight }
-      : Array.isArray(editedFiles) && editedFiles.length > 0
+    const code =
+      projectType === 'js'
         ? {
-            format: 'multifile',
-            ...(projectType === 'shader' ? { kind: 'shader' } : {}),
-            ...(projectType === 'shader'
-              ? { shaderBufferOptions: data.shaderBufferOptions ?? {} }
-              : {}),
-            entry: entryFile,
-            files: editedFiles.map(file => ({ name: file.name, content: file.content })),
+            format: 'pjs',
+            source: editedSource,
+            renderer: data.jsRenderer ?? 'pjs',
             thumbnail,
             canvasWidth,
             canvasHeight,
           }
-        : { ...liveCode, thumbnail, canvasWidth, canvasHeight };
+        : Array.isArray(editedFiles) && editedFiles.length > 0
+          ? {
+              format: 'multifile',
+              ...(['shader', 'wat', 'cpp'].includes(projectType)
+                ? { kind: projectType }
+                : {}),
+              ...(projectType === 'shader'
+                ? { shaderBufferOptions: data.shaderBufferOptions ?? {} }
+                : {}),
+              entry: entryFile,
+              files: editedFiles.map((file) => ({
+                name: file.name,
+                content: file.content,
+              })),
+              thumbnail,
+              canvasWidth,
+              canvasHeight,
+            }
+          : { ...liveCode, thumbnail, canvasWidth, canvasHeight };
     const codeMetadata = storedCodeMetadata(code);
 
     /**
@@ -113,43 +156,79 @@ export default async function saveProgram(data) {
     async function createProject(fields) {
       const id = crypto.randomUUID();
       await putProjectCode(id, code, session);
-      const { data: created, error: insertError } = await supabase.from('projects')
-        .insert({ ...fields, id, author_id: session.user.id,
+      const { data: created, error: insertError } = await supabase
+        .from('projects')
+        .insert({
+          ...fields,
+          id,
+          author_id: session.user.id,
           code: codeMetadata,
-          ...(project.newly_made && !shouldSaveAsSpinOff && project.tags !== undefined ? { tags: project.tags } : {}),
-          is_published: project.newly_made && !shouldSaveAsSpinOff ? Boolean(project.is_published) : false,
-          is_hidden: project.newly_made && !shouldSaveAsSpinOff ? Boolean(project.is_hidden) : false })
+          ...(project.newly_made &&
+          !shouldSaveAsSpinOff &&
+          project.tags !== undefined
+            ? { tags: project.tags }
+            : {}),
+          is_published:
+            project.newly_made && !shouldSaveAsSpinOff
+              ? Boolean(project.is_published)
+              : false,
+          is_hidden:
+            project.newly_made && !shouldSaveAsSpinOff
+              ? Boolean(project.is_hidden)
+              : false,
+        })
         .select('id')
         .single();
       if (insertError || !created) {
-        try { await deleteProjectCode(id, session); }
-        catch (cleanupError) { console.warn('Project code cleanup failed:', cleanupError); }
-        throw new Error(insertError?.message || 'Could not create the project.');
+        try {
+          await deleteProjectCode(id, session);
+        } catch (cleanupError) {
+          console.warn('Project code cleanup failed:', cleanupError);
+        }
+        throw new Error(
+          insertError?.message || 'Could not create the project.',
+        );
       }
-      if (!(project.newly_made && !shouldSaveAsSpinOff && project.is_published)) {
+      if (!(
+        project.newly_made &&
+        !shouldSaveAsSpinOff &&
+        project.is_published
+      )) {
         await shareProjectCode(supabase, created.id, code);
       }
       if (project.newly_made && !shouldSaveAsSpinOff) {
         const failed = [];
-        const recipients = new Map((project.pendingContributors ?? []).map(profile => [profile.id, profile]));
+        const recipients = new Map(
+          (project.pendingContributors ?? []).map((profile) => [
+            profile.id,
+            profile,
+          ]),
+        );
         for (const profile of recipients.values()) {
           if (profile.id === session.user.id) continue;
           try {
-            await contentRequest(`/api/v2/projects/${contentId(created.id)}/invitations`, {
-              method: 'POST', session, body: { recipientId: profile.id },
-            });
+            await contentRequest(
+              `/api/v2/projects/${contentId(created.id)}/invitations`,
+              {
+                method: 'POST',
+                session,
+                body: { recipientId: profile.id },
+              },
+            );
           } catch (inviteError) {
             console.warn('Contributor invitation failed:', inviteError);
             failed.push(`@${profile.username}`);
           }
         }
         if (failed.length) {
-          window.alert(`Your program was saved, but invitations could not be sent to ${failed.join(', ')}. Please invite them again from Manage contributors.`);
+          window.alert(
+            `Your program was saved, but invitations could not be sent to ${failed.join(', ')}. Please invite them again from Manage contributors.`,
+          );
         }
       }
       navigate(`/project/${created.id}`);
     }
-    
+
     if (shouldSaveAsSpinOff) {
       setSaveProjectError('');
       if (/^Spin-off of "(.*)"$/.test(project.title)) title = project.title;
@@ -168,11 +247,13 @@ export default async function saveProgram(data) {
     }
 
     await putProjectCode(project.id, code, session);
-    if (!project.is_published) await shareProjectCode(supabase, project.id, code);
+    if (!project.is_published)
+      await shareProjectCode(supabase, project.id, code);
 
     let savedTitle = project.title;
     if (isOwner) {
-      const { data: updated, error: updateError } = await supabase.from('projects')
+      const { data: updated, error: updateError } = await supabase
+        .from('projects')
         .update({
           title,
           code: codeMetadata,
@@ -183,14 +264,17 @@ export default async function saveProgram(data) {
         .select('id,updated_at')
         .maybeSingle();
       if (updateError) throw new Error(updateError.message);
-      if (!updated) throw new Error('The program was saved, but its details could not be updated.');
+      if (!updated)
+        throw new Error(
+          'The program was saved, but its details could not be updated.',
+        );
       savedUpdatedAt = updated.updated_at ?? updatedAt;
       savedTitle = title;
     } else {
       savedUpdatedAt = project.updated_at ?? savedUpdatedAt;
     }
 
-    setProject(current => ({
+    setProject((current) => ({
       ...current,
       title: savedTitle,
       code,
@@ -203,10 +287,12 @@ export default async function saveProgram(data) {
     setSaveProjectStatus(
       !isOwner && editorTitle.trim() && editorTitle.trim() !== project.title
         ? 'Saved code! Only the project owner can rename the project.'
-        : 'Saved!'
+        : 'Saved!',
     );
   } catch (saveError) {
-    setSaveProjectError(saveError instanceof Error ? saveError.message : String(saveError));
+    setSaveProjectError(
+      saveError instanceof Error ? saveError.message : String(saveError),
+    );
   } finally {
     setSavingProject(false);
   }

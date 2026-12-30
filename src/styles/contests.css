@@ -28,7 +28,10 @@
 }
 
 .contest-create-form .advanced-filter-grid {
-  grid-template-columns: minmax(260px, 2fr) minmax(150px, 1fr) minmax(150px, 1fr);
+  grid-template-columns: minmax(260px, 2fr) minmax(150px, 1fr) minmax(
+      150px,
+      1fr
+    );
   border-top: 0;
   background: var(--surface);
 }
@@ -118,8 +121,8 @@
 }
 
 .contest-message {
-    padding: 5px 10px;
-    font-size: 13px;
+  padding: 5px 10px;
+  font-size: 13px;
 }
 
 .contest-entry-backdrop {

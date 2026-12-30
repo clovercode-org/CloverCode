@@ -1,32 +1,60 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <title>CloverCode | A little code. A lot of possibility.</title>
-    <meta name="description" content="A happy place to code, create, and grow together. Make games, art, and websites with CloverCode's live editor and creative coding community.">
-    <meta name="theme-color" content="#27824c">
-    <link rel="icon" type="image/png" href="/src/assets/logo.png">
+    <meta
+      name="description"
+      content="A happy place to code, create, and grow together. Make games, art, and websites with CloverCode's live editor and creative coding community."
+    />
+    <meta name="theme-color" content="#27824c" />
+    <link rel="icon" type="image/png" href="/src/assets/logo.png" />
     <script>
       (() => {
         let theme;
-        try { theme = localStorage.getItem('theme'); } catch { /* Storage is optional. */ }
-        if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        try {
+          theme = localStorage.getItem('theme');
+        } catch {
+          /* Storage is optional. */
+        }
+        if (theme !== 'light' && theme !== 'dark')
+          theme = matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light';
         document.documentElement.classList.add(theme);
         if (location.hostname.endsWith('.github.io')) {
-          location.replace('https://clovercode.org/' + location.search + location.hash);
+          location.replace(
+            'https://clovercode.org/' + location.search + location.hash,
+          );
           return;
         }
-        const hash = location.hash, search = location.search;
-        if (hash.startsWith('#/') || /access_token|error_description/.test(hash) || /[?&](code|error)=/.test(search)) {
-          location.replace(new URL('app/', location.href).pathname + search + hash);
+        const hash = location.hash,
+          search = location.search;
+        if (
+          hash.startsWith('#/') ||
+          /access_token|error_description/.test(hash) ||
+          /[?&](code|error)=/.test(search)
+        ) {
+          location.replace(
+            new URL('app/', location.href).pathname + search + hash,
+          );
         }
       })();
     </script>
   </head>
   <body>
     <div id="landing-root"></div>
-    <noscript><p>Welcome to CloverCode. Enable JavaScript to explore the live editor and community programs.</p><a href="%BASE_URL%browse">Open CloverCode</a></noscript>
+    <noscript
+      ><p>
+        Welcome to CloverCode. Enable JavaScript to explore the live editor and
+        community programs.
+      </p>
+      <a href="%BASE_URL%browse">Open CloverCode</a></noscript
+    >
     <script type="module" src="/src/landing.jsx"></script>
   </body>
 </html>

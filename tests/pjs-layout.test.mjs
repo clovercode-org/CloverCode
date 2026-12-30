@@ -3,7 +3,10 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
-const exporter = await readFile(new URL('../public/exporter.js', import.meta.url), 'utf8');
+const exporter = await readFile(
+  new URL('../public/exporter.js', import.meta.url),
+  'utf8',
+);
 
 function setup({ observe = true } = {}) {
   const events = new Map();
@@ -11,38 +14,79 @@ function setup({ observe = true } = {}) {
   let reads = 0;
   let writes = 0;
   let bounds = { width: 480, height: 400 };
-  const parent = { getBoundingClientRect() { reads++; return bounds; } };
+  const parent = {
+    getBoundingClientRect() {
+      reads++;
+      return bounds;
+    },
+  };
   const canvas = {
     width: 480,
     height: 400,
     parentElement: parent,
-    style: new Proxy({}, { set(target, key, value) { writes++; target[key] = value; return true; } }),
-    getContext() { return {}; },
+    style: new Proxy(
+      {},
+      {
+        set(target, key, value) {
+          writes++;
+          target[key] = value;
+          return true;
+        },
+      },
+    ),
+    getContext() {
+      return {};
+    },
   };
   const window = {
     location: { href: 'about:srcdoc', reload() {} },
-    addEventListener(name, callback) { events.set(name, callback); },
+    addEventListener(name, callback) {
+      events.set(name, callback);
+    },
   };
   class ResizeObserver {
-    constructor(callback) { this.callback = callback; observers.push(this); }
-    observe(element) { this.element = element; }
-    disconnect() { this.disconnected = true; }
+    constructor(callback) {
+      this.callback = callback;
+      observers.push(this);
+    }
+    observe(element) {
+      this.element = element;
+    }
+    disconnect() {
+      this.disconnected = true;
+    }
   }
   runInNewContext(exporter, {
-    window, screen: {}, navigator: { userAgent: 'test' }, console,
+    window,
+    screen: {},
+    navigator: { userAgent: 'test' },
+    console,
     ...(observe ? { ResizeObserver } : {}),
   });
   const noop = () => {};
   const processing = {
-    size(width, height) { this.width = width; this.height = height; },
-    get: noop, image: noop, loadImage: noop, background: noop,
-    resetMatrix: noop, filter: noop, cursor: noop,
+    size(width, height) {
+      this.width = width;
+      this.height = height;
+    },
+    get: noop,
+    image: noop,
+    loadImage: noop,
+    background: noop,
+    resetMatrix: noop,
+    filter: noop,
+    cursor: noop,
   };
   window.importerKA(processing, canvas);
   return {
-    canvas, processing, events, observers,
+    canvas,
+    processing,
+    events,
+    observers,
     counts: () => ({ reads, writes }),
-    resize(width, height) { bounds = { width, height }; },
+    resize(width, height) {
+      bounds = { width, height };
+    },
   };
 }
 
@@ -55,7 +99,7 @@ test('PJS canvas layout updates on resize without repeating unchanged style writ
   assert.equal(runtime.counts().writes, before.writes);
   runtime.resize(240, 200);
   runtime.observers[0].callback();
-  assert.equal(runtime.canvas.style.scale, .5);
+  assert.equal(runtime.canvas.style.scale, 0.5);
   assert.equal(runtime.processing.width, 480);
   assert.equal(runtime.processing.height, 400);
   assert.equal(runtime.canvas.width, 480);
@@ -75,7 +119,10 @@ test('PJS layout keeps resize fallback and explicit size updates', () => {
 });
 
 test('the PJS draw wrapper does not measure or rewrite canvas layout each frame', () => {
-  const wrapper = exporter.slice(exporter.indexOf('__processing.draw = function()'), exporter.indexOf('console.log("---Processing sketch'));
+  const wrapper = exporter.slice(
+    exporter.indexOf('__processing.draw = function()'),
+    exporter.indexOf('console.log("---Processing sketch'),
+  );
   assert.ok(wrapper.includes('old.call(__processing)'));
   assert.ok(!wrapper.includes('updateLayout'));
   assert.ok(!wrapper.includes('getBoundingClientRect'));

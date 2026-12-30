@@ -5,14 +5,17 @@ import { keymap } from '@codemirror/view';
 /** Continue JSDoc lines without changing Enter behavior outside real comments. */
 export function continueDocComment(view) {
   const { state } = view;
-  if (state.readOnly || state.selection.ranges.some(range => !range.empty)) return false;
+  if (state.readOnly || state.selection.ranges.some((range) => !range.empty))
+    return false;
   const insertions = new Map();
   for (const range of state.selection.ranges) {
     const position = range.head;
     const tree = ensureSyntaxTree(state, position, 50);
     let node = tree?.resolveInner(position, -1);
-    while (node && !['BlockComment', 'Comment'].includes(node.name)) node = node.parent;
-    if (!node || state.sliceDoc(node.from, node.from + 3) !== '/**') return false;
+    while (node && !['BlockComment', 'Comment'].includes(node.name))
+      node = node.parent;
+    if (!node || state.sliceDoc(node.from, node.from + 3) !== '/**')
+      return false;
     const before = state.sliceDoc(node.from, position);
     if (before.includes('*/')) return false;
     const line = state.doc.lineAt(position);
@@ -29,16 +32,19 @@ export function continueDocComment(view) {
       cursor: position + newline.length,
     });
   }
-  view.dispatch(state.changeByRange(range => {
-    const change = insertions.get(range.head);
-    return {
-      changes: { from: range.head, to: change.to, insert: change.insert },
-      range: EditorSelection.cursor(change.cursor),
-    };
-  }), { scrollIntoView: true, userEvent: 'input' });
+  view.dispatch(
+    state.changeByRange((range) => {
+      const change = insertions.get(range.head);
+      return {
+        changes: { from: range.head, to: change.to, insert: change.insert },
+        range: EditorSelection.cursor(change.cursor),
+      };
+    }),
+    { scrollIntoView: true, userEvent: 'input' },
+  );
   return true;
 }
 
-export const editorDocComments = Prec.highest(keymap.of([
-  { key: 'Enter', run: continueDocComment },
-]));
+export const editorDocComments = Prec.highest(
+  keymap.of([{ key: 'Enter', run: continueDocComment }]),
+);

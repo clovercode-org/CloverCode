@@ -13,7 +13,10 @@ import { useSyncExternalStore } from 'react';
  */
 function subscribe(onChange) {
   const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
   return () => observer.disconnect();
 }
 
@@ -29,5 +32,7 @@ function getSnapshot() {
  * @returns {'dark'|'light'}
  */
 export default function useEditorTheme() {
-  return useSyncExternalStore(subscribe, getSnapshot, () => false) ? 'dark' : 'light';
+  return useSyncExternalStore(subscribe, getSnapshot, () => false)
+    ? 'dark'
+    : 'light';
 }

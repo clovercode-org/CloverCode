@@ -3,19 +3,19 @@
  * @module components/CodeEditor/Settings
  */
 
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../../lib/AuthContext";
-import { saveProjectSettings } from "../../../lib/projectSettings";
-import { supabase } from "../../../lib/supabase";
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../lib/AuthContext';
+import { saveProjectSettings } from '../../../lib/projectSettings';
+import { supabase } from '../../../lib/supabase';
 import {
   getCanvasDimension,
   isValidCanvasDimension,
   MIN_CANVAS_DIMENSION,
   MAX_CANVAS_DIMENSION,
 } from '../../../lib/canvasDimensions';
-import { useState, useEffect } from "react";
+import { useState, useEffect } from 'react';
 import { deleteProjectCode } from '../../../lib/project-storage';
-import SettingsModal from "../Modals/SettingsModal";
+import SettingsModal from '../Modals/SettingsModal';
 
 /**
  * Renders project settings for the author, including unsaved drafts.
@@ -24,7 +24,13 @@ import SettingsModal from "../Modals/SettingsModal";
  * @memberof module:components/CodeEditor/Settings~
  * @returns {JSX.Element|null}
  */
-export default function Settings({ project, setProject, projectTab, setProjectTab, onApply }) {
+export default function Settings({
+  project,
+  setProject,
+  projectTab,
+  setProjectTab,
+  onApply,
+}) {
   const { session } = useAuth();
   const navigate = useNavigate();
 
@@ -68,8 +74,16 @@ export default function Settings({ project, setProject, projectTab, setProjectTa
     setSettingPublished(project.is_published);
     setSettingTag(project.tags ?? 'other');
     setSettingHidden(Boolean(project.is_hidden));
-    setSettingCanvasWidth(String(getCanvasDimension(project.canvas_width ?? project.code?.canvasWidth)));
-    setSettingCanvasHeight(String(getCanvasDimension(project.canvas_height ?? project.code?.canvasHeight)));
+    setSettingCanvasWidth(
+      String(
+        getCanvasDimension(project.canvas_width ?? project.code?.canvasWidth),
+      ),
+    );
+    setSettingCanvasHeight(
+      String(
+        getCanvasDimension(project.canvas_height ?? project.code?.canvasHeight),
+      ),
+    );
     setSettingError('');
     setSettingOpen(true);
   }
@@ -100,8 +114,11 @@ export default function Settings({ project, setProject, projectTab, setProjectTa
 
     if (project.newly_made) {
       onApply({
-        title: title, canvas_width: canvasWidth, canvas_height: canvasHeight,
-        tags: settingTag, is_published: settingPublished,
+        title: title,
+        canvas_width: canvasWidth,
+        canvas_height: canvasHeight,
+        tags: settingTag,
+        is_published: settingPublished,
       });
       return;
     }
@@ -111,32 +128,45 @@ export default function Settings({ project, setProject, projectTab, setProjectTa
       return;
     }
 
-    if (!isValidCanvasDimension(settingCanvasWidth) || !isValidCanvasDimension(settingCanvasHeight)) {
-      setSettingError(`Canvas width and height must be whole numbers from ${MIN_CANVAS_DIMENSION} to ${MAX_CANVAS_DIMENSION}px.`);
+    if (
+      !isValidCanvasDimension(settingCanvasWidth) ||
+      !isValidCanvasDimension(settingCanvasHeight)
+    ) {
+      setSettingError(
+        `Canvas width and height must be whole numbers from ${MIN_CANVAS_DIMENSION} to ${MAX_CANVAS_DIMENSION}px.`,
+      );
       return;
     }
 
-    if (!settingPublished && projectTab === "discussion") setProjectTab("documentation");
+    if (!settingPublished && projectTab === 'discussion')
+      setProjectTab('documentation');
     setSettingSaving(true);
     setSettingError('');
 
     try {
-      const savedSettings = await saveProjectSettings(supabase, project, session, {
-        title,
-        is_published: settingPublished,
-        is_hidden: !settingPublished && settingHidden,
-        canvas_width: canvasWidth,
-        canvas_height: canvasHeight,
-        tags: settingTag,
-      });
+      const savedSettings = await saveProjectSettings(
+        supabase,
+        project,
+        session,
+        {
+          title,
+          is_published: settingPublished,
+          is_hidden: !settingPublished && settingHidden,
+          canvas_width: canvasWidth,
+          canvas_height: canvasHeight,
+          tags: settingTag,
+        },
+      );
 
-      setProject(current => ({
+      setProject((current) => ({
         ...current,
         ...savedSettings,
       }));
       setSettingOpen(false);
     } catch (saveError) {
-      setSettingError(saveError instanceof Error ? saveError.message : String(saveError));
+      setSettingError(
+        saveError instanceof Error ? saveError.message : String(saveError),
+      );
     } finally {
       setSettingSaving(false);
     }
@@ -153,13 +183,15 @@ export default function Settings({ project, setProject, projectTab, setProjectTa
       setSettingError('Only the project owner can delete this project.');
       return;
     }
-    if (!window.confirm(`Delete "${project.title}"? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete "${project.title}"? This cannot be undone.`))
+      return;
 
     setSettingDeleting(true);
     setSettingError('');
 
     try {
-      const { data, error: deleteError } = await supabase.from('projects')
+      const { data, error: deleteError } = await supabase
+        .from('projects')
         .delete()
         .eq('id', project.id)
         .eq('author_id', session.user.id)
@@ -180,7 +212,11 @@ export default function Settings({ project, setProject, projectTab, setProjectTa
       setSettingOpen(false);
       navigate('/browse');
     } catch (deleteError) {
-      setSettingError(deleteError instanceof Error ? deleteError.message : String(deleteError));
+      setSettingError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : String(deleteError),
+      );
     } finally {
       setSettingDeleting(false);
     }
@@ -188,14 +224,22 @@ export default function Settings({ project, setProject, projectTab, setProjectTa
 
   if (!project || !session) return null;
   const isOwner = session?.user.id === project.author_id;
-  const isContributor = Boolean(project.project_contributors?.some(
-    contributor => contributor.user_id === session?.user.id
-  ));
+  const isContributor = Boolean(
+    project.project_contributors?.some(
+      (contributor) => contributor.user_id === session?.user.id,
+    ),
+  );
   if (!isOwner && !isContributor) return null;
 
   return (
     <>
-      <button className="project-reload-action" onClick={openSettings} type="button" aria-label="Project settings" title="Project settings">
+      <button
+        className="project-reload-action"
+        onClick={openSettings}
+        type="button"
+        aria-label="Project settings"
+        title="Project settings"
+      >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
@@ -212,18 +256,30 @@ export default function Settings({ project, setProject, projectTab, setProjectTa
         </svg>
       </button>
 
-      {settingOpen && <SettingsModal
-        session={session}
-        project={project}
-        saveSettings={saveSettings} closeSettings={closeSettings} deleteProject={deleteProject}
-        settingTitle={settingTitle} setSettingTitle={setSettingTitle}
-        settingHidden={settingHidden} setSettingHidden={setSettingHidden}
-        settingCanvasWidth={settingCanvasWidth} setSettingCanvasWidth={setSettingCanvasWidth}
-        settingCanvasHeight={settingCanvasHeight} setSettingCanvasHeight={setSettingCanvasHeight}
-        settingPublished={settingPublished} setSettingPublished={setSettingPublished}
-        settingTag={settingTag} setSettingTag={setSettingTag}
-        settingSaving={settingSaving} settingDeleting={settingDeleting} settingError={settingError}
-      />}
+      {settingOpen && (
+        <SettingsModal
+          session={session}
+          project={project}
+          saveSettings={saveSettings}
+          closeSettings={closeSettings}
+          deleteProject={deleteProject}
+          settingTitle={settingTitle}
+          setSettingTitle={setSettingTitle}
+          settingHidden={settingHidden}
+          setSettingHidden={setSettingHidden}
+          settingCanvasWidth={settingCanvasWidth}
+          setSettingCanvasWidth={setSettingCanvasWidth}
+          settingCanvasHeight={settingCanvasHeight}
+          setSettingCanvasHeight={setSettingCanvasHeight}
+          settingPublished={settingPublished}
+          setSettingPublished={setSettingPublished}
+          settingTag={settingTag}
+          setSettingTag={setSettingTag}
+          settingSaving={settingSaving}
+          settingDeleting={settingDeleting}
+          settingError={settingError}
+        />
+      )}
     </>
   );
 }

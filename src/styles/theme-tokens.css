@@ -27,7 +27,7 @@
   --surface: #fff;
   --surface-hover: #f3f4f6;
   --tab-idle-bg: #f6f8fa;
-  --shadow: rgba(31, 35, 40, .06);
+  --shadow: rgba(31, 35, 40, 0.06);
   --urgent: rgb(183, 0, 0);
   --urgent-hover: rgb(217, 0, 0);
   --urgent-pressed: rgb(151, 0, 0);
@@ -48,7 +48,7 @@
   --dark-surface-hover: #21262d;
   --dark-surface-code: #0d1117;
   --dark-border: #30363d;
-  --dark-shadow: rgba(1, 4, 9, .3);
+  --dark-shadow: rgba(1, 4, 9, 0.3);
 
   --dark-ink: #e6edf3;
   --dark-muted: #8b949e;
@@ -57,14 +57,14 @@
   --dark-primary: #3fb950;
   --dark-primary-hover: #56d364;
   --dark-primary-text: #0d1117;
-  --dark-mint-glow: rgba(63, 185, 80, .16);
+  --dark-mint-glow: rgba(63, 185, 80, 0.16);
   --dark-reverse-ink: #f6f8fa;
 
   --dark-link: #3fb950;
   --dark-error: #f85149;
   --dark-warning: #d29922;
   --dark-success: #3fb950;
-  
+
   --dark-suspended-subtle: rgba(226, 204, 0, 0.4);
   --dark-suspended-solid: 1px solid rgb(216, 202, 0);
   --dark-outstanding-subtle: rgba(0, 161, 35, 0.4);
@@ -86,7 +86,7 @@
   --primary: var(--dark-primary);
   --primary-hover: var(--dark-primary-hover);
   --surface-hover: var(--dark-surface-hover);
-  --tab-idle-bg: rgba(255, 255, 255, .04);
+  --tab-idle-bg: rgba(255, 255, 255, 0.04);
   --mint2: #1f3a5f;
   --mint-change: #13233a;
   --reverse-ink: var(--dark-reverse-ink);

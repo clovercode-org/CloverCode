@@ -13,7 +13,9 @@ const TABLE = 'project_shared_code';
  */
 export async function shareProjectCode(client, projectId, code) {
   try {
-    const { error } = await client.from(TABLE).upsert({ project_id: projectId, code });
+    const { error } = await client
+      .from(TABLE)
+      .upsert({ project_id: projectId, code });
     if (error) throw error;
   } catch (error) {
     console.warn('Could not share the program code:', error);
@@ -27,8 +29,15 @@ export async function shareProjectCode(client, projectId, code) {
  * @throws {Error} With status 404 if there is no readable copy.
  */
 export async function getSharedCode(client, projectId) {
-  const { data, error } = await client.from(TABLE).select('code').eq('project_id', projectId).maybeSingle();
+  const { data, error } = await client
+    .from(TABLE)
+    .select('code')
+    .eq('project_id', projectId)
+    .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data) throw Object.assign(new Error('No shared copy of this program yet.'), { status: 404 });
+  if (!data)
+    throw Object.assign(new Error('No shared copy of this program yet.'), {
+      status: 404,
+    });
   return data.code;
 }

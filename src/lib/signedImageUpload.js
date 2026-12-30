@@ -32,8 +32,15 @@ export function imageUploadTarget(uploadUrl, isDev = import.meta.env?.DEV) {
  * @returns {Promise<string>} The public URL.
  * @throws {Error} If the URLs are missing or the upload fails.
  */
-export async function putSignedImage(data, blob, { isDev = import.meta.env?.DEV, request = fetch } = {}) {
-  if (typeof data?.uploadUrl !== 'string' || typeof data?.publicUrl !== 'string') {
+export async function putSignedImage(
+  data,
+  blob,
+  { isDev = import.meta.env?.DEV, request = fetch } = {},
+) {
+  if (
+    typeof data?.uploadUrl !== 'string' ||
+    typeof data?.publicUrl !== 'string'
+  ) {
     throw new Error('The image upload returned an invalid URL.');
   }
 
@@ -42,6 +49,7 @@ export async function putSignedImage(data, blob, { isDev = import.meta.env?.DEV,
     headers: { 'Content-Type': blob.type },
     body: blob,
   });
-  if (!response.ok) throw new Error(`Image upload failed (${response.status}).`);
+  if (!response.ok)
+    throw new Error(`Image upload failed (${response.status}).`);
   return data.publicUrl;
 }

@@ -6,8 +6,17 @@ import { Prec } from '@codemirror/state';
 import { keymap, runScopeHandlers } from '@codemirror/view';
 import { editorControlIcon } from './editorControlIcon';
 import {
-  closeSearchPanel, findNext, findPrevious, getSearchQuery,
-  replaceAll, replaceNext, search, searchKeymap, SearchQuery, setSearchQuery,
+  closeSearchPanel,
+  findNext,
+  findPrevious,
+  getSearchQuery,
+  openSearchPanel,
+  replaceAll,
+  replaceNext,
+  search,
+  searchKeymap,
+  SearchQuery,
+  setSearchQuery,
 } from '@codemirror/search';
 
 /**
@@ -27,11 +36,20 @@ class EditorSearchPanel {
 
     const row = document.createElement('div');
     row.className = 'editor-search-row';
-    this.replaceToggle = this.button('Toggle replace', editorControlIcon('down'), () => {
-      this.replaceRow.hidden = !this.replaceRow.hidden;
-      this.replaceToggle.setAttribute('aria-expanded', String(!this.replaceRow.hidden));
-      this.replaceToggle.replaceChildren(editorControlIcon(this.replaceRow.hidden ? 'right' : 'down'));
-    });
+    this.replaceToggle = this.button(
+      'Toggle replace',
+      editorControlIcon('down'),
+      () => {
+        this.replaceRow.hidden = !this.replaceRow.hidden;
+        this.replaceToggle.setAttribute(
+          'aria-expanded',
+          String(!this.replaceRow.hidden),
+        );
+        this.replaceToggle.replaceChildren(
+          editorControlIcon(this.replaceRow.hidden ? 'right' : 'down'),
+        );
+      },
+    );
     this.replaceToggle.className = 'editor-search-expand';
     this.replaceToggle.setAttribute('aria-expanded', 'true');
     this.input = document.createElement('input');
@@ -54,7 +72,11 @@ class EditorSearchPanel {
     ].map(([key, text, label]) => {
       const button = this.button(label, text, () => {
         const query = getSearchQuery(view.state);
-        view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ ...query, [key]: !query[key] })) });
+        view.dispatch({
+          effects: setSearchQuery.of(
+            new SearchQuery({ ...query, [key]: !query[key] }),
+          ),
+        });
         this.input.focus();
       });
       options.append(button);
@@ -64,10 +86,17 @@ class EditorSearchPanel {
     field.className = 'editor-search-field';
     field.append(this.input, options);
     row.append(
-      field, this.message,
-      this.button('Previous match', editorControlIcon('up'), () => findPrevious(view)),
-      this.button('Next match', editorControlIcon('down'), () => findNext(view)),
-      this.button('Close finder', editorControlIcon('close'), () => closeSearchPanel(view)),
+      field,
+      this.message,
+      this.button('Previous match', editorControlIcon('up'), () =>
+        findPrevious(view),
+      ),
+      this.button('Next match', editorControlIcon('down'), () =>
+        findNext(view),
+      ),
+      this.button('Close finder', editorControlIcon('close'), () =>
+        closeSearchPanel(view),
+      ),
     );
     this.replaceRow = document.createElement('div');
     this.replaceRow.className = 'editor-search-row editor-replace-row';
@@ -85,7 +114,7 @@ class EditorSearchPanel {
     rows.className = 'editor-search-rows';
     rows.append(row, this.replaceRow);
     this.dom.append(this.replaceToggle, rows);
-    this.dom.addEventListener('keydown', event => {
+    this.dom.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && event.target === this.input) {
         event.preventDefault();
         (event.shiftKey ? findPrevious : findNext)(view);
@@ -121,9 +150,15 @@ class EditorSearchPanel {
    */
   commit() {
     const query = getSearchQuery(this.view.state);
-    this.view.dispatch({ effects: setSearchQuery.of(new SearchQuery({
-      ...query, search: this.input.value, replace: this.replaceInput.value,
-    })) });
+    this.view.dispatch({
+      effects: setSearchQuery.of(
+        new SearchQuery({
+          ...query,
+          search: this.input.value,
+          replace: this.replaceInput.value,
+        }),
+      ),
+    });
   }
 
   /**
@@ -132,8 +167,11 @@ class EditorSearchPanel {
   sync() {
     const query = getSearchQuery(this.view.state);
     if (this.input.value !== query.search) this.input.value = query.search;
-    if (this.replaceInput.value !== query.replace) this.replaceInput.value = query.replace;
-    this.toggles.forEach(({ key, button }) => button.setAttribute('aria-pressed', String(query[key])));
+    if (this.replaceInput.value !== query.replace)
+      this.replaceInput.value = query.replace;
+    this.toggles.forEach(({ key, button }) =>
+      button.setAttribute('aria-pressed', String(query[key])),
+    );
     const invalid = query.search !== '' && !query.valid;
     this.input.setAttribute('aria-invalid', String(invalid));
     if (this.lastQuery !== query || this.lastDoc !== this.view.state.doc) {
@@ -148,10 +186,19 @@ class EditorSearchPanel {
       }
     }
     const selection = this.view.state.selection.main;
-    const index = this.matches.findIndex(match => match.from === selection.from && match.to === selection.to);
+    const index = this.matches.findIndex(
+      (match) => match.from === selection.from && match.to === selection.to,
+    );
     const count = `${this.matches.length}${this.matches.length === 1000 ? '+' : ''}`;
-    this.message.textContent = invalid ? 'Invalid regex' : !query.search ? ''
-      : this.matches.length === 0 ? 'No results' : index < 0 ? `${count} results` : `${index + 1} of ${count}`;
+    this.message.textContent = invalid
+      ? 'Invalid regex'
+      : !query.search
+        ? ''
+        : this.matches.length === 0
+          ? 'No results'
+          : index < 0
+            ? `${count} results`
+            : `${index + 1} of ${count}`;
     this.message.classList.toggle('is-error', invalid);
   }
 
@@ -167,13 +214,43 @@ class EditorSearchPanel {
    * @param {Object} update CodeMirror view update.
    */
   update(update) {
-    if (update.docChanged || update.selectionSet || update.transactions.some(transaction => transaction.effects.some(effect => effect.is(setSearchQuery)))) {
+    if (
+      update.docChanged ||
+      update.selectionSet ||
+      update.transactions.some((transaction) =>
+        transaction.effects.some((effect) => effect.is(setSearchQuery)),
+      )
+    ) {
       this.sync();
     }
   }
 }
 
+function openReplace(view) {
+  openSearchPanel(view);
+  const panel = view.dom.querySelector('.editor-search-panel');
+  const toggle = panel?.querySelector('.editor-search-expand');
+  if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
+  return true;
+}
+
 export const editorSearch = [
-  search({ top: true, createPanel: view => new EditorSearchPanel(view) }),
-  Prec.highest(keymap.of(searchKeymap)),
+  search({ top: true, createPanel: (view) => new EditorSearchPanel(view) }),
+  Prec.highest(
+    keymap.of([
+      {
+        key: 'Ctrl-h',
+        scope: 'editor search-panel',
+        preventDefault: true,
+        run: openReplace,
+      },
+      {
+        key: 'Meta-h',
+        scope: 'editor search-panel',
+        preventDefault: true,
+        run: openReplace,
+      },
+      ...searchKeymap,
+    ]),
+  ),
 ];

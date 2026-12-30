@@ -9,32 +9,47 @@ export default function useLandingAccount() {
     let active = true;
     let subscription;
     let revision = 0;
-    import('../../lib/supabase').then(async ({ supabase }) => {
-      if (!active) return;
-      const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-        revision++;
-        if (active) setAccount({ session, loading: false });
+    import('../../lib/supabase')
+      .then(async ({ supabase }) => {
+        if (!active) return;
+        const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+          revision++;
+          if (active) setAccount({ session, loading: false });
+        });
+        subscription = data.subscription;
+        const requestedRevision = revision;
+        const { data: initial, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (active && revision === requestedRevision)
+          setAccount({ session: initial.session, loading: false });
+      })
+      .catch(() => {
+        if (active && revision === 0)
+          setAccount({ session: null, loading: false });
       });
-      subscription = data.subscription;
-      const requestedRevision = revision;
-      const { data: initial, error } = await supabase.auth.getSession();
-      if (error) throw error;
-      if (active && revision === requestedRevision) setAccount({ session: initial.session, loading: false });
-    }).catch(() => {
-      if (active && revision === 0) setAccount({ session: null, loading: false });
-    });
-    return () => { active = false; subscription?.unsubscribe(); };
+    return () => {
+      active = false;
+      subscription?.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
     if (!user?.id) return;
     let active = true;
-    import('../../lib/supabase').then(async ({ supabase }) => {
-      const { data, error } = await supabase.from('profiles').select('username').eq('id', user.id).maybeSingle();
-      if (error) throw error;
-      if (active) setProfile({ userId: user.id, username: data?.username });
-    }).catch(() => {});
-    return () => { active = false; };
+    import('../../lib/supabase')
+      .then(async ({ supabase }) => {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('username')
+          .eq('id', user.id)
+          .maybeSingle();
+        if (error) throw error;
+        if (active) setProfile({ userId: user.id, username: data?.username });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [user?.id]);
 
   async function logout() {
@@ -46,8 +61,11 @@ export default function useLandingAccount() {
 
   return {
     ...account,
-    username: (profile?.userId === user?.id ? profile?.username : null)
-      || user?.user_metadata?.username || user?.user_metadata?.full_name || 'friend',
+    username:
+      (profile?.userId === user?.id ? profile?.username : null) ||
+      user?.user_metadata?.username ||
+      user?.user_metadata?.full_name ||
+      'friend',
     logout,
   };
 }

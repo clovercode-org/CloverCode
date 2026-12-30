@@ -18,8 +18,11 @@ import { shareProjectCode } from './sharedCode';
  */
 export async function saveProjectSettings(client, project, session, settings) {
   const isStored = project.code_storage === 'spektor';
-  const dimensionsChanged = getCanvasDimension(project.canvas_width ?? project.code?.canvasWidth) !== settings.canvas_width
-    || getCanvasDimension(project.canvas_height ?? project.code?.canvasHeight) !== settings.canvas_height;
+  const dimensionsChanged =
+    getCanvasDimension(project.canvas_width ?? project.code?.canvasWidth) !==
+      settings.canvas_width ||
+    getCanvasDimension(project.canvas_height ?? project.code?.canvasHeight) !==
+      settings.canvas_height;
   const shouldUploadCode = !isStored || dimensionsChanged;
   const updatedCode = shouldUploadCode
     ? {
@@ -34,22 +37,26 @@ export async function saveProjectSettings(client, project, session, settings) {
   const update = {
     title: settings.title,
     is_published: settings.is_published,
-    ...(settings.is_hidden !== undefined ? { is_hidden: settings.is_hidden } : {}),
+    ...(settings.is_hidden !== undefined
+      ? { is_hidden: settings.is_hidden }
+      : {}),
     updated_at: new Date().toISOString(),
     ...(settings.tags !== undefined ? { tags: settings.tags } : {}),
   };
   if (!isStored) update.code = storedCodeMetadata(updatedCode);
-  
-  const { data, error } = await client.from('projects')
+
+  const { data, error } = await client
+    .from('projects')
     .update(update)
     .eq('id', project.id)
     .eq('author_id', session.user.id)
-    .select('id,title,is_published,is_hidden,tags,updated_at')
+    .select('id,title,is_published,is_hidden,tags,created_at,updated_at')
     .maybeSingle();
 
   if (error) throw new Error(error.message);
   if (!data) throw new Error('The project settings could not be saved.');
-  if (!settings.is_published) await shareProjectCode(client, project.id, updatedCode ?? project.code);
+  if (!settings.is_published)
+    await shareProjectCode(client, project.id, updatedCode ?? project.code);
   return {
     ...data,
     canvas_width: settings.canvas_width,

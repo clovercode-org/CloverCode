@@ -17,11 +17,17 @@ before(async () => {
     appType: 'custom',
     optimizeDeps: { noDiscovery: true, entries: [] },
   });
-  ({ default: saveProgram } = await vite.ssrLoadModule('/src/components/CodeEditor/save-program.jsx'));
-  ({ isStoredProject } = await vite.ssrLoadModule('/src/lib/project-storage.js'));
+  ({ default: saveProgram } = await vite.ssrLoadModule(
+    '/src/components/CodeEditor/save-program.jsx',
+  ));
+  ({ isStoredProject } = await vite.ssrLoadModule(
+    '/src/lib/project-storage.js',
+  ));
 });
 
-after(async () => { await vite?.close(); });
+after(async () => {
+  await vite?.close();
+});
 
 async function inspectSave(project, shouldSaveAsSpinOff = false) {
   const databaseWrites = [];
@@ -29,12 +35,26 @@ async function inspectSave(project, shouldSaveAsSpinOff = false) {
   const errors = [];
   let imageUploads = 0;
   const query = {
-    insert(payload) { databaseWrites.push(payload); return this; },
-    update(payload) { databaseWrites.push(payload); return this; },
-    eq() { return this; },
-    select() { return this; },
-    async single() { return { data: { id: projectId }, error: null }; },
-    async maybeSingle() { return { data: { id: projectId }, error: null }; },
+    insert(payload) {
+      databaseWrites.push(payload);
+      return this;
+    },
+    update(payload) {
+      databaseWrites.push(payload);
+      return this;
+    },
+    eq() {
+      return this;
+    },
+    select() {
+      return this;
+    },
+    async single() {
+      return { data: { id: projectId }, error: null };
+    },
+    async maybeSingle() {
+      return { data: { id: projectId }, error: null };
+    },
   };
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, options) => {
@@ -48,14 +68,25 @@ async function inspectSave(project, shouldSaveAsSpinOff = false) {
       shouldSaveAsSpinOff,
       session: { user: { id: userId }, access_token: 'test-token' },
       supabase: {
-        auth: { getSession: async () => ({ data: { session: { user: { id: userId }, access_token: 'test-token' } }, error: null }) },
+        auth: {
+          getSession: async () => ({
+            data: {
+              session: { user: { id: userId }, access_token: 'test-token' },
+            },
+            error: null,
+          }),
+        },
         from(table) {
           assert.equal(table, 'projects');
           return query;
         },
       },
       editorReady: true,
-      previewRef: { current: { captureThumbnail: async () => 'data:image/jpeg;base64,AA==' } },
+      previewRef: {
+        current: {
+          captureThumbnail: async () => 'data:image/jpeg;base64,AA==',
+        },
+      },
       editorTitle: 'Example',
       liveCode: { format: 'single', source },
       editedSource: source,
@@ -66,7 +97,9 @@ async function inspectSave(project, shouldSaveAsSpinOff = false) {
         return thumbnailUrl;
       },
       setSavingProject() {},
-      setSaveProjectError(message) { if (message) errors.push(message); },
+      setSaveProjectError(message) {
+        if (message) errors.push(message);
+      },
       setSaveProjectStatus() {},
       setProject() {},
       navigate() {},
@@ -79,18 +112,34 @@ async function inspectSave(project, shouldSaveAsSpinOff = false) {
   assert.deepEqual(errors, []);
   assert.equal(databaseWrites.length, 1);
   const databasePayload = databaseWrites[0];
-  assert.ok(isStoredProject(databasePayload.code), 'Supabase must receive a storage marker');
+  assert.ok(
+    isStoredProject(databasePayload.code),
+    'Supabase must receive a storage marker',
+  );
   assert.equal(databasePayload.code.thumbnail, thumbnailUrl);
-  assert.ok(!JSON.stringify(databasePayload).includes('PROJECT_SOURCE_SENTINEL'),
-    'Supabase must not receive project source');
-  assert.ok(!JSON.stringify(databasePayload).includes('data:image/'),
-    'Supabase must not receive an inline thumbnail');
+  assert.ok(
+    !JSON.stringify(databasePayload).includes('PROJECT_SOURCE_SENTINEL'),
+    'Supabase must not receive project source',
+  );
+  assert.ok(
+    !JSON.stringify(databasePayload).includes('data:image/'),
+    'Supabase must not receive an inline thumbnail',
+  );
 
-  assert.equal(imageUploads, 1, 'the thumbnail must be uploaded outside Supabase');
-  assert.equal(storageWrites.filter(write => write.options?.method === 'PUT').length, 1,
-    'project code must be uploaded outside Supabase');
+  assert.equal(
+    imageUploads,
+    1,
+    'the thumbnail must be uploaded outside Supabase',
+  );
+  assert.equal(
+    storageWrites.filter((write) => write.options?.method === 'PUT').length,
+    1,
+    'project code must be uploaded outside Supabase',
+  );
 
-  const storedCode = JSON.parse(storageWrites.find(write => write.options?.method === 'PUT').options.body);
+  const storedCode = JSON.parse(
+    storageWrites.find((write) => write.options?.method === 'PUT').options.body,
+  );
   if (project.type === 'js') assert.equal(storedCode.source, source);
   else assert.equal(storedCode.files[0].content, source);
   assert.equal(storedCode.thumbnail, thumbnailUrl);
@@ -109,9 +158,19 @@ test('spin-offs keep source and thumbnails out of Supabase', async () => {
 });
 
 test('saving an inline project migrates its source out of Supabase', async () => {
-  await inspectSave({ id: projectId, type: 'html', title: 'Example', code_storage: 'supabase' });
+  await inspectSave({
+    id: projectId,
+    type: 'html',
+    title: 'Example',
+    code_storage: 'supabase',
+  });
 });
 
 test('updates to stored projects keep source and thumbnails out of Supabase', async () => {
-  await inspectSave({ id: projectId, type: 'html', title: 'Example', code_storage: 'external' });
+  await inspectSave({
+    id: projectId,
+    type: 'html',
+    title: 'Example',
+    code_storage: 'external',
+  });
 });

@@ -2,10 +2,20 @@
  * The editor: file state, preview source and saving.
  * @module components/CodeEditor/main
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
-import buildJs, { getProjectJsRenderer, stripRendererDirective } from '../../lib/JSCodeBuilder';
-import useUnsavedWarning from "../../lib/useUnsavedWarning";
+import buildJs, {
+  getProjectJsRenderer,
+  stripRendererDirective,
+} from '../../lib/JSCodeBuilder';
+import useUnsavedWarning from '../../lib/useUnsavedWarning';
 import useLivePreview from '../../lib/useLivePreview';
 import {
   bundleProjectFiles,
@@ -22,6 +32,11 @@ import {
   DEFAULT_SHADER_BUFFER_OPTIONS,
   SHADER_ASSETS,
 } from '../../lib/shaderProject';
+import { CPP_FILE_ERROR, CPP_FILE_RE } from '../../lib/cppProject';
+import {
+  buildWatPreviewHtml,
+  parseWatProjectFiles,
+} from '../../lib/watProject';
 
 import { useAuth } from '../../lib/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -39,15 +54,52 @@ import SaveSignInPrompt from './Modals/SaveSignInPrompt';
 import saveProgram from './save-program';
 
 function buildPreviewCode(input) {
+  if (input.projectType === 'wat') {
+    const sourceKey = getWatSourceKey(input.files);
+    const compilation =
+      input.watCompilation?.sourceKey === sourceKey
+        ? input.watCompilation
+        : null;
+    return {
+      format: 'single',
+      source: buildWatPreviewHtml({
+        source:
+          input.files.find((file) => file.name.toLowerCase() === 'index.js')
+            ?.content ?? '',
+        modules:
+          compilation?.status === 'ready' ? compilation.modules : undefined,
+        error: compilation?.status === 'error' ? compilation.error : '',
+        compiling: !compilation || compilation.status === 'compiling',
+        width: input.canvasWidth,
+        height: input.canvasHeight,
+      }),
+    };
+  }
   return {
     format: 'single',
-    source: input.projectType === 'js'
-      ? buildJs(input.canvasWidth, input.canvasHeight, input.editorTitle, input.editedSource, input.livePlan, input.jsRenderer)
-      : bundleProjectFiles(
-        input.isShaderMode ? input.liveShaderProjectFiles : input.files,
-        input.safePreviewEntry,
-      ),
+    source:
+      input.projectType === 'js'
+        ? buildJs(
+            input.canvasWidth,
+            input.canvasHeight,
+            input.editorTitle,
+            input.editedSource,
+            input.livePlan,
+            input.jsRenderer,
+          )
+        : bundleProjectFiles(
+            input.isShaderMode ? input.liveShaderProjectFiles : input.files,
+            input.safePreviewEntry,
+          ),
   };
+}
+
+function getWatSourceKey(files) {
+  return JSON.stringify(
+    files
+      .filter((file) => /\.wat$/i.test(file.name))
+      .map(({ name, content }) => ({ name, content })),
+  );
 }
 
 /**
@@ -64,13 +116,13 @@ function toSingleHtml(code) {
   <head>
     <meta charset="utf-8">
     <style>
-      ${code?.css ?? ""}
+      ${code?.css ?? ''}
     </style>
   </head>
   <body>
-    ${code?.html ?? ""}
+    ${code?.html ?? ''}
     <script>
-    ${code?.js ?? ""}
+    ${code?.js ?? ''}
     </script>
   </body>
 </html>`;
@@ -84,14 +136,19 @@ function toSingleHtml(code) {
  * @memberof module:components/CodeEditor/main~
  */
 function getJsSource(code) {
-  if (typeof code === "string") return code;
-  if (code?.format === "pjs" && typeof code.source === "string") return code.source;
-  if (code?.format === "single" && typeof code.source === "string") {
-    const scriptMatch = [...code.source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].at(-1);
+  if (typeof code === 'string') return code;
+  if (code?.format === 'pjs' && typeof code.source === 'string')
+    return code.source;
+  if (code?.format === 'single' && typeof code.source === 'string') {
+    const scriptMatch = [
+      ...code.source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi),
+    ].at(-1);
     if (!scriptMatch) return code.source;
 
     const wrappedCode = scriptMatch[1].trim();
-    const pjsMatch = wrappedCode.match(/^const\s+Program\s*=\s*\(\)\s*=>\s*\{([\s\S]*)\};\s*try\s*\{\s*runPJS\(Program(?:\)|,)/);
+    const pjsMatch = wrappedCode.match(
+      /^const\s+Program\s*=\s*\(\)\s*=>\s*\{([\s\S]*)\};\s*try\s*\{\s*runPJS\(Program(?:\)|,)/,
+    );
     if (pjsMatch) return pjsMatch[1].trim();
     return wrappedCode;
   }
@@ -106,11 +163,15 @@ function getJsSource(code) {
  */
 function isPjsCode(code) {
   if (code?.format === 'multifile') return false;
-  return code?.format === 'pjs'
-    || (code?.format === 'single' && typeof code.source === 'string'
-      && (/processing\.js/.test(code.source) || /runPJS\(Program\)/.test(code.source)));
+  return (
+    code?.format === 'pjs' ||
+    (code?.format === 'single' &&
+      typeof code.source === 'string' &&
+      (/processing\.js/.test(code.source) ||
+        /runPJS\(Program\)/.test(code.source)))
+  );
 }
-
+//Someone please make an actually serious example, I won't cause I don't want to hurt any feelings. - Bearkirb
 const sampleP5 = `// you can load fonts using "///font:font name" (case sensitive).
 // ANY font from Google Fonts is supported.
 ///font:Jura
@@ -136,37 +197,80 @@ function draw() {
  * @function CodeEditor
  * @memberof module:components/CodeEditor/main~
  */
-export default function CodeEditor({ project, setProject, projectTab, setProjectTab, currentUserId, helpRequestCallbackRef, setProjectActionError, documentation, onDocumentationSectionChange, contestRules }) {
+export default function CodeEditor({
+  project,
+  setProject,
+  projectTab,
+  setProjectTab,
+  currentUserId,
+  helpRequestCallbackRef,
+  setProjectActionError,
+  documentation,
+  onDocumentationSectionChange,
+  contestRules,
+}) {
   const { session } = useAuth();
   const navigate = useNavigate();
-  const isShaderMode = project?.type === 'shader' || project?.code?.kind === 'shader';
-  const projectType = isShaderMode ? 'shader' : project?.type ?? (isPjsCode(project?.code) ? 'js' : 'html');
+  //More bearkirb refactor magnets nooooooo
+  const isShaderMode =
+    project?.type === 'shader' || project?.code?.kind === 'shader';
+  const isWatMode = project?.type === 'wat' || project?.code?.kind === 'wat';
+  const isCppMode = project?.type === 'cpp' || project?.code?.kind === 'cpp';
+  const projectType = isCppMode
+    ? 'cpp'
+    : isWatMode
+      ? 'wat'
+      : isShaderMode
+        ? 'shader'
+        : (project?.type ?? (isPjsCode(project?.code) ? 'js' : 'html'));
   const editorReady = Boolean(project);
-  const canvasWidth = getCanvasDimension(project?.canvas_width ?? project?.code?.canvasWidth);
-  const canvasHeight = getCanvasDimension(project?.canvas_height ?? project?.code?.canvasHeight);
+  const canvasWidth = getCanvasDimension(
+    project?.canvas_width ?? project?.code?.canvasWidth,
+  );
+  const canvasHeight = getCanvasDimension(
+    project?.canvas_height ?? project?.code?.canvasHeight,
+  );
 
-  const initialHtmlState = useMemo(() => parseHtmlProjectFiles(project?.code), [project?.code]);
+  const initialHtmlState = useMemo(
+    () =>
+      isWatMode
+        ? parseWatProjectFiles(project?.code)
+        : parseHtmlProjectFiles(project?.code),
+    [project?.code, isWatMode],
+  );
   const [files, setFiles] = useState(initialHtmlState.files);
   const [entryFile, setEntryFile] = useState(initialHtmlState.entry);
-  const [activeFileName, setActiveFileName] = useState(() => (
-    isShaderMode && initialHtmlState.files.some(file => file.name === 'image.glsl')
+  const [activeFileName, setActiveFileName] = useState(() =>
+    isShaderMode &&
+    initialHtmlState.files.some((file) => file.name === 'image.glsl')
       ? 'image.glsl'
-      : initialHtmlState.entry
-  ));
+      : isWatMode
+        ? (initialHtmlState.files.find((file) => /\.wat$/i.test(file.name))
+            ?.name ?? initialHtmlState.entry)
+        : initialHtmlState.entry,
+  );
   const [previewEntry, setPreviewEntry] = useState(initialHtmlState.entry);
 
   const [editedSource, setEditedSource] = useState(() =>
-    projectType === 'js' ? stripRendererDirective(getJsSource(project?.code)) : ''
+    projectType === 'js'
+      ? stripRendererDirective(getJsSource(project?.code))
+      : '',
   );
-  const [jsRenderer, setJsRenderer] = useState(() => getProjectJsRenderer(project));
+  const [jsRenderer, setJsRenderer] = useState(() =>
+    getProjectJsRenderer(project),
+  );
 
   const [savingProject, setSavingProject] = useState(false);
   const [saveSignInOpen, setSaveSignInOpen] = useState(false);
   const closeSaveSignIn = useCallback(() => setSaveSignInOpen(false), []);
   const saveInProgress = useRef(false);
   const saveShortcutRef = useRef(() => {});
-  const [editorTitle, setEditorTitle] = useState(project?.title ?? 'New Project');
+  const [editorTitle, setEditorTitle] = useState(
+    project?.title ?? 'New Project',
+  );
   const previewRef = useRef(null);
+  // Separate, because previewRef users expect the sandboxed preview's methods.
+  const cppRef = useRef(null);
   const [previewVersion, setPreviewVersion] = useState(0);
   const [saveProjectError, setSaveProjectError] = useState('');
   const [saveProjectStatus, setSaveProjectStatus] = useState('');
@@ -174,6 +278,36 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
     () => project?.code?.shaderBufferOptions ?? {},
   );
   const [shaderPaused, setShaderPaused] = useState(false);
+  const [watCompilation, setWatCompilation] = useState(null);
+  const watFilesKey = getWatSourceKey(files);
+
+  //handle wat
+  useEffect(() => {
+    if (!isWatMode) return undefined;
+    let active = true;
+    const watFiles = JSON.parse(watFilesKey);
+    import('../../lib/watCompiler.js')
+      .then(({ compileWatFiles }) => compileWatFiles(watFiles))
+      .then((modules) => {
+        if (active)
+          setWatCompilation({
+            sourceKey: watFilesKey,
+            status: 'ready',
+            modules,
+          });
+      })
+      .catch((error) => {
+        if (active)
+          setWatCompilation({
+            sourceKey: watFilesKey,
+            status: 'error',
+            error: error instanceof Error ? error.message : String(error),
+          });
+      });
+    return () => {
+      active = false;
+    };
+  }, [isWatMode, watFilesKey]);
 
   const documentationSection = getDocumentationSection(project, {
     renderer: projectType === 'js' ? jsRenderer : undefined,
@@ -183,54 +317,152 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
     onDocumentationSectionChange?.(documentationSection);
   }, [documentationSection, onDocumentationSectionChange]);
   const shaderFiles = useMemo(
-    () => isShaderMode
-      ? files.filter(file => file.name.toLowerCase().endsWith('.glsl')).map(file => file.name)
-      : [],
+    () =>
+      isShaderMode
+        ? files
+            .filter((file) => file.name.toLowerCase().endsWith('.glsl'))
+            .map((file) => file.name)
+        : [],
     [files, isShaderMode],
   );
   const hiddenFileNames = isShaderMode
-    ? files.filter(file => !file.name.toLowerCase().endsWith('.glsl')).map(file => file.name)
+    ? files
+        .filter((file) => !file.name.toLowerCase().endsWith('.glsl'))
+        .map((file) => file.name)
     : [];
   const shaderRuntimeUrl = useMemo(
     () => getShaderRuntimeUrl(window.location.origin, import.meta.env.BASE_URL),
     [],
   );
   const liveShaderProjectFiles = useMemo(
-    () => isShaderMode ? getShaderProjectFiles(files, shaderFiles, shaderRuntimeUrl) : files,
+    () =>
+      isShaderMode
+        ? getShaderProjectFiles(files, shaderFiles, shaderRuntimeUrl)
+        : files,
     [files, isShaderMode, shaderFiles, shaderRuntimeUrl],
   );
   const savedShaderProjectFiles = useMemo(
-    () => isShaderMode
-      ? getShaderProjectFiles(files, shaderFiles, shaderRuntimeUrl, shaderBufferOptions)
-      : files,
+    () =>
+      isShaderMode
+        ? getShaderProjectFiles(
+            files,
+            shaderFiles,
+            shaderRuntimeUrl,
+            shaderBufferOptions,
+          )
+        : files,
     [files, isShaderMode, shaderBufferOptions, shaderFiles, shaderRuntimeUrl],
   );
 
   const safePreviewEntry = useMemo(() => {
     if (projectType !== 'html') return entryFile;
-    if (files.some(file => file.name.toLowerCase() === previewEntry.toLowerCase() && isHtmlFile(file.name))) {
-      return files.find(file => file.name.toLowerCase() === previewEntry.toLowerCase()).name;
+    if (
+      files.some(
+        (file) =>
+          file.name.toLowerCase() === previewEntry.toLowerCase() &&
+          isHtmlFile(file.name),
+      )
+    ) {
+      return files.find(
+        (file) => file.name.toLowerCase() === previewEntry.toLowerCase(),
+      ).name;
     }
     return entryFile;
   }, [entryFile, files, previewEntry, projectType]);
 
   const projectKey = project?.id ?? (project?.newly_made ? '__new__' : '');
-  const previewInput = useMemo(() => ({
-    canvasHeight, canvasWidth, editedSource, editorTitle, files, jsRenderer,
-    isShaderMode, liveShaderProjectFiles, projectType, safePreviewEntry, projectKey,
-  }), [canvasHeight, canvasWidth, editedSource, editorTitle, files, jsRenderer, isShaderMode, liveShaderProjectFiles, projectType, safePreviewEntry, projectKey]);
-  const [settledPreview, flushPreview] = useLivePreview(previewInput, previewRef);
-  const liveCode = useMemo(() => buildPreviewCode(settledPreview), [settledPreview]);
+  const [autoPreview, setAutoPreview] = useState(() => {
+    try {
+      return localStorage.getItem('clover:auto-preview') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('clover:auto-preview', String(autoPreview));
+    } catch {
+      /* Storage may be unavailable. */
+    }
+  }, [autoPreview]);
+  const previewInput = useMemo(
+    () => ({
+      canvasHeight,
+      canvasWidth,
+      editedSource,
+      editorTitle,
+      files,
+      jsRenderer,
+      autoPreview,
+      isShaderMode,
+      liveShaderProjectFiles,
+      projectType,
+      safePreviewEntry,
+      projectKey,
+      entryFile,
+      watCompilation,
+    }),
+    [
+      canvasHeight,
+      canvasWidth,
+      editedSource,
+      editorTitle,
+      files,
+      jsRenderer,
+      autoPreview,
+      isShaderMode,
+      liveShaderProjectFiles,
+      projectType,
+      safePreviewEntry,
+      projectKey,
+      entryFile,
+      watCompilation,
+    ],
+  );
+  const [settledPreview, flushPreview] = useLivePreview(
+    previewInput,
+    previewRef,
+  );
+  const liveCode = useMemo(
+    () => buildPreviewCode(settledPreview),
+    [settledPreview],
+  );
 
   // null means "take a fresh snapshot of the saved code on the next render"
-  const snapshot = useMemo(() => JSON.stringify([editedSource, jsRenderer, files, shaderBufferOptions,
-    project?.newly_made ? [editorTitle, project.canvas_width, project.canvas_height,
-      project.tags, project.is_published, project.is_hidden, project.pendingContributors] : null]),
-  [editedSource, jsRenderer, files, shaderBufferOptions, editorTitle, project?.newly_made,
-    project?.canvas_width, project?.canvas_height, project?.tags, project?.is_published, project?.is_hidden, project?.pendingContributors]);
+  const snapshot = [
+    editedSource,
+    jsRenderer,
+    files,
+    JSON.stringify([
+      shaderBufferOptions,
+      project?.newly_made
+        ? [
+            editorTitle,
+            project.canvas_width,
+            project.canvas_height,
+            project.tags,
+            project.is_published,
+            project.is_hidden,
+            project.pendingContributors,
+          ]
+        : null,
+    ]),
+  ];
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
   if (savedSnapshot === null) setSavedSnapshot(snapshot);
-  useUnsavedWarning(savedSnapshot !== null && snapshot !== savedSnapshot);
+  const isSaved =
+    savedSnapshot !== null &&
+    snapshot[0] === savedSnapshot[0] &&
+    snapshot[1] === savedSnapshot[1] &&
+    snapshot[3] === savedSnapshot[3] &&
+    (snapshot[2] === savedSnapshot[2] ||
+      (snapshot[2].length === savedSnapshot[2].length &&
+        snapshot[2].every(
+          (file, index) =>
+            file.name === savedSnapshot[2][index].name &&
+            file.content === savedSnapshot[2][index].content,
+        )));
+  useUnsavedWarning(savedSnapshot !== null && !isSaved);
 
   // Keep local editor state in step with the `project` prop. This runs during render
   // (React's "adjusting state when a prop changes" pattern) instead of in an effect, so
@@ -247,12 +479,16 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
     type: projectType,
   });
   if (
-    syncedProject.key !== projectKey
-    || syncedProject.code !== project?.code
-    || syncedProject.type !== projectType
+    syncedProject.key !== projectKey ||
+    syncedProject.code !== project?.code ||
+    syncedProject.type !== projectType
   ) {
     const switchedProject = syncedProject.key !== projectKey;
-    setSyncedProject({ key: projectKey, code: project?.code, type: projectType });
+    setSyncedProject({
+      key: projectKey,
+      code: project?.code,
+      type: projectType,
+    });
     setShaderBufferOptions(project?.code?.shaderBufferOptions ?? {});
     setShaderPaused(false);
     setSavedSnapshot(null);
@@ -261,19 +497,34 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
       setEditedSource(stripRendererDirective(getJsSource(project?.code)));
       setJsRenderer(getProjectJsRenderer(project));
     } else {
-      const parsed = parseHtmlProjectFiles(project?.code);
+      const parsed = isWatMode
+        ? parseWatProjectFiles(project?.code)
+        : parseHtmlProjectFiles(project?.code);
       const defaultActiveFile = isShaderMode
-        ? parsed.files.find(file => file.name === 'image.glsl')?.name ?? parsed.entry
-        : parsed.entry;
-      const keepName = (current, predicate = () => true, fallback = defaultActiveFile) => {
-        const match = parsed.files.find(file =>
-          file.name.toLowerCase() === current.toLowerCase() && predicate(file));
+        ? (parsed.files.find((file) => file.name === 'image.glsl')?.name ??
+          parsed.entry)
+        : isWatMode
+          ? (parsed.files.find((file) => /\.wat$/i.test(file.name))?.name ??
+            parsed.entry)
+          : parsed.entry;
+      const keepName = (
+        current,
+        predicate = () => true,
+        fallback = defaultActiveFile,
+      ) => {
+        const match = parsed.files.find(
+          (file) =>
+            file.name.toLowerCase() === current.toLowerCase() &&
+            predicate(file),
+        );
         return !switchedProject && match ? match.name : fallback;
       };
       setFiles(parsed.files);
       setEntryFile(parsed.entry);
-      setActiveFileName(current => keepName(current));
-      setPreviewEntry(current => keepName(current, file => isHtmlFile(file.name), parsed.entry));
+      setActiveFileName((current) => keepName(current));
+      setPreviewEntry((current) =>
+        keepName(current, (file) => isHtmlFile(file.name), parsed.entry),
+      );
     }
   }
 
@@ -292,10 +543,14 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
       if (!event.data || event.data.type !== 'kacl:navigate-file') return;
       const targetName = event.data.file;
       if (typeof targetName !== 'string') return;
-      const match = files.find(file => file.name.toLowerCase() === targetName.toLowerCase() && isHtmlFile(file.name));
+      const match = files.find(
+        (file) =>
+          file.name.toLowerCase() === targetName.toLowerCase() &&
+          isHtmlFile(file.name),
+      );
       if (match) {
         setPreviewEntry(match.name);
-        setPreviewVersion(version => version + 1);
+        setPreviewVersion((version) => version + 1);
       }
     }
 
@@ -320,7 +575,11 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
    * @memberof module:components/CodeEditor/main~
    */
   function updateFileContent(fileName, content) {
-    setFiles(current => current.map(file => (file.name === fileName ? { ...file, content } : file)));
+    setFiles((current) =>
+      current.map((file) =>
+        file.name === fileName ? { ...file, content } : file,
+      ),
+    );
     clearSaveNotices();
   }
 
@@ -333,15 +592,32 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
    */
   function addFile(rawName) {
     if (isShaderMode && !/\.glsl$/i.test(rawName.trim())) {
-      return { ok: false, error: 'Shader passes must use the .glsl file extension.' };
+      return {
+        ok: false,
+        error: 'Shader passes must use the .glsl file extension.',
+      };
+    }
+    if (isCppMode && !CPP_FILE_RE.test(rawName.trim())) {
+      return { ok: false, error: CPP_FILE_ERROR };
+    }
+    if (isWatMode && !/\.wat$/i.test(rawName.trim())) {
+      return {
+        ok: false,
+        error: 'WAT projects accept additional .wat modules only.',
+      };
     }
 
     const normalized = normalizeFileName(rawName);
     if (!normalized.ok) return normalized;
 
-    const exists = files.some(file => file.name.toLowerCase() === normalized.name.toLowerCase());
+    const exists = files.some(
+      (file) => file.name.toLowerCase() === normalized.name.toLowerCase(),
+    );
     if (exists) {
-      return { ok: false, error: `A file named "${normalized.name}" already exists.` };
+      return {
+        ok: false,
+        error: `A file named "${normalized.name}" already exists.`,
+      };
     }
 
     const newFile = {
@@ -350,7 +626,7 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
         ? getShaderPassStarter(normalized.name)
         : getStarterContent(normalized.name),
     };
-    setFiles(current => sortFilesForTabs([...current, newFile], entryFile));
+    setFiles((current) => sortFilesForTabs([...current, newFile], entryFile));
     setActiveFileName(newFile.name);
     clearSaveNotices();
     return { ok: true, name: newFile.name };
@@ -365,41 +641,66 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
    * @memberof module:components/CodeEditor/main~
    */
   function renameFile(oldName, rawNewName) {
-
-    //Check this before any possible ok returns.  Note to Bearkirb: If statement forest could be trimmed later.
+    //Check this before any possible ok returns.  Note to Bearkirb: If statement forest could be trimmed later. --it is later and I still haven't saddddd
     if (isShaderMode && !/\.glsl$/i.test(rawNewName.trim())) {
-      return { ok: false, error: 'Shader passes must use the .glsl file extension.' };
+      return {
+        ok: false,
+        error: 'Shader passes must use the .glsl file extension.',
+      };
+    }
+    //remembered this time.
+    if (isCppMode && !CPP_FILE_RE.test(rawNewName.trim())) {
+      return { ok: false, error: CPP_FILE_ERROR };
+    }
+    if (isWatMode && !/\.wat$/i.test(rawNewName.trim())) {
+      return {
+        ok: false,
+        error: 'WAT modules must use the .wat file extension.',
+      };
     }
 
     if (oldName.toLowerCase() === entryFile.toLowerCase()) {
-      return { ok: false, error: `The entry file "${entryFile}" cannot be renamed.` };
+      return {
+        ok: false,
+        error: `The entry file "${entryFile}" cannot be renamed.`,
+      };
     }
 
     const normalized = normalizeFileName(rawNewName);
     if (!normalized.ok) return normalized;
 
-    if (normalized.name.toLowerCase() === oldName.toLowerCase() && normalized.name === oldName) {
+    if (
+      normalized.name.toLowerCase() === oldName.toLowerCase() &&
+      normalized.name === oldName
+    ) {
       return { ok: true, name: oldName };
     }
 
     const conflict = files.some(
-      file => file.name !== oldName && file.name.toLowerCase() === normalized.name.toLowerCase(),
+      (file) =>
+        file.name !== oldName &&
+        file.name.toLowerCase() === normalized.name.toLowerCase(),
     );
     if (conflict) {
-      return { ok: false, error: `A file named "${normalized.name}" already exists.` };
+      return {
+        ok: false,
+        error: `A file named "${normalized.name}" already exists.`,
+      };
     }
 
-    
-
-    setFiles(current =>
+    setFiles((current) =>
       sortFilesForTabs(
-        current.map(file => (file.name === oldName ? { ...file, name: normalized.name } : file)),
+        current.map((file) =>
+          file.name === oldName ? { ...file, name: normalized.name } : file,
+        ),
         entryFile,
       ),
     );
     if (activeFileName === oldName) setActiveFileName(normalized.name);
     if (previewEntry === oldName) {
-      setPreviewEntry(isHtmlFile(normalized.name) ? normalized.name : entryFile);
+      setPreviewEntry(
+        isHtmlFile(normalized.name) ? normalized.name : entryFile,
+      );
     }
     clearSaveNotices();
     return { ok: true, name: normalized.name };
@@ -414,12 +715,15 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
    */
   function deleteFile(fileName) {
     if (fileName.toLowerCase() === entryFile.toLowerCase()) {
-      return { ok: false, error: `The entry file "${entryFile}" cannot be deleted.` };
+      return {
+        ok: false,
+        error: `The entry file "${entryFile}" cannot be deleted.`,
+      };
     }
 
-    const index = files.findIndex(file => file.name === fileName);
+    const index = files.findIndex((file) => file.name === fileName);
     if (index === -1) return { ok: true };
-    const next = files.filter(file => file.name !== fileName);
+    const next = files.filter((file) => file.name !== fileName);
 
     setFiles(next);
     if (activeFileName === fileName) {
@@ -453,7 +757,7 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
    */
   function restartProgram() {
     flushPreview(previewInput);
-    setPreviewVersion(version => version + 1);
+    setPreviewVersion((version) => version + 1);
   }
 
   /**
@@ -472,19 +776,36 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
     saveInProgress.current = true;
     try {
       await saveProgram({
-        session, project, supabase,
+        session,
+        project,
+        supabase,
 
-        previewRef, editorTitle,
+        previewRef,
+        cppRef,
+        editorTitle,
         liveCode: buildPreviewCode(previewInput),
-        editedSource, jsRenderer, shouldSaveAsSpinOff: spinoff,
+        editedSource,
+        jsRenderer,
+        shouldSaveAsSpinOff: spinoff,
 
         // Without these, saving an HTML project flattened every file into one bundled page.
-        editedFiles: projectType !== 'js' ? (isShaderMode ? savedShaderProjectFiles : files) : undefined,
+        editedFiles:
+          projectType !== 'js'
+            ? isShaderMode
+              ? savedShaderProjectFiles
+              : files
+            : undefined,
         shaderBufferOptions: isShaderMode ? shaderBufferOptions : undefined,
         entryFile,
 
-        setSavingProject, setSaveProjectError, setSaveProjectStatus, setProject, editorReady, uploadThumbnail: uploadDataUrl, setEditorTitle,
-        navigate: path => navigate(path, { state: { saved: true } }),
+        setSavingProject,
+        setSaveProjectError,
+        setSaveProjectStatus,
+        setProject,
+        editorReady,
+        uploadThumbnail: uploadDataUrl,
+        setEditorTitle,
+        navigate: (path) => navigate(path, { state: { saved: true } }),
       });
     } finally {
       saveInProgress.current = false;
@@ -493,26 +814,44 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
 
   useLayoutEffect(() => {
     saveShortcutRef.current = () => {
-      const isOwner = Boolean(currentUserId && currentUserId === project?.author_id);
-      const isContributor = Boolean(currentUserId && project?.project_contributors?.some(
-        contributor => contributor.user_id === currentUserId
-      ));
-      if (editorReady && (project?.newly_made || isOwner || isContributor)) void save();
+      const userId = session?.user?.id;
+      const isOwner = Boolean(userId && userId === project?.author_id);
+      const isContributor = Boolean(
+        userId &&
+        project?.project_contributors?.some(
+          (contributor) => contributor.user_id === userId,
+        ),
+      );
+      if (editorReady && (project?.newly_made || isOwner || isContributor))
+        void save();
     };
   });
 
   const saveFromShortcut = useCallback(() => saveShortcutRef.current(), []);
 
   useEffect(() => {
-    const onKeyDown = event => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey
-        || !(event.code === 'KeyS' || event.key?.toLowerCase() === 's' || event.key === '\u0013')) return;
+    const onKeyDown = (event) => {
+      if (
+        !(event.ctrlKey || event.metaKey) ||
+        event.altKey ||
+        event.shiftKey ||
+        !(
+          event.code === 'KeyS' ||
+          event.key?.toLowerCase() === 's' ||
+          event.key === '\u0013'
+        )
+      )
+        return;
       event.preventDefault();
       event.stopImmediatePropagation();
       if (!event.repeat) saveFromShortcut();
     };
-    const onPreviewSave = event => {
-      if (event.data?.type !== 'clover:save-program' || !previewRef.current?.isMessageFromPreview(event.source)) return;
+    const onPreviewSave = (event) => {
+      if (
+        event.data?.type !== 'clover:save-program' ||
+        !previewRef.current?.isMessageFromPreview(event.source)
+      )
+        return;
       saveFromShortcut();
     };
     window.addEventListener('keydown', onKeyDown, true);
@@ -525,7 +864,14 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
 
   return (
     <div>
-      <Heading project={{ ...project, title: editorTitle }} setProject={setProject} currentUserId={currentUserId} documentation={documentation} setProjectActionError={setProjectActionError} contestRules={contestRules} />
+      <Heading
+        project={{ ...project, title: editorTitle }}
+        setProject={setProject}
+        currentUserId={currentUserId}
+        documentation={documentation}
+        setProjectActionError={setProjectActionError}
+        contestRules={contestRules}
+      />
       <Workspace
         type={projectType}
         data={{
@@ -533,12 +879,16 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
           setEditorTitle,
           editorReady,
           saveFromShortcut,
+          autoPreview,
+          setAutoPreview: isCppMode ? undefined : setAutoPreview,
+          allowFullscreen: !isCppMode,
           editedSource,
           setEditedSource,
           setSaveProjectError,
           setSaveProjectStatus,
           previewVersion,
           previewRef,
+          cppRef,
           projectId: project?.id,
           viewerId: currentUserId,
           liveCode,
@@ -546,12 +896,32 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
           files,
           entryFile,
           activeFileName,
-          hiddenFileNames,
-          lockedFileNames: isShaderMode ? ['image.glsl'] : [],
+          hiddenFileNames, // I mean this is getting silly, but not super necessary to fix rn.  Soon, next hting I swear.
+          lockedFileNames: isShaderMode
+            ? ['image.glsl']
+            : isWatMode || isCppMode
+              ? [entryFile]
+              : [],
           allowFileAdd: true,
-          fileAddTitle: isShaderMode ? 'Add a GLSL buffer pass' : undefined,
-          fileNamePlaceholder: isShaderMode ? 'buffer-name.glsl' : undefined,
-          editorLabel: isShaderMode ? 'GLSL ES 3' : undefined,
+          fileAddTitle: isShaderMode
+            ? 'Add a GLSL buffer pass'
+            : isWatMode
+              ? 'Add a WAT module (.wat)'
+              : isCppMode
+                ? 'Add a C++ source or header file'
+                : undefined,
+          fileNamePlaceholder: isShaderMode
+            ? 'buffer-name.glsl'
+            : isWatMode
+              ? 'module.wat'
+              : isCppMode
+                ? 'utils.cpp'
+                : undefined,
+          editorLabel: isShaderMode
+            ? 'GLSL ES 3'
+            : isCppMode
+              ? 'C++'
+              : undefined,
           shaderAssets: isShaderMode ? SHADER_ASSETS : [],
           shaderBufferOptions,
           setShaderBufferOptions,
@@ -572,15 +942,27 @@ export default function CodeEditor({ project, setProject, projectTab, setProject
       >
         <ActionBar
           data={{
-            project, setProject, projectTab, setProjectTab, onApply: settings => {
+            project,
+            setProject,
+            projectTab,
+            setProjectTab,
+            onApply: (settings) => {
               if (settings.title !== undefined) setEditorTitle(settings.title);
-              setProject(current => ({ ...current, ...settings }));
+              setProject((current) => ({ ...current, ...settings }));
             },
-            helpRequestCallbackRef, savingProject, save, editorReady, restartProgram, documentation,
-            saveProjectError, saveProjectStatus,
+            helpRequestCallbackRef,
+            savingProject,
+            save,
+            editorReady,
+            documentation,
+            restartProgram: isCppMode ? undefined : restartProgram,
+            saveProjectError,
+            saveProjectStatus,
           }}
         />
-        {saveSignInOpen && !session?.user?.id && <SaveSignInPrompt onClose={closeSaveSignIn} />}
+        {saveSignInOpen && !session?.user?.id && (
+          <SaveSignInPrompt onClose={closeSaveSignIn} />
+        )}
       </Workspace>
     </div>
   );

@@ -2,17 +2,22 @@
  * Profile editing and avatar unlocks.
  * @module pages/EditProfile
  */
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import ProfileAvatar from '../components/ProfileAvatar'
-import { useAuth } from '../lib/AuthContext'
-import { supabase } from '../lib/supabase'
-import { contentId, contentRequest } from '../lib/content-api'
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import ProfileAvatar from '../components/ProfileAvatar';
+import { useAuth } from '../lib/AuthContext';
+import { supabase } from '../lib/supabase';
+import { contentId, contentRequest } from '../lib/content-api';
 import EditProfileIcon from '../components/EditProfileIcon';
 import EditProfileSkeleton from '../components/EditProfileSkeleton';
-import { avatarOptions, avatarUnlocks, isAvatarUnlocked, unlockHint } from '../lib/avatars'
+import {
+  avatarOptions,
+  avatarUnlocks,
+  isAvatarUnlocked,
+  unlockHint,
+} from '../lib/avatars';
 
-import { DEFAULT_AVATAR_VALUE } from '../lib/avatars'
+import { DEFAULT_AVATAR_VALUE } from '../lib/avatars';
 const defaultAvatar = DEFAULT_AVATAR_VALUE;
 
 const avatarColors = ['Blue', 'Red', 'Green', 'Purple', 'Yellow', 'Orange'];
@@ -21,7 +26,7 @@ const avatarColors = ['Blue', 'Red', 'Green', 'Purple', 'Yellow', 'Orange'];
  * @param {string} id Avatar preset ID.
  * @returns {string|undefined}
  */
-const colorOf = id => avatarColors.find(c => id.endsWith(c));
+const colorOf = (id) => avatarColors.find((c) => id.endsWith(c));
 
 const avatarGroups = (() => {
   const map = new Map();
@@ -33,42 +38,54 @@ const avatarGroups = (() => {
     map.get(base).push({ ...option, color });
   }
   return [...map.entries()].map(([base, variants]) => {
-    variants.sort((a, b) => avatarColors.indexOf(a.color) - avatarColors.indexOf(b.color));
+    variants.sort(
+      (a, b) => avatarColors.indexOf(a.color) - avatarColors.indexOf(b.color),
+    );
     const label = base
       .replace(/[^a-zA-Z0-9]+/g, ' ')
       .replace(/([a-z])([A-Z])/g, '$1 $2')
       .trim()
-      .replace(/^./, c => c.toUpperCase());
+      .replace(/^./, (c) => c.toUpperCase());
     return { base, label, variants };
   });
 })();
 
 // Evolution lines: stages shown in order, no colors
 const evolutionFamilies = [
-  { base: 'hivemind', label: 'Hivemind', ids: ['buzzlet', 'bumblet', 'hivemind'] },
+  {
+    base: 'hivemind',
+    label: 'Hivemind',
+    ids: ['buzzlet', 'bumblet', 'hivemind'],
+  },
   { base: 'tusker', label: 'Tusker', ids: ['grubling', 'grub', 'tusker'] },
-  { base: 'beautifly', label: 'Beautifly', ids: ['catterflee', 'podapillar', 'beautifly'] },
+  {
+    base: 'beautifly',
+    label: 'Beautifly',
+    ids: ['catterflee', 'podapillar', 'beautifly'],
+  },
 ];
 
 /**
  * Evolution lines as avatar groups, with variants kept in stage order.
  * @type {Object[]}
  */
-const evolutionGroups = evolutionFamilies.map(family => ({
+const evolutionGroups = evolutionFamilies.map((family) => ({
   base: family.base,
   label: family.label,
   stages: true,
   variants: family.ids
-    .map(id => avatarOptions.find(option => option.id === id))
+    .map((id) => avatarOptions.find((option) => option.id === id))
     .filter(Boolean)
-    .map(option => ({ ...option, caption: option.label })),
+    .map((option) => ({ ...option, caption: option.label })),
 }));
 
 /**
  * Color groups followed by evolution groups, without empty ones.
  * @type {Object[]}
  */
-const allGroups = [...avatarGroups, ...evolutionGroups].filter(g => g.variants.length > 0);
+const allGroups = [...avatarGroups, ...evolutionGroups].filter(
+  (g) => g.variants.length > 0,
+);
 /**
  * Votes and distinct repliers for the user's well-voted comments.
  * @param {string} userId
@@ -77,24 +94,31 @@ const allGroups = [...avatarGroups, ...evolutionGroups].filter(g => g.variants.l
  * @memberof module:pages/EditProfile~
  */
 async function loadCommentStats(userId) {
-  const { data: mine, error } = await supabase.from('project_comments')
+  const { data: mine, error } = await supabase
+    .from('project_comments')
     .select('id,upvotes,downvotes')
     .eq('author_id', userId)
     .gte('upvotes', avatarUnlocks.grub.commentVotes);
   if (error) throw error;
   if (!mine.length) return [];
 
-  const { data: replies, error: replyError } = await supabase.from('project_comments')
+  const { data: replies, error: replyError } = await supabase
+    .from('project_comments')
     .select('parent_id,author_id')
-    .in('parent_id', mine.map(comment => comment.id))
+    .in(
+      'parent_id',
+      mine.map((comment) => comment.id),
+    )
     .neq('author_id', userId);
   if (replyError) throw replyError;
 
-  return mine.map(comment => ({
+  return mine.map((comment) => ({
     votes: comment.upvotes - comment.downvotes,
-    repliers: new Set(replies
-      .filter(reply => reply.parent_id === comment.id)
-      .map(reply => reply.author_id)).size,
+    repliers: new Set(
+      replies
+        .filter((reply) => reply.parent_id === comment.id)
+        .map((reply) => reply.author_id),
+    ).size,
   }));
 }
 /**
@@ -112,10 +136,13 @@ function isEarned(rule, { userId, createdAt, projects, comments }) {
   }
   if (rule.repliers) {
     // one comment must meet both numbers
-    return comments.some(c => c.votes >= rule.commentVotes && c.repliers >= rule.repliers);
+    return comments.some(
+      (c) => c.votes >= rule.commentVotes && c.repliers >= rule.repliers,
+    );
   }
-  return projects.slice(0, rule.rank).some(p =>
-    p.profiles?.id === userId && p.vote_count >= rule.votes);
+  return projects
+    .slice(0, rule.rank)
+    .some((p) => p.profiles?.id === userId && p.vote_count >= rule.votes);
 }
 
 /**
@@ -130,12 +157,21 @@ async function loadUnlockStats(userId) {
   if (authError) throw authError;
   const saved = auth.user.user_metadata?.unlocked_avatars ?? [];
 
-  const { items: projects } = await contentRequest('/api/v2/discovery/projects?page=1&sort=hot');
+  const { items: projects } = await contentRequest(
+    '/api/v2/discovery/projects?page=1&sort=hot',
+  );
 
   const comments = await loadCommentStats(userId);
-  const stats = { userId, createdAt: auth.user.created_at, projects: projects.slice(0, 4), comments };
+  const stats = {
+    userId,
+    createdAt: auth.user.created_at,
+    projects: projects.slice(0, 4),
+    comments,
+  };
 
-  const earned = Object.keys(avatarUnlocks).filter(id => isEarned(avatarUnlocks[id], stats));
+  const earned = Object.keys(avatarUnlocks).filter((id) =>
+    isEarned(avatarUnlocks[id], stats),
+  );
   const unlocked = [...new Set([...saved, ...earned])];
   if (unlocked.length > saved.length) {
     const { error: saveError } = await supabase.auth.updateUser({
@@ -145,7 +181,6 @@ async function loadUnlockStats(userId) {
   }
   return unlocked;
 }
-
 
 /**
  * The edit profile page.
@@ -178,9 +213,13 @@ export default function EditProfile() {
     if (!userId) return;
     let active = true;
     loadUnlockStats(userId)
-      .then(stats => { if (active) setUnlockStats(stats); })
-      .catch(error => console.error('Could not load unlock stats', error));
-    return () => { active = false; };
+      .then((stats) => {
+        if (active) setUnlockStats(stats);
+      })
+      .catch((error) => console.error('Could not load unlock stats', error));
+    return () => {
+      active = false;
+    };
   }, [userId]);
 
   /**
@@ -209,7 +248,7 @@ export default function EditProfile() {
    * @memberof module:pages/EditProfile~
    */
   function chooseAvatar(option) {
-    setProfile(current => ({ ...current, avatar_url: option.value }));
+    setProfile((current) => ({ ...current, avatar_url: option.value }));
     setSaved(false);
     closePicker();
   }
@@ -231,11 +270,15 @@ export default function EditProfile() {
    */
   function displayVariant(group) {
     if (group.stages) return group.variants.at(-1);
-    const key = Object.keys(listColors).find(k => group.base.toLowerCase().includes(k));
+    const key = Object.keys(listColors).find((k) =>
+      group.base.toLowerCase().includes(k),
+    );
     const color = key ? listColors[key] : 'Blue';
-    return group.variants.find(v => v.color === color)
-      ?? group.variants.find(v => v.color === 'Blue')
-      ?? group.variants[0];
+    return (
+      group.variants.find((v) => v.color === color) ??
+      group.variants.find((v) => v.color === 'Blue') ??
+      group.variants[0]
+    );
   }
   useEffect(() => {
     if (!pickerOpen) return;
@@ -273,9 +316,15 @@ export default function EditProfile() {
 
       try {
         const [{ data, error: queryError }, savedContent] = await Promise.all([
-          supabase.from('profiles').select('username,bio,avatar_url')
-            .eq('id', session.user.id).maybeSingle(),
-          contentRequest(`/api/v2/profiles/${contentId(session.user.id)}/content`, { session }),
+          supabase
+            .from('profiles')
+            .select('username,bio,avatar_url')
+            .eq('id', session.user.id)
+            .maybeSingle(),
+          contentRequest(
+            `/api/v2/profiles/${contentId(session.user.id)}/content`,
+            { session },
+          ),
         ]);
 
         if (!active) return;
@@ -289,7 +338,7 @@ export default function EditProfile() {
           setError('');
           setProfile({
             username: data.username ?? '',
-            bio: savedContent.hasContent ? savedContent.bio : data.bio ?? '',
+            bio: savedContent.hasContent ? savedContent.bio : (data.bio ?? ''),
             avatar_url: data.avatar_url ?? defaultAvatar,
           });
         }
@@ -297,7 +346,9 @@ export default function EditProfile() {
         setLoadedForUser(session.user.id);
       } catch (loadError) {
         if (!active) return;
-        setError(`Couldn’t load your profile: ${loadError instanceof Error ? loadError.message : String(loadError)}`);
+        setError(
+          `Couldn’t load your profile: ${loadError instanceof Error ? loadError.message : String(loadError)}`,
+        );
         setProfile({ username: '', bio: '', avatar_url: defaultAvatar });
         setLoading(false);
         setLoadedForUser(session.user.id);
@@ -305,7 +356,9 @@ export default function EditProfile() {
     }
 
     void loadProfile();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [authLoading, session]);
 
   /**
@@ -320,7 +373,9 @@ export default function EditProfile() {
 
     const username = profile.username.trim();
     if (!/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
-      setError('Username must be 3–24 characters and use only letters, numbers, or underscores.');
+      setError(
+        'Username must be 3–24 characters and use only letters, numbers, or underscores.',
+      );
       setSaved(false);
       return;
     }
@@ -331,7 +386,8 @@ export default function EditProfile() {
     setSaved(false);
     try {
       const usernamePattern = username.replace(/[\\%_]/g, '\\$&');
-      const { data: matches, error: checkError } = await supabase.from('profiles')
+      const { data: matches, error: checkError } = await supabase
+        .from('profiles')
         .select('id')
         .ilike('username', usernamePattern)
         .neq('id', session.user.id)
@@ -342,7 +398,8 @@ export default function EditProfile() {
       } else if (matches?.length) {
         setError('That username is already taken.');
       } else {
-        const { data, error: updateError } = await supabase.from('profiles')
+        const { data, error: updateError } = await supabase
+          .from('profiles')
           .update({
             username,
             avatar_url: profile.avatar_url,
@@ -352,23 +409,29 @@ export default function EditProfile() {
           .single();
 
         if (updateError) {
-          setError(updateError.code === '23505'
-            ? 'That username is already taken.'
-            : `Couldn’t save your profile: ${updateError.message}`);
+          setError(
+            updateError.code === '23505'
+              ? 'That username is already taken.'
+              : `Couldn’t save your profile: ${updateError.message}`,
+          );
         } else if (!data) {
           setError('Profile not updated.');
         } else {
           await contentRequest('/api/v2/me/profile-content', {
-            method: 'PUT', session, body: { bio: profile.bio.trim() },
+            method: 'PUT',
+            session,
+            body: { bio: profile.bio.trim() },
           });
-          setProfile(current => ({ ...current, username }));
+          setProfile((current) => ({ ...current, username }));
           setSaved(true);
           refreshProfile();
           navigate(`/profile/${session.user.id}`);
         }
       }
     } catch (saveError) {
-      setError(`Couldn’t save your profile: ${saveError instanceof Error ? saveError.message : String(saveError)}`);
+      setError(
+        `Couldn’t save your profile: ${saveError instanceof Error ? saveError.message : String(saveError)}`,
+      );
     } finally {
       setSaving(false);
     }
@@ -383,7 +446,9 @@ export default function EditProfile() {
         <section className="profile-form-card profile-signin">
           <h1>Sign in</h1>
           <div className="profile-signin-actions">
-            <Link className="button-primary" to="/login">Log in</Link>
+            <Link className="button-primary" to="/login">
+              Log in
+            </Link>
           </div>
         </section>
       </main>
@@ -393,7 +458,9 @@ export default function EditProfile() {
   return (
     <>
       <main className="profile-page">
-        <Link className="back-link" to={`/profile/${session.user.id}`}>Profile</Link>
+        <Link className="back-link" to={`/profile/${session.user.id}`}>
+          Profile
+        </Link>
         <section className="profile-form-card">
           <div className="profile-form-heading">
             <h1>Edit profile</h1>
@@ -421,8 +488,11 @@ export default function EditProfile() {
                     pattern="[A-Za-z0-9_]{3,24}"
                     required
                     value={profile.username}
-                    onChange={event => {
-                      setProfile(current => ({ ...current, username: event.target.value }));
+                    onChange={(event) => {
+                      setProfile((current) => ({
+                        ...current,
+                        username: event.target.value,
+                      }));
                       setSaved(false);
                     }}
                   />
@@ -434,8 +504,11 @@ export default function EditProfile() {
                     maxLength={160}
                     rows={4}
                     value={profile.bio}
-                    onChange={event => {
-                      setProfile(current => ({ ...current, bio: event.target.value }));
+                    onChange={(event) => {
+                      setProfile((current) => ({
+                        ...current,
+                        bio: event.target.value,
+                      }));
                       setSaved(false);
                     }}
                   />
@@ -444,13 +517,36 @@ export default function EditProfile() {
               </div>
             </div>
 
-            {error && <p className="profile-form-message profile-form-error" role="alert">{error}</p>}
-            {saved && <p className="profile-form-message profile-form-success" role="status">Saved.</p>}
+            {error && (
+              <p
+                className="profile-form-message profile-form-error"
+                role="alert"
+              >
+                {error}
+              </p>
+            )}
+            {saved && (
+              <p
+                className="profile-form-message profile-form-success"
+                role="status"
+              >
+                Saved.
+              </p>
+            )}
             <div className="profile-form-actions">
-              <button className="button-primary" disabled={saving} type="submit">
+              <button
+                className="button-primary"
+                disabled={saving}
+                type="submit"
+              >
                 {saving ? 'Saving…' : 'Save'}
               </button>
-              <Link className="button-secondary" to={`/profile/${session.user.id}`}>Cancel</Link>
+              <Link
+                className="button-secondary"
+                to={`/profile/${session.user.id}`}
+              >
+                Cancel
+              </Link>
             </div>
           </form>
         </section>
@@ -463,9 +559,16 @@ export default function EditProfile() {
             role="dialog"
             aria-modal="true"
             aria-label="Choose an avatar"
-            onClick={event => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
           >
-            <button type="button" className="avatar-modal-close" onClick={closePicker} aria-label="Close">×</button>
+            <button
+              type="button"
+              className="avatar-modal-close"
+              onClick={closePicker}
+              aria-label="Close"
+            >
+              ×
+            </button>
 
             {expandedGroup ? (
               <div className="avatar-expanded">
@@ -480,8 +583,12 @@ export default function EditProfile() {
                   </button>
                   <h2>{expandedGroup.label}</h2>
                 </div>
-                <div className="avatar-variants" role="group" aria-label="Avatar colors">
-                  {expandedGroup.variants.map(option => {
+                <div
+                  className="avatar-variants"
+                  role="group"
+                  aria-label="Avatar colors"
+                >
+                  {expandedGroup.variants.map((option) => {
                     const locked = !isAvatarUnlocked(option.id, unlockStats);
                     const name = `${option.caption ?? option.color} ${expandedGroup.label}`;
                     return (
@@ -489,7 +596,11 @@ export default function EditProfile() {
                         type="button"
                         key={option.id}
                         disabled={locked}
-                        aria-label={locked ? `${name}, locked: ${unlockHint(option.id)}` : `Choose ${name}`}
+                        aria-label={
+                          locked
+                            ? `${name}, locked: ${unlockHint(option.id)}`
+                            : `Choose ${name}`
+                        }
                         aria-pressed={profile.avatar_url === option.value}
                         className={`avatar-option avatar-variant${profile.avatar_url === option.value ? ' is-selected' : ''}`}
                         onClick={() => chooseAvatar(option)}
@@ -503,11 +614,17 @@ export default function EditProfile() {
                 </div>
               </div>
             ) : (
-              <div className="avatar-options" role="group" aria-label="Avatar choices">
-                {allGroups.map(group => {
+              <div
+                className="avatar-options"
+                role="group"
+                aria-label="Avatar choices"
+              >
+                {allGroups.map((group) => {
                   const shown = displayVariant(group);
                   if (!shown) return null;
-                  const isSelected = group.variants.some(v => v.value === profile.avatar_url);
+                  const isSelected = group.variants.some(
+                    (v) => v.value === profile.avatar_url,
+                  );
                   return (
                     <button
                       type="button"

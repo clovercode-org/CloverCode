@@ -10,7 +10,12 @@ import { discussionCategory } from '../../lib/discussionLinks';
 import { supabase } from '../../lib/supabase';
 import ProjectSectionSkeleton from '../../components/ProjectSectionSkeleton';
 import { buildThreads, sortThreads } from '../../lib/discussions';
-import { createComment, removeComment, setCommentPin, updateComment } from '../../lib/comment-actions';
+import {
+  createComment,
+  removeComment,
+  setCommentPin,
+  updateComment,
+} from '../../lib/comment-actions';
 import { saveCommentVote } from '../../lib/comment-votes';
 import { loadProjectComments } from '../../lib/community-comments';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -23,8 +28,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
  */
 function getFocusedCommentId(search) {
   const params = new URLSearchParams(search);
-  const cmt = params.get("comment");
-  
+  const cmt = params.get('comment');
+
   return cmt;
 }
 
@@ -69,30 +74,54 @@ export default function Discussion({
   const linkKey = `${project?.id}:${location.key}:${focusId ?? ''}`;
   const [tabChoice, setTabChoice] = useState(null);
   const [resolvedLink, setResolvedLink] = useState(null);
-  const discussionTab = tabChoice?.key === linkKey ? tabChoice.tab
-    : resolvedLink?.key === linkKey ? resolvedLink.tab : discussionCategory(hintedCategory);
-  const setDiscussionTab = useCallback(tab => setTabChoice({ key: linkKey, tab }), [linkKey, setTabChoice]);
+  const discussionTab =
+    tabChoice?.key === linkKey
+      ? tabChoice.tab
+      : resolvedLink?.key === linkKey
+        ? resolvedLink.tab
+        : discussionCategory(hintedCategory);
+  const setDiscussionTab = useCallback(
+    (tab) => setTabChoice({ key: linkKey, tab }),
+    [linkKey, setTabChoice],
+  );
   const focusedRef = useRef(null);
-  const onFocusedLoaded = useCallback((element, commentId, setHighlighted) => {
-    const key = `${linkKey}:${commentId}`;
-    if (focusedRef.current === key) return;
-    focusedRef.current = key;
-    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setHighlighted(true);
-  }, [linkKey]);
+  const onFocusedLoaded = useCallback(
+    (element, commentId, setHighlighted) => {
+      const key = `${linkKey}:${commentId}`;
+      if (focusedRef.current === key) return;
+      focusedRef.current = key;
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setHighlighted(true);
+    },
+    [linkKey],
+  );
 
   useEffect(() => {
     if (!focusId || hintedCategory || !project?.id) return;
     let active = true;
     // Older links contain only an ID; discover which discussion contains it.
-    const legacy = supabase.from('project_comments').select('category')
-      .eq('id', focusId).eq('project_id', project.id).maybeSingle();
-    const fresh = contentRequest(`/api/v2/comments/${contentId(focusId)}`, { session }).catch(() => null);
-    void Promise.all([Promise.resolve(legacy).catch(() => null), fresh]).then(([old, newer]) => {
-      const row = old?.data || newer?.comment || newer;
-      if (active && row?.category) setResolvedLink({ key: linkKey, tab: discussionCategory(row.category) });
-    });
-    return () => { active = false; };
+    const legacy = supabase
+      .from('project_comments')
+      .select('category')
+      .eq('id', focusId)
+      .eq('project_id', project.id)
+      .maybeSingle();
+    const fresh = contentRequest(`/api/v2/comments/${contentId(focusId)}`, {
+      session,
+    }).catch(() => null);
+    void Promise.all([Promise.resolve(legacy).catch(() => null), fresh]).then(
+      ([old, newer]) => {
+        const row = old?.data || newer?.comment || newer;
+        if (active && row?.category)
+          setResolvedLink({
+            key: linkKey,
+            tab: discussionCategory(row.category),
+          });
+      },
+    );
+    return () => {
+      active = false;
+    };
   }, [focusId, hintedCategory, project?.id, session, linkKey]);
   const [commentSort, setCommentSort] = useState('recent');
   const [submittingComment, setSubmittingComment] = useState(false);
@@ -101,23 +130,44 @@ export default function Discussion({
   const [replyText, setReplyText] = useState('');
   const [deletingCommentId, setDeletingCommentId] = useState('');
   const [discussionActionError, setDiscussionActionError] = useState('');
-  const [discussionData, setDiscussionData] = useState({ hasLoaded: false, comments: [], error: '' });
-  const [moderatorCheck, setModeratorCheck] = useState({ hasLoaded: false, isModerator: false, error: '' });
+  const [discussionData, setDiscussionData] = useState({
+    hasLoaded: false,
+    comments: [],
+    error: '',
+  });
+  const [moderatorCheck, setModeratorCheck] = useState({
+    hasLoaded: false,
+    isModerator: false,
+    error: '',
+  });
   const [discussionRefresh, setDiscussionRefresh] = useState(0);
   const userInfoCache = useRef({});
   const discussionSectionRef = useRef({});
 
   const discussionKey = `${project?.id}:${discussionTab}`;
-  const comments = useMemo(() => discussionData.key === discussionKey ? discussionData.comments : [], [discussionData, discussionKey]);
+  const comments = useMemo(
+    () => (discussionData.key === discussionKey ? discussionData.comments : []),
+    [discussionData, discussionKey],
+  );
   const threads = useMemo(() => buildThreads(comments), [comments]);
-  const sortedThreads = useMemo(() => sortThreads(threads, commentSort), [threads, commentSort]);
+  const sortedThreads = useMemo(
+    () => sortThreads(threads, commentSort),
+    [threads, commentSort],
+  );
 
   const isProjectOwner = project?.author_id === session?.user.id;
-  const canPinComments = isProjectOwner, canStartHelpRequest = isProjectOwner;
-  const commentsLoading = Boolean(project?.is_published && (!discussionData.hasLoaded || discussionData.key !== discussionKey));
-  const discussionLoadError = discussionData.key === discussionKey ? discussionData.error : '';
+  const canPinComments = isProjectOwner,
+    canStartHelpRequest = isProjectOwner;
+  const commentsLoading = Boolean(
+    project?.is_published &&
+    (!discussionData.hasLoaded || discussionData.key !== discussionKey),
+  );
+  const discussionLoadError =
+    discussionData.key === discussionKey ? discussionData.error : '';
   const discussionError = discussionActionError || discussionLoadError;
-  const isModerator = Boolean(moderatorCheck.hasLoaded && moderatorCheck.isModerator);
+  const isModerator = Boolean(
+    moderatorCheck.hasLoaded && moderatorCheck.isModerator,
+  );
   const moderatorError = moderatorCheck.hasLoaded ? moderatorCheck.error : '';
 
   useEffect(() => {
@@ -125,7 +175,7 @@ export default function Discussion({
     let active = true;
 
     loadProjectComments(project.id, discussionTab, session)
-      .then(comments => {
+      .then((comments) => {
         if (!active) return;
         setDiscussionData({
           key: `${project.id}:${discussionTab}`,
@@ -134,23 +184,33 @@ export default function Discussion({
           error: '',
         });
       })
-      .catch(loadError => {
+      .catch((loadError) => {
         if (!active) return;
         setDiscussionData({
           key: `${project.id}:${discussionTab}`,
           hasLoaded: true,
           comments: [],
-          error: loadError instanceof Error ? loadError.message : String(loadError),
+          error:
+            loadError instanceof Error ? loadError.message : String(loadError),
         });
       });
-    return () => { active = false; };
-  }, [project?.is_published, project?.id, discussionTab, discussionRefresh, session]);
+    return () => {
+      active = false;
+    };
+  }, [
+    project?.is_published,
+    project?.id,
+    discussionTab,
+    discussionRefresh,
+    session,
+  ]);
 
   useEffect(() => {
     if (!session?.user.id) return;
     let active = true;
 
-    supabase.rpc('is_project_moderator')
+    supabase
+      .rpc('is_project_moderator')
       .then(({ data, error: queryError }) => {
         if (!active) return;
         setModeratorCheck({
@@ -159,16 +219,21 @@ export default function Discussion({
           error: queryError?.message ?? '',
         });
       })
-      .catch(checkError => {
+      .catch((checkError) => {
         if (active) {
           setModeratorCheck({
             hasLoaded: true,
             isModerator: false,
-            error: checkError instanceof Error ? checkError.message : String(checkError),
+            error:
+              checkError instanceof Error
+                ? checkError.message
+                : String(checkError),
           });
         }
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [session]);
 
   // Switches to the help tab and scrolls to it
@@ -179,7 +244,10 @@ export default function Discussion({
     setReplyText('');
     setDiscussionActionError('');
     window.requestAnimationFrame(() => {
-      discussionSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      discussionSectionRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
     });
   }, [setDiscussionTab]);
 
@@ -187,7 +255,8 @@ export default function Discussion({
     if (!helpRequestCallbackRef) return;
     helpRequestCallbackRef.current = openHelpRequest;
     return () => {
-      if (helpRequestCallbackRef.current === openHelpRequest) helpRequestCallbackRef.current = null;
+      if (helpRequestCallbackRef.current === openHelpRequest)
+        helpRequestCallbackRef.current = null;
     };
   }, [helpRequestCallbackRef, openHelpRequest]);
 
@@ -202,7 +271,7 @@ export default function Discussion({
   async function submitComment(event, isReply = false) {
     event.preventDefault();
     if (!session) {
-      navigate("/login");
+      navigate('/login');
       return;
     }
 
@@ -213,25 +282,38 @@ export default function Discussion({
 
     try {
       if (!profile || profile.userId !== session.user.id) {
-        setDiscussionActionError('Could not verify your account status. Please try again.');
+        setDiscussionActionError(
+          'Could not verify your account status. Please try again.',
+        );
         return;
       }
       if (profile.error) {
-        setDiscussionActionError(`Could not verify your account status: ${profile.error}`);
+        setDiscussionActionError(
+          `Could not verify your account status: ${profile.error}`,
+        );
         return;
       }
       if (profile.standing !== 'outstanding') {
-        setDiscussionActionError('Your account is suspended or banned and cannot post right now.');
+        setDiscussionActionError(
+          'Your account is suspended or banned and cannot post right now.',
+        );
         return;
       }
       await createComment({
-        projectId: project.id, parent: isReply ? replyTo : null,
-        category: isReply && replyTo
-          ? replyTo.category
-          : discussionTab === 'tips_thanks' ? 'tips' : discussionTab,
-        body, session, supabase, contentRequest,
+        projectId: project.id,
+        parent: isReply ? replyTo : null,
+        category:
+          isReply && replyTo
+            ? replyTo.category
+            : discussionTab === 'tips_thanks'
+              ? 'tips'
+              : discussionTab,
+        body,
+        session,
+        supabase,
+        contentRequest,
       });
-      setDiscussionRefresh(val => val + 1);
+      setDiscussionRefresh((val) => val + 1);
       if (isReply) {
         setReplyText('');
         setReplyTo(null);
@@ -239,7 +321,11 @@ export default function Discussion({
         setCommentText('');
       }
     } catch (insertError) {
-      setDiscussionActionError(insertError instanceof Error ? insertError.message : String(insertError));
+      setDiscussionActionError(
+        insertError instanceof Error
+          ? insertError.message
+          : String(insertError),
+      );
     } finally {
       setSubmittingComment(false);
     }
@@ -254,11 +340,13 @@ export default function Discussion({
    */
   function replyToComment(comment, thread = comment) {
     if (!session) {
-      navigate("/login");
+      navigate('/login');
       return;
     }
     setReplyTo(thread);
-    const author = Array.isArray(comment.profiles) ? comment.profiles[0] : comment.profiles;
+    const author = Array.isArray(comment.profiles)
+      ? comment.profiles[0]
+      : comment.profiles;
     setReplyText(author?.username ? `@${author.username} ` : '');
     window.requestAnimationFrame(() => {
       const input = document.getElementById(`reply-${thread.id}`);
@@ -284,13 +372,17 @@ export default function Discussion({
     setDiscussionActionError('');
     try {
       await removeComment(comment, session, supabase, contentRequest);
-      setDiscussionRefresh(version => version + 1);
+      setDiscussionRefresh((version) => version + 1);
     } catch (deleteError) {
-      setDiscussionActionError(deleteError instanceof Error ? deleteError.message : String(deleteError));
+      setDiscussionActionError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : String(deleteError),
+      );
       setDeletingCommentId('');
     }
   }
-  
+
   /**
    * Saves an edited comment for its author and refreshes the discussion data.
    * @param {Event} event
@@ -302,7 +394,13 @@ export default function Discussion({
    * @memberof module:pages/project-editor/Discussion~
    * @returns {Promise<void>}
    */
-  async function submitCommentEdit(event, comment, newText, setSubmittingEdit, setIsBeingEdited) {
+  async function submitCommentEdit(
+    event,
+    comment,
+    newText,
+    setSubmittingEdit,
+    setIsBeingEdited,
+  ) {
     event.preventDefault();
     const body = newText.trim();
     if (!body || comment.author_id !== session?.user.id) return;
@@ -312,9 +410,13 @@ export default function Discussion({
     try {
       await updateComment(comment, body, session, supabase, contentRequest);
       setIsBeingEdited(false);
-      setDiscussionRefresh(version => version + 1);
+      setDiscussionRefresh((version) => version + 1);
     } catch (updateError) {
-      setDiscussionActionError(updateError instanceof Error ? updateError.message : String(updateError));
+      setDiscussionActionError(
+        updateError instanceof Error
+          ? updateError.message
+          : String(updateError),
+      );
     } finally {
       setSubmittingEdit(false);
     }
@@ -331,7 +433,7 @@ export default function Discussion({
    */
   async function voteOnComment(comment, value, setPendingVote) {
     if (!session) {
-      navigate("/login");
+      navigate('/login');
       return;
     }
 
@@ -339,9 +441,11 @@ export default function Discussion({
     setDiscussionActionError('');
     try {
       await saveCommentVote(comment, value, session, supabase, contentRequest);
-      setDiscussionRefresh(version => version + 1);
+      setDiscussionRefresh((version) => version + 1);
     } catch (voteError) {
-      setDiscussionActionError(voteError instanceof Error ? voteError.message : String(voteError));
+      setDiscussionActionError(
+        voteError instanceof Error ? voteError.message : String(voteError),
+      );
     } finally {
       setPendingVote(false);
     }
@@ -362,9 +466,11 @@ export default function Discussion({
     setDiscussionActionError('');
     try {
       await setCommentPin(comment, session, supabase, contentRequest);
-      setDiscussionRefresh(version => version + 1);
+      setDiscussionRefresh((version) => version + 1);
     } catch (pinError) {
-      setDiscussionActionError(pinError instanceof Error ? pinError.message : String(pinError));
+      setDiscussionActionError(
+        pinError instanceof Error ? pinError.message : String(pinError),
+      );
     } finally {
       setPendingPin(false);
     }
@@ -372,8 +478,12 @@ export default function Discussion({
 
   return (
     <section className="discussion-section" ref={discussionSectionRef}>
-      <div className="discussion-tabs" role="tablist" aria-label="Project discussions">
-        {discussionTabs.map(tab => (
+      <div
+        className="discussion-tabs"
+        role="tablist"
+        aria-label="Project discussions"
+      >
+        {discussionTabs.map((tab) => (
           <button
             className={`discussion-tab${discussionTab === tab.id ? ' is-active' : ''}`}
             id={`discussion-tab-${tab.id}`}
@@ -394,39 +504,76 @@ export default function Discussion({
           </button>
         ))}
       </div>
-      <div className="discussion-content" id="discussion-content" role="tabpanel" aria-labelledby={`discussion-tab-${discussionTab}`}>
-        {discussionError && <p className="discussion-error" role="alert">{discussionError}</p>}
-        {moderatorError && <p className="discussion-error" role="alert">Moderator check failed: {moderatorError}</p>}
-        {session
-          ? (discussionTab !== 'help' || canStartHelpRequest)
-            ? <Comment
+      <div
+        className="discussion-content"
+        id="discussion-content"
+        role="tabpanel"
+        aria-labelledby={`discussion-tab-${discussionTab}`}
+      >
+        {discussionError && (
+          <p className="discussion-error" role="alert">
+            {discussionError}
+          </p>
+        )}
+        {moderatorError && (
+          <p className="discussion-error" role="alert">
+            Moderator check failed: {moderatorError}
+          </p>
+        )}
+        {session ? (
+          discussionTab !== 'help' || canStartHelpRequest ? (
+            <Comment
               profile={profile}
               comment={{ author_id: session.user.id }}
               userInfoCache={userInfoCache}
               isForm
               form={{
-                formPrompt: discussionTab === 'questions' ? 'Ask a question' : (
-                  discussionTab === 'help' ? 'Request help' : 'Add a comment'),
-                formAriaLabel: discussionTab === 'questions' ? 'Ask a question' : (
-                  discussionTab === 'help' ? 'Request help' : 'Write a comment'),
-                formId: "project-comment-input",
-                formPlaceholder: discussionTab === 'questions' ? 'Ask a question…' : (
-                  discussionTab === 'help' ? 'Describe what you need help with…' : 'Write a comment…'),
+                formPrompt:
+                  discussionTab === 'questions'
+                    ? 'Ask a question'
+                    : discussionTab === 'help'
+                      ? 'Request help'
+                      : 'Add a comment',
+                formAriaLabel:
+                  discussionTab === 'questions'
+                    ? 'Ask a question'
+                    : discussionTab === 'help'
+                      ? 'Request help'
+                      : 'Write a comment',
+                formId: 'project-comment-input',
+                formPlaceholder:
+                  discussionTab === 'questions'
+                    ? 'Ask a question…'
+                    : discussionTab === 'help'
+                      ? 'Describe what you need help with…'
+                      : 'Write a comment…',
                 onSubmit: submitComment,
                 onCancel: null,
                 onTextChange: setCommentText,
                 text: commentText,
-                submitting: submittingComment
+                submitting: submittingComment,
               }}
-            /> : <p className="help-request-note">Only the program owner can create a help request. You can still reply to an existing request.</p>
-          : <button className="comment-signin" onClick={() => navigate("/login")}>Sign in to join the discussion</button>}
+            />
+          ) : (
+            <p className="help-request-note">
+              Only the program owner can create a help request. You can still
+              reply to an existing request.
+            </p>
+          )
+        ) : (
+          <button className="comment-signin" onClick={() => navigate('/login')}>
+            Sign in to join the discussion
+          </button>
+        )}
         {!discussionLoadError && !commentsLoading && threads.length > 0 && (
           <div className="comments-toolbar">
-            <span className="comments-total">{threads.length} {threads.length === 1 ? 'thread' : 'threads'}</span>
+            <span className="comments-total">
+              {threads.length} {threads.length === 1 ? 'thread' : 'threads'}
+            </span>
             <label htmlFor="comment-sort">Sort by:</label>
             <select
               id="comment-sort"
-              onChange={event => setCommentSort(event.target.value)}
+              onChange={(event) => setCommentSort(event.target.value)}
               value={commentSort}
             >
               <option value="trending">Trending</option>
@@ -435,12 +582,14 @@ export default function Discussion({
             </select>
           </div>
         )}
-        {!discussionLoadError && (commentsLoading
-          ? <ProjectSectionSkeleton />
-          : threads.length === 0
-            ? <p className="comments-status">No comments.</p>
-            : <div className="comment-list">
-              {sortedThreads.map(comment => (
+        {!discussionLoadError &&
+          (commentsLoading ? (
+            <ProjectSectionSkeleton />
+          ) : threads.length === 0 ? (
+            <p className="comments-status">No comments.</p>
+          ) : (
+            <div className="comment-list">
+              {sortedThreads.map((comment) => (
                 <CommentThread
                   currentProfile={profile}
                   key={comment.id}
@@ -451,11 +600,14 @@ export default function Discussion({
                   canPin={canPinComments}
                   replyToId={replyTo?.id}
                   replyText={replyText}
-                  replyAvatarUrl={session?.user.user_metadata?.avatar_url || session?.user.user_metadata?.picture}
+                  replyAvatarUrl={
+                    session?.user.user_metadata?.avatar_url ||
+                    session?.user.user_metadata?.picture
+                  }
                   submittingReply={submittingComment}
                   onReply={replyToComment}
                   onReplyTextChange={setReplyText}
-                  onReplySubmit={event => submitComment(event, true)}
+                  onReplySubmit={(event) => submitComment(event, true)}
                   onReplyCancel={() => {
                     setReplyTo(null);
                     setReplyText('');
@@ -469,7 +621,8 @@ export default function Discussion({
                   onFocusedLoaded={onFocusedLoaded}
                 />
               ))}
-            </div>)}
+            </div>
+          ))}
       </div>
     </section>
   );

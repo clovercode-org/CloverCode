@@ -11,7 +11,11 @@ import '../styles/profile-skeleton.css';
  */
 export default function EditProfileSkeleton() {
   return (
-    <main className="profile-page profile-skeleton" aria-busy="true" aria-label="Loading profile settings">
+    <main
+      className="profile-page profile-skeleton"
+      aria-busy="true"
+      aria-label="Loading profile settings"
+    >
       <section className="profile-form-card" aria-hidden="true">
         <div className="profile-form-heading">
           <div className="profile-skeleton-name loading" />

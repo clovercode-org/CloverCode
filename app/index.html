@@ -3,34 +3,51 @@
   <head>
     <meta charset="UTF-8" />
     <script>
-    //rerout traffic
-    if (location.hostname.endsWith('.github.io')) {
-      location.replace('https://clovercode.org/' + location.search + location.hash)
-    }
-  </script>
+      //rerout traffic
+      if (location.hostname.endsWith('.github.io')) {
+        location.replace(
+          'https://clovercode.org/' + location.search + location.hash,
+        );
+      }
+    </script>
     <!-- Google Font/Symbols -->
-    
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&family=Zen+Dots&display=swap" />
+
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&family=Zen+Dots&display=swap"
+    />
     <link rel="icon" type="image/png" href="/src/assets/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CloverCode | Community Coding</title>
     <style>
-      html { background: #f6f8fa; }
-      html.dark { background: #0d1117; }
-      html.theme-loading * { transition: none !important; } /* Initializing dark mode to prevent problems */
+      html {
+        background: #f6f8fa;
+      }
+      html.dark {
+        background: #0d1117;
+      }
+      html.theme-loading * {
+        transition: none !important;
+      } /* Initializing dark mode to prevent problems */
     </style>
     <script>
       (function () {
-        var root = document.documentElement
-        var theme = localStorage.getItem('theme')
+        var root = document.documentElement;
+        var theme = localStorage.getItem('theme');
         if (theme !== 'light' && theme !== 'dark') {
-          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-          localStorage.setItem('theme', theme)
+          theme =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+          localStorage.setItem('theme', theme);
         }
-        root.classList.add('theme-loading')
-        if (theme === 'dark') root.classList.add('dark')
-        window.addEventListener('load', function () { root.classList.remove('theme-loading') })
-      })() // Initialize dark mode to prevent some problems
+        root.classList.add('theme-loading');
+        if (theme === 'dark') root.classList.add('dark');
+        window.addEventListener('load', function () {
+          root.classList.remove('theme-loading');
+        });
+      })(); // Initialize dark mode to prevent some problems
     </script>
   </head>
   <body>

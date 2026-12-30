@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cleanPath } from '../src/lib/legacyUrl.js';
 
-const clean = (url, base = '/') => cleanPath(new URL(url, 'https://clovercode.org'), base);
+const clean = (url, base = '/') =>
+  cleanPath(new URL(url, 'https://clovercode.org'), base);
 
 test('old links move to clean addresses', () => {
   assert.equal(clean('/app/#/project/123'), '/project/123');

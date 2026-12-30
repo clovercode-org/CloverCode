@@ -16,47 +16,71 @@ import AudioCredits from '../AudioCredits';
  * @function ActionBar
  * @memberof module:components/CodeEditor/ActionBar~
  */
-export default function ActionBar ({ data }) {
-	const {
-		project, setProject, projectTab, setProjectTab, onApply,
-		helpRequestCallbackRef, restartProgram, editorReady, save, savingProject,
-		documentation, saveProjectError, saveProjectStatus
-	} = data;
+export default function ActionBar({ data }) {
+  const {
+    project,
+    setProject,
+    projectTab,
+    setProjectTab,
+    onApply,
+    helpRequestCallbackRef,
+    restartProgram,
+    editorReady,
+    save,
+    savingProject,
+    documentation,
+    saveProjectError,
+    saveProjectStatus,
+  } = data;
 
-	return (
-		<div className={`project-action-bar${['playSound', 'playMusic'].includes(documentation?.id) ? ' project-action-bar-credits' : ''}`}>
-			{['playSound', 'playMusic'].includes(documentation?.id) && (
-				<AudioCredits key={documentation.id} kind={documentation.id === 'playMusic' ? 'music' : 'sound'} />
-			)}
+  return (
+    <div
+      className={`project-action-bar${['playSound', 'playMusic'].includes(documentation?.id) ? ' project-action-bar-credits' : ''}`}
+    >
+      {['playSound', 'playMusic'].includes(documentation?.id) && (
+        <AudioCredits
+          key={documentation.id}
+          kind={documentation.id === 'playMusic' ? 'music' : 'sound'}
+        />
+      )}
 
-			<HelpRequestButton project={project} helpRequestCallbackRef={helpRequestCallbackRef}/>
-			<Settings
-				project={project}
-				setProject={setProject}
-				projectTab={projectTab}
-				setProjectTab={setProjectTab}
-				onApply={onApply}
-			/>
-			<Collab
-				project={project}
-				setProject={setProject}
-				onApply={onApply}
-			/>
+      <HelpRequestButton
+        project={project}
+        helpRequestCallbackRef={helpRequestCallbackRef}
+      />
+      <Settings
+        project={project}
+        setProject={setProject}
+        projectTab={projectTab}
+        setProjectTab={setProjectTab}
+        onApply={onApply}
+      />
+      <Collab project={project} setProject={setProject} onApply={onApply} />
 
-			<div className="project-action-right">
-				<div className="project-action-buttons">
-				<RestartButton restartProgram={restartProgram}/>
-				<SpinoffButton project={project} editorReady={editorReady} saveProgram={save}/>
-				<SaveButton project={project} savingProject={savingProject} editorReady={editorReady} saveProgram={save}/>
-				</div>
-				{(saveProjectError || saveProjectStatus) && (
-					<span className={`project-save-feedback${saveProjectError ? ' is-error' : ''}`}
-						role={saveProjectError ? 'alert' : 'status'}>
-						{saveProjectError || saveProjectStatus}
-					</span>
-				)}
-
-			</div>
-		</div>
-	)
+      <div className="project-action-right">
+        <div className="project-action-buttons">
+          {restartProgram && <RestartButton restartProgram={restartProgram} />}
+          <SpinoffButton
+            project={project}
+            editorReady={editorReady}
+            saveProgram={save}
+          />
+          <SaveButton
+            project={project}
+            savingProject={savingProject}
+            editorReady={editorReady}
+            saveProgram={save}
+          />
+        </div>
+        {(saveProjectError || saveProjectStatus) && (
+          <span
+            className={`project-save-feedback${saveProjectError ? ' is-error' : ''}`}
+            role={saveProjectError ? 'alert' : 'status'}
+          >
+            {saveProjectError || saveProjectStatus}
+          </span>
+        )}
+      </div>
+    </div>
+  );
 }

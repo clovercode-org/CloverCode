@@ -1,3 +1,22 @@
+.notification-pagination {
+  padding: 12px;
+  text-align: center;
+  list-style: none;
+}
+.notification-pagination button {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface-hover);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.notification-pagination button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
 .notifications-page {
   position: fixed;
   z-index: 80;
@@ -20,7 +39,7 @@
   border: 1px solid var(--border);
   border-radius: var(--bigger-radius);
   background: var(--surface);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, .28);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
 }
 
 .notifications-heading {
@@ -47,7 +66,7 @@
   height: 34px;
   align-items: center;
   justify-content: center;
-  padding: 0px ;
+  padding: 0px;
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -110,7 +129,6 @@
   transition: background 0.1s ease-in-out;
 }
 
-
 .notification-open {
   display: flex;
   width: 100%;
@@ -159,17 +177,49 @@
   font-size: 11px;
 }
 
-.notification-open:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; }
-.notifications-skeleton { padding: 2px 14px; }
-.notifications-skeleton .loading { background-color: var(--surface-hover); }
-.notifications-skeleton .loading::after {
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--muted) 10%, transparent), transparent);
+.notification-open:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -3px;
 }
-.notification-placeholder { display: flex; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--border); }
-.notification-placeholder-avatar { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; }
-.notification-placeholder > span:last-child { flex: 1; display: grid; gap: 8px; }
-.notification-placeholder i { display: block; height: 11px; border-radius: 4px; }
-.notification-placeholder i:last-child { width: 40%; }
+.notifications-skeleton {
+  padding: 2px 14px;
+}
+.notifications-skeleton .loading {
+  background-color: var(--surface-hover);
+}
+.notifications-skeleton .loading::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--muted) 10%, transparent),
+    transparent
+  );
+}
+.notification-placeholder {
+  display: flex;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.notification-placeholder-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.notification-placeholder > span:last-child {
+  flex: 1;
+  display: grid;
+  gap: 8px;
+}
+.notification-placeholder i {
+  display: block;
+  height: 11px;
+  border-radius: 4px;
+}
+.notification-placeholder i:last-child {
+  width: 40%;
+}
 
 .notification-unread-dot {
   width: 9px;
@@ -216,4 +266,3 @@
 .notifications-empty .button-primary {
   margin-top: 8px;
 }
-

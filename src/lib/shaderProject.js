@@ -9,11 +9,36 @@ import textUrl from '../assets/shader_assets/text.png?url';
 import whiteNoiseUrl from '../assets/shader_assets/white_noise_RGBA.png?url';
 
 export const SHADER_ASSETS = [
-  { channel: 'asset_blue_noise_rgba', name: 'Blue noise', filename: 'blue_noise_RGBA.png', url: blueNoiseUrl },
-  { channel: 'asset_cubemap', name: 'Cubemap texture', filename: 'cubemap.png', url: cubemapUrl },
-  { channel: 'asset_organic', name: 'Organic texture', filename: 'organic.png', url: organicUrl },
-  { channel: 'asset_text', name: 'Text texture', filename: 'text.png', url: textUrl },
-  { channel: 'asset_white_noise_rgba', name: 'White noise', filename: 'white_noise_RGBA.png', url: whiteNoiseUrl },
+  {
+    channel: 'asset_blue_noise_rgba',
+    name: 'Blue noise',
+    filename: 'blue_noise_RGBA.png',
+    url: blueNoiseUrl,
+  },
+  {
+    channel: 'asset_cubemap',
+    name: 'Cubemap texture',
+    filename: 'cubemap.png',
+    url: cubemapUrl,
+  },
+  {
+    channel: 'asset_organic',
+    name: 'Organic texture',
+    filename: 'organic.png',
+    url: organicUrl,
+  },
+  {
+    channel: 'asset_text',
+    name: 'Text texture',
+    filename: 'text.png',
+    url: textUrl,
+  },
+  {
+    channel: 'asset_white_noise_rgba',
+    name: 'White noise',
+    filename: 'white_noise_RGBA.png',
+    url: whiteNoiseUrl,
+  },
 ];
 export const DEFAULT_SHADER_BUFFER_OPTIONS = {
   filter: 'linear',
@@ -67,9 +92,16 @@ const indexHtml = `<!doctype html>
  * @param {Object} [bufferOptions]
  * @returns {string} HTML.
  */
-export function getShaderIndexHtml(shaderFiles, shaderAssets, shaderRuntimeUrl, bufferOptions = {}) {
-  const safeJson = value => JSON.stringify(value).replace(/</g, '\\u003c');
-  const safeUrl = shaderRuntimeUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+export function getShaderIndexHtml(
+  shaderFiles,
+  shaderAssets,
+  shaderRuntimeUrl,
+  bufferOptions = {},
+) {
+  const safeJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
+  const safeUrl = shaderRuntimeUrl
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;');
   return indexHtml
     .replace('/*SHADER_PASS_FILES*/', safeJson(shaderFiles))
     .replace('/*SHADER_ASSETS*/', safeJson(shaderAssets))
@@ -94,18 +126,29 @@ export function getShaderRuntimeUrl(origin, baseUrl) {
  * @param {Object} [bufferOptions]
  * @returns {Object[]}
  */
-export function getShaderProjectFiles(files, shaderFiles, shaderRuntimeUrl, bufferOptions = {}) {
+export function getShaderProjectFiles(
+  files,
+  shaderFiles,
+  shaderRuntimeUrl,
+  bufferOptions = {},
+) {
   const shaderAssetUrls = Object.fromEntries(
-    SHADER_ASSETS.map(asset => [asset.channel, asset.url]),
+    SHADER_ASSETS.map((asset) => [asset.channel, asset.url]),
   );
-  const indexContent = getShaderIndexHtml(shaderFiles, shaderAssetUrls, shaderRuntimeUrl, bufferOptions);
+  const indexContent = getShaderIndexHtml(
+    shaderFiles,
+    shaderAssetUrls,
+    shaderRuntimeUrl,
+    bufferOptions,
+  );
   let hasIndex = false;
-  const projectFiles = files.map(file => {
+  const projectFiles = files.map((file) => {
     if (file.name.toLowerCase() !== 'index.html') return file;
     hasIndex = true;
     return { ...file, content: indexContent };
   });
-  if (!hasIndex) projectFiles.push({ name: 'index.html', content: indexContent });
+  if (!hasIndex)
+    projectFiles.push({ name: 'index.html', content: indexContent });
   return projectFiles;
 }
 

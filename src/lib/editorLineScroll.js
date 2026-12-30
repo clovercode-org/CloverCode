@@ -20,15 +20,30 @@ export function isWheelNotch(event) {
   return Boolean(legacy) && legacy % 120 === 0 && Math.abs(event.deltaY) >= 50;
 }
 
-export const editorLineScroll = ViewPlugin.define(view => {
+export const editorLineScroll = ViewPlugin.define((view) => {
   const scroller = view.scrollDOM;
-  const onWheel = event => {
+  const onWheel = (event) => {
     // Zooming and sideways scrolling stay with the browser.
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (!isWheelNotch(event) || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    if (
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    if (
+      !isWheelNotch(event) ||
+      Math.abs(event.deltaY) <= Math.abs(event.deltaX)
+    )
+      return;
     const height = view.defaultLineHeight;
-    const line = Math.round(scroller.scrollTop / height) + Math.sign(event.deltaY) * LINES_PER_NOTCH;
-    const top = Math.max(0, Math.min(line * height, scroller.scrollHeight - scroller.clientHeight));
+    const line =
+      Math.round(scroller.scrollTop / height) +
+      Math.sign(event.deltaY) * LINES_PER_NOTCH;
+    const top = Math.max(
+      0,
+      Math.min(line * height, scroller.scrollHeight - scroller.clientHeight),
+    );
     // At either end, let the page scroll instead.
     if (Math.abs(top - scroller.scrollTop) < 1) return;
     event.preventDefault();

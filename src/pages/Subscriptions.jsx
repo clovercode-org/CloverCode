@@ -2,12 +2,12 @@
  * Subscriptions and subscribers.
  * @module pages/Subscriptions
  */
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import ProfileAvatar from '../components/ProfileAvatar'
-import { useAuth } from '../lib/AuthContext'
-import { supabase } from '../lib/supabase'
-import { contentId, contentPages, contentRequest } from '../lib/content-api'
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import ProfileAvatar from '../components/ProfileAvatar';
+import { useAuth } from '../lib/AuthContext';
+import { supabase } from '../lib/supabase';
+import { contentId, contentPages, contentRequest } from '../lib/content-api';
 
 const subscriptionPageTabs = [
   { id: 'subscriptions', label: 'Subscriptions' },
@@ -23,7 +23,7 @@ const subscriptionPageTabs = [
  * @memberof module:pages/Subscriptions~
  */
 function CapProper(word) {
-  return word[0].toUpperCase() + word.slice(1)
+  return word[0].toUpperCase() + word.slice(1);
 }
 
 /**
@@ -36,16 +36,24 @@ function SubscriptionPlacard({ id, username, avatar_url, onUnsubscribe }) {
   return (
     <div className="subscription-placard">
       <div>
-        <ProfileAvatar className='sub-avatar' avatarUrl={avatar_url} />
-        <Link className='sub-username' to={`/profile/${id}`}>{username || 'New creator'}</Link>
+        <ProfileAvatar className="sub-avatar" avatarUrl={avatar_url} />
+        <Link className="sub-username" to={`/profile/${id}`}>
+          {username || 'New creator'}
+        </Link>
       </div>
       <div>
-        {onUnsubscribe
-          ? <button className='unsub' onClick={() => onUnsubscribe(id)}>Unsubscribe</button>
-          : <span title="Older subscriptions are temporarily read-only">Saved</span>}
+        {onUnsubscribe ? (
+          <button className="unsub" onClick={() => onUnsubscribe(id)}>
+            Unsubscribe
+          </button>
+        ) : (
+          <span title="Older subscriptions are temporarily read-only">
+            Saved
+          </span>
+        )}
       </div>
     </div>
-  )
+  );
 }
 /**
  * A subscriber.
@@ -53,15 +61,17 @@ function SubscriptionPlacard({ id, username, avatar_url, onUnsubscribe }) {
  * @function SubscriberPlacard
  * @memberof module:pages/Subscriptions~
  */
-function SubscriberPlacard({id, username, avatar_url}) {
+function SubscriberPlacard({ id, username, avatar_url }) {
   return (
     <div className="subscription-placard">
       <div>
-        <ProfileAvatar className='sub-avatar' avatarUrl={avatar_url} />
-        <Link className='sub-username' to={`/profile/${id}`}>{username || 'New creator'}</Link>
+        <ProfileAvatar className="sub-avatar" avatarUrl={avatar_url} />
+        <Link className="sub-username" to={`/profile/${id}`}>
+          {username || 'New creator'}
+        </Link>
       </div>
     </div>
-  )
+  );
 }
 
 /**
@@ -70,15 +80,15 @@ function SubscriberPlacard({id, username, avatar_url}) {
  * @memberof module:pages/Subscriptions~
  */
 export default function Subscriptions() {
-  const { id } = useParams()
-  const { session, loading: authLoading } = useAuth()
-  const userId = session?.user.id
-  const [subscriptions, setSubscriptions] = useState([])
-  const [subscribers, setSubscribers] = useState([])
-  const [subPageTab, setSubPageTab] = useState('subscriptions')
-  const [loadedFor, setLoadedFor] = useState(null) // which user the loaded list belongs to
-  const [error, setError] = useState('')
-  const [actionError, setActionError] = useState('')
+  const { id } = useParams();
+  const { session, loading: authLoading } = useAuth();
+  const userId = session?.user.id;
+  const [subscriptions, setSubscriptions] = useState([]);
+  const [subscribers, setSubscribers] = useState([]);
+  const [subPageTab, setSubPageTab] = useState('subscriptions');
+  const [loadedFor, setLoadedFor] = useState(null); // which user the loaded list belongs to
+  const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
 
   /**
    * Unsubscribes. Older subscriptions are read-only.
@@ -87,83 +97,134 @@ export default function Subscriptions() {
    * @memberof module:pages/Subscriptions~
    */
   async function handleUnsubscribe(profileId) {
-    setActionError('')
+    setActionError('');
     try {
-      const item = subscriptions.find(row => row.id === profileId)
+      const item = subscriptions.find((row) => row.id === profileId);
       if (item?.source === 'legacy') {
-        throw new Error('Older subscriptions are temporarily read-only. Your subscription is preserved.')
+        throw new Error(
+          'Older subscriptions are temporarily read-only. Your subscription is preserved.',
+        );
       } else {
-        await contentRequest(`/api/v2/profiles/${contentId(profileId)}/subscription`, {
-          method: 'DELETE', session,
-        })
+        await contentRequest(
+          `/api/v2/profiles/${contentId(profileId)}/subscription`,
+          {
+            method: 'DELETE',
+            session,
+          },
+        );
       }
     } catch (error) {
-      setActionError(error.message)
-      return
+      setActionError(error.message);
+      return;
     }
-    setSubscriptions(previous => previous.filter(sub => sub.id !== profileId))
+    setSubscriptions((previous) =>
+      previous.filter((sub) => sub.id !== profileId),
+    );
   }
 
-    useEffect(() => {
-      if (!userId || userId !== id) return
-      let active = true
-
-      Promise.all([
-        supabase.from('profile_subscriptions')
-          .select('created_at,profile:profiles!profile_subscriptions_subscriber_id_fkey(id,username,avatar_url)')
-          .eq('profile_id', userId).order('created_at', { ascending: false }),
-        contentPages(`/api/v2/profiles/${contentId(userId)}/subscribers`, session),
-      ]).then(async ([legacy, fresh]) => {
-          if (!active) return
-          if (legacy.error) throw new Error(legacy.error.message)
-          const ids = fresh.map(row => row.userId)
-          const extra = ids.length ? await supabase.from('profiles')
-            .select('id,username,avatar_url').in('id', ids) : { data: [], error: null }
-          if (extra.error) throw new Error(extra.error.message)
-          const byId = new Map((legacy.data ?? []).map(row => {
-            const profile = Array.isArray(row.profile) ? row.profile[0] : row.profile
-            return [profile?.id, profile]
-          }).filter(([id]) => id))
-          for (const profile of extra.data ?? []) byId.set(profile.id, profile)
-          if (active) setSubscribers([...byId.values()])
-        }).catch(error => { if (active) setError(error.message) })
-
-      return () => { active = false }
-    }, [id, userId, session])
-
   useEffect(() => {
-    if (!userId || userId !== id) return
-    let active = true
+    if (!userId || userId !== id) return;
+    let active = true;
 
     Promise.all([
-      supabase.from('profile_subscriptions')
-        .select('created_at,profile:profiles!profile_subscriptions_profile_id_fkey(id,username,avatar_url)')
-        .eq('subscriber_id', userId).order('created_at', { ascending: false }),
+      supabase
+        .from('profile_subscriptions')
+        .select(
+          'created_at,profile:profiles!profile_subscriptions_subscriber_id_fkey(id,username,avatar_url)',
+        )
+        .eq('profile_id', userId)
+        .order('created_at', { ascending: false }),
+      contentPages(
+        `/api/v2/profiles/${contentId(userId)}/subscribers`,
+        session,
+      ),
+    ])
+      .then(async ([legacy, fresh]) => {
+        if (!active) return;
+        if (legacy.error) throw new Error(legacy.error.message);
+        const ids = fresh.map((row) => row.userId);
+        const extra = ids.length
+          ? await supabase
+              .from('profiles')
+              .select('id,username,avatar_url')
+              .in('id', ids)
+          : { data: [], error: null };
+        if (extra.error) throw new Error(extra.error.message);
+        const byId = new Map(
+          (legacy.data ?? [])
+            .map((row) => {
+              const profile = Array.isArray(row.profile)
+                ? row.profile[0]
+                : row.profile;
+              return [profile?.id, profile];
+            })
+            .filter(([id]) => id),
+        );
+        for (const profile of extra.data ?? []) byId.set(profile.id, profile);
+        if (active) setSubscribers([...byId.values()]);
+      })
+      .catch((error) => {
+        if (active) setError(error.message);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, userId, session]);
+
+  useEffect(() => {
+    if (!userId || userId !== id) return;
+    let active = true;
+
+    Promise.all([
+      supabase
+        .from('profile_subscriptions')
+        .select(
+          'created_at,profile:profiles!profile_subscriptions_profile_id_fkey(id,username,avatar_url)',
+        )
+        .eq('subscriber_id', userId)
+        .order('created_at', { ascending: false }),
       contentPages('/api/v2/me/subscriptions', session),
-    ]).then(async ([legacy, fresh]) => {
-        if (!active) return
-        if (legacy.error) throw new Error(legacy.error.message)
-        const ids = fresh.map(row => row.profileId)
-        const extra = ids.length ? await supabase.from('profiles')
-          .select('id,username,avatar_url').in('id', ids) : { data: [], error: null }
-        if (extra.error) throw new Error(extra.error.message)
-        const byId = new Map((legacy.data ?? []).map(row => {
-          const profile = Array.isArray(row.profile) ? row.profile[0] : row.profile
-          return [profile?.id, profile && { ...profile, source: 'legacy' }]
-        }).filter(([id]) => id))
-        for (const profile of extra.data ?? []) if (!byId.has(profile.id)) {
-          byId.set(profile.id, { ...profile, source: 'v2' })
-        }
-        setError('')
-        setSubscriptions([...byId.values()])
-        setLoadedFor(userId)
+    ])
+      .then(async ([legacy, fresh]) => {
+        if (!active) return;
+        if (legacy.error) throw new Error(legacy.error.message);
+        const ids = fresh.map((row) => row.profileId);
+        const extra = ids.length
+          ? await supabase
+              .from('profiles')
+              .select('id,username,avatar_url')
+              .in('id', ids)
+          : { data: [], error: null };
+        if (extra.error) throw new Error(extra.error.message);
+        const byId = new Map(
+          (legacy.data ?? [])
+            .map((row) => {
+              const profile = Array.isArray(row.profile)
+                ? row.profile[0]
+                : row.profile;
+              return [profile?.id, profile && { ...profile, source: 'legacy' }];
+            })
+            .filter(([id]) => id),
+        );
+        for (const profile of extra.data ?? [])
+          if (!byId.has(profile.id)) {
+            byId.set(profile.id, { ...profile, source: 'v2' });
+          }
+        setError('');
+        setSubscriptions([...byId.values()]);
+        setLoadedFor(userId);
       })
-      .catch(loadError => {
-        if (!active) return
-        setSubscriptions([])
-        setError(loadError instanceof Error ? loadError.message : 'Could not load subscriptions.')
-        setLoadedFor(userId)
-      })
+      .catch((loadError) => {
+        if (!active) return;
+        setSubscriptions([]);
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Could not load subscriptions.',
+        );
+        setLoadedFor(userId);
+      });
 
     // Arrow or someone else with access to the backend will have to implement this
     // THIS SHOULD GET THE SUBSCRIBERS THAT THE USER THAT IS VIEWING THIS HAS
@@ -191,24 +252,45 @@ export default function Subscriptions() {
       })
       */
 
-    return () => {active = false}
-  }, [id, userId, session])
+    return () => {
+      active = false;
+    };
+  }, [id, userId, session]);
 
-  let body
+  let body;
   if (authLoading || (userId && userId === id && loadedFor !== userId)) {
-    body = <p className="state-message">Loading {subPageTab}…</p>
+    body = <p className="state-message">Loading {subPageTab}…</p>;
   } else if (!session) {
-    body = <p className="state-message">Log in to see your {subPageTab}.</p>
+    body = <p className="state-message">Log in to see your {subPageTab}.</p>;
   } else if (userId !== id) {
-    body = <p className="state-message">You can only view your own {subPageTab}. <Link to={`/subscriptions/${userId}`}>Go to yours</Link></p>
+    body = (
+      <p className="state-message">
+        You can only view your own {subPageTab}.{' '}
+        <Link to={`/subscriptions/${userId}`}>Go to yours</Link>
+      </p>
+    );
   } else if (error) {
-    body = <p className="state-message state-error" role="alert">{error}</p>
+    body = (
+      <p className="state-message state-error" role="alert">
+        {error}
+      </p>
+    );
   } else if (subscriptions.length === 0 && subPageTab === 'subscriptions') {
-    body = <p className="state-message">You haven’t subscribed to anyone yet. Open a profile and press Subscribe.</p>
+    body = (
+      <p className="state-message">
+        You haven’t subscribed to anyone yet. Open a profile and press
+        Subscribe.
+      </p>
+    );
   } else if (subscribers.length === 0 && subPageTab === 'subscribers') {
-    body = <p className="state-message">You don't currently have any subscribers. Create and published projects to attract Subscribers.</p>
+    body = (
+      <p className="state-message">
+        You don't currently have any subscribers. Create and published projects
+        to attract Subscribers.
+      </p>
+    );
   } else if (subPageTab === 'subscriptions') {
-    body = subscriptions.map(userData => (
+    body = subscriptions.map((userData) => (
       <SubscriptionPlacard
         key={userData.id}
         id={userData.id}
@@ -216,23 +298,27 @@ export default function Subscriptions() {
         avatar_url={userData.avatar_url}
         onUnsubscribe={userData.source === 'legacy' ? null : handleUnsubscribe}
       />
-    ))
+    ));
   } else if (subPageTab === 'subscribers') {
-    body = subscribers.map(userData => (
+    body = subscribers.map((userData) => (
       <SubscriberPlacard
         key={userData.id}
         id={userData.id}
         username={userData.username}
         avatar_url={userData.avatar_url}
       />
-    ))
+    ));
   }
 
   return (
     <main className="subscriptions-page">
-      <section className='subscriptions-body'>
-        <div className="subscription-main-tabs" role="tablist" aria-label="Sub viewer">
-          {subscriptionPageTabs.map(tab => (
+      <section className="subscriptions-body">
+        <div
+          className="subscription-main-tabs"
+          role="tablist"
+          aria-label="Sub viewer"
+        >
+          {subscriptionPageTabs.map((tab) => (
             <button
               className={`sub-page-main-tab${subPageTab === tab.id ? ' is-active' : ''}`}
               id={`sub-page-tab-${tab.id}`}
@@ -246,11 +332,15 @@ export default function Subscriptions() {
             </button>
           ))}
         </div>
-      
+
         <h1>Your {CapProper(subPageTab)}</h1>
-        {actionError && <p className="state-message state-error" role="alert">{actionError}</p>}
+        {actionError && (
+          <p className="state-message state-error" role="alert">
+            {actionError}
+          </p>
+        )}
         {body}
       </section>
     </main>
-  )
+  );
 }

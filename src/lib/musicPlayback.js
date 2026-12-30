@@ -7,7 +7,7 @@ export function installMusicPlayback(target) {
   let cancelRetry = () => {};
   let removeEnded = () => {};
   const reloadedSources = new WeakSet();
-  const clamp = value => Math.max(0, Math.min(1, Number(value) || 0));
+  const clamp = (value) => Math.max(0, Math.min(1, Number(value) || 0));
 
   function clearPlayback() {
     if (timer !== null) clearInterval(timer);
@@ -16,19 +16,34 @@ export function installMusicPlayback(target) {
     cancelRetry = () => {};
     removeEnded();
     removeEnded = () => {};
-    if (active && settings.has(active)) active.volume = settings.get(active).volume;
+    if (active && settings.has(active))
+      active.volume = settings.get(active).volume;
   }
 
   target.playMusic = function (track, options = {}) {
     if (typeof track === 'string') track = target.getMusic(track);
-    if (!track || typeof track.play !== 'function') throw new TypeError('playMusic expects getMusic(name) or a music name.');
-    const previous = settings.get(track) ?? { volume: track.volume, fadeIn: 0, fadeOut: 0 };
+    if (!track || typeof track.play !== 'function')
+      throw new TypeError('playMusic expects getMusic(name) or a music name.');
+    const previous = settings.get(track) ?? {
+      volume: track.volume,
+      fadeIn: 0,
+      fadeOut: 0,
+    };
     const config = {
-      volume: options.volume === undefined ? previous.volume : clamp(options.volume),
-      fadeIn: options.fadeIn === undefined ? previous.fadeIn
-        : Number.isFinite(Number(options.fadeIn)) ? Math.max(0, Number(options.fadeIn)) : 0,
-      fadeOut: options.fadeOut === undefined ? previous.fadeOut
-        : Number.isFinite(Number(options.fadeOut)) ? Math.max(0, Number(options.fadeOut)) : 0,
+      volume:
+        options.volume === undefined ? previous.volume : clamp(options.volume),
+      fadeIn:
+        options.fadeIn === undefined
+          ? previous.fadeIn
+          : Number.isFinite(Number(options.fadeIn))
+            ? Math.max(0, Number(options.fadeIn))
+            : 0,
+      fadeOut:
+        options.fadeOut === undefined
+          ? previous.fadeOut
+          : Number.isFinite(Number(options.fadeOut))
+            ? Math.max(0, Number(options.fadeOut))
+            : 0,
     };
     settings.set(track, config);
     const ticket = ++revision;
@@ -56,14 +71,17 @@ export function installMusicPlayback(target) {
       const position = track.currentTime;
       // Native looping keeps playback continuous; a backward wrap starts the
       // next fade-in. The media clock also avoids fading while buffering.
-      if (position < lastPosition - .1) fadeStart = 0;
+      if (position < lastPosition - 0.1) fadeStart = 0;
       lastPosition = position;
-      const cap = Number.isFinite(duration) && duration > 0 ? duration / 2 : Infinity;
+      const cap =
+        Number.isFinite(duration) && duration > 0 ? duration / 2 : Infinity;
       const fadeIn = Math.min(config.fadeIn, cap);
       const fadeOut = Math.min(config.fadeOut, cap);
       const incoming = fadeIn > 0 ? clamp((position - fadeStart) / fadeIn) : 1;
-      const outgoing = fadeOut > 0 && Number.isFinite(duration)
-        ? clamp((duration - position) / fadeOut) : 1;
+      const outgoing =
+        fadeOut > 0 && Number.isFinite(duration)
+          ? clamp((duration - position) / fadeOut)
+          : 1;
       track.volume = config.volume * Math.min(incoming, outgoing);
     };
     if (config.fadeIn > 0 || config.fadeOut > 0) {
@@ -71,7 +89,9 @@ export function installMusicPlayback(target) {
       timer = setInterval(updateFade, 50);
       track.addEventListener('timeupdate', updateFade);
     }
-    const onEnded = () => { if (ticket === revision) clearPlayback(); };
+    const onEnded = () => {
+      if (ticket === revision) clearPlayback();
+    };
     track.addEventListener('ended', onEnded);
     removeEnded = () => {
       track.removeEventListener('ended', onEnded);
@@ -89,17 +109,28 @@ export function installMusicPlayback(target) {
       request = Promise.reject(error);
     }
     const playback = Promise.resolve(request)
-      .then(() => { if (ticket === revision) updateFade(); return track; })
-      .catch(error => {
+      .then(() => {
+        if (ticket === revision) updateFade();
+        return track;
+      })
+      .catch((error) => {
         if (ticket !== revision) return track;
         clearPlayback();
-        if ((error.name === 'NotSupportedError' || track.error) && !reloadedSources.has(track)) {
+        if (
+          (error.name === 'NotSupportedError' || track.error) &&
+          !reloadedSources.has(track)
+        ) {
           reloadedSources.add(track);
           track.load();
           return target.playMusic(track, { ...options, restart: true });
         }
         if (error.name !== 'NotAllowedError') {
-          console.warn('Could not play music (' + (track.currentSrc || track.src || 'unknown source') + '): ' + error.message);
+          console.warn(
+            'Could not play music (' +
+              (track.currentSrc || track.src || 'unknown source') +
+              '): ' +
+              error.message,
+          );
           throw error;
         }
         const retry = () => {
@@ -121,7 +152,10 @@ export function installMusicPlayback(target) {
   };
 
   target.pauseMusic = function (track = active) {
-    if (track === active) { revision++; clearPlayback(); }
+    if (track === active) {
+      revision++;
+      clearPlayback();
+    }
     track?.pause();
   };
   target.stopMusic = function (track = active) {

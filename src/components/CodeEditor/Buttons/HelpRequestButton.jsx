@@ -3,7 +3,7 @@
  * @module components/CodeEditor/HelpRequestButton
  */
 
-import { useAuth } from "../../../lib/AuthContext";
+import { useAuth } from '../../../lib/AuthContext';
 
 /**
  * Renders the help-request control for a published project's author.
@@ -20,6 +20,11 @@ export default function HelpRequestButton({ project, helpRequestCallbackRef }) {
   if (session?.user.id !== project.author_id) return null;
 
   return (
-    <button className="project-help-action" onClick={() => helpRequestCallbackRef.current?.()}>Request help</button>
+    <button
+      className="project-help-action"
+      onClick={() => helpRequestCallbackRef.current?.()}
+    >
+      Request help
+    </button>
   );
 }

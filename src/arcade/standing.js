@@ -11,6 +11,6 @@
  * @memberof module:arcade/standing~
  */
 export function rankOf(rows, userId) {
-  const index = rows.findIndex(row => row.user_id === userId);
-  return index < 0 ? null : index + 1;
+  const index = rows.findIndex((row) => row.user_id === userId);
+  return index < 0 ? null : (rows[index].rank ?? index + 1);
 }

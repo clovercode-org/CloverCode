@@ -2,7 +2,7 @@
  * New p5.js or ProcessingJS program.
  * @module pages/EditorJS
  */
-import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import CodeEditor from '../components/CodeEditor/main';
 import { useAuth } from '../lib/AuthContext';
@@ -50,7 +50,7 @@ ctx.fill();
 ctx.fillStyle = "white";
 ctx.fillText("Never dig straight down.", 10, 10);
 ctx.fillText("— Sun Tzu, probably", 40, 30)
-`
+`;
 
 /**
  * @param {Object} props `renderer` ('p5' or 'pjs').
@@ -59,8 +59,11 @@ ctx.fillText("— Sun Tzu, probably", 40, 30)
  */
 export default function EditorJS({ renderer = 'p5' }) {
   const { state, key } = useLocation();
-  const example = renderer === 'pjs' && typeof state?.documentationExample?.source === 'string'
-    ? state.documentationExample : null;
+  const example =
+    renderer === 'pjs' &&
+    typeof state?.documentationExample?.source === 'string'
+      ? state.documentationExample
+      : null;
   return <EditorJSDraft key={key} renderer={renderer} example={example} />;
 }
 
@@ -79,27 +82,46 @@ function EditorJSDraft({ renderer, example }) {
   // `draft` is what the editor changes (title, saved code...). Who the author is comes
   // from the session, so it is layered on top here rather than copied into state.
   const [draft, setProject] = useState(() => ({
-    title: example?.title || "New Project",
-    code: example?.source ?? (renderer === 'pjs' ? samplePJS : (renderer === "p5" ? sampleP5 : sampleCtx2D)),
+    title: example?.title || 'New Project',
+    code:
+      example?.source ??
+      (renderer === 'pjs'
+        ? samplePJS
+        : renderer === 'p5'
+          ? sampleP5
+          : sampleCtx2D),
     is_published: false,
     newly_made: true,
-    type: "js",
+    type: 'js',
     renderer,
   }));
 
   const userId = session?.user.id;
-  const username = profileStatus?.username || "Not signed in";
+  const username = profileStatus?.username || 'Not signed in';
   const avatarUrl = profileStatus?.avatar_url;
-  const project = useMemo(() => ({
-    ...draft,
-    author_id: userId,
-    profiles: { id: userId, username, avatar_url: avatarUrl, project_moderators: [] },
-  }), [draft, userId, username, avatarUrl]);
+  const project = useMemo(
+    () => ({
+      ...draft,
+      author_id: userId,
+      profiles: {
+        id: userId,
+        username,
+        avatar_url: avatarUrl,
+        project_moderators: [],
+      },
+    }),
+    [draft, userId, username, avatarUrl],
+  );
 
   return (
     <main className="project-page">
-      <CodeEditor project={project} setProject={setProject} currentUserId={userId} openHelpRequests={false}
-        onDocumentationSectionChange={setDocumentationSection} />
+      <CodeEditor
+        project={project}
+        setProject={setProject}
+        currentUserId={userId}
+        openHelpRequests={false}
+        onDocumentationSectionChange={setDocumentationSection}
+      />
       <ProjectLowerSection
         documentationSection={documentationSection}
         isNew={true}
@@ -117,4 +139,4 @@ function EditorJSDraft({ renderer, example }) {
       />
     </main>
   );
-};
+}

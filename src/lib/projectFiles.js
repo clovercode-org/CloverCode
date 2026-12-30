@@ -53,6 +53,7 @@ const MIME_BY_EXT = {
   md: 'text/markdown',
   csv: 'text/csv',
   txt: 'text/plain',
+  wat: 'text/plain',
 };
 
 const LABEL_BY_EXT = {
@@ -64,6 +65,7 @@ const LABEL_BY_EXT = {
   cjs: 'JS',
   json: 'JSON',
   glsl: 'GLSL',
+  wat: 'WAT',
   svg: 'SVG',
   xml: 'XML',
   md: 'MD',
@@ -89,7 +91,10 @@ function hasControlChars(text) {
  * @returns {string} Lowercase extension, or '' (also for dotfiles).
  */
 export function getFileExtension(name) {
-  const base = String(name ?? '').split('/').pop() ?? '';
+  const base =
+    String(name ?? '')
+      .split('/')
+      .pop() ?? '';
   const dotIndex = base.lastIndexOf('.');
   if (dotIndex <= 0 || dotIndex === base.length - 1) return '';
   return base.slice(dotIndex + 1).toLowerCase();
@@ -144,7 +149,11 @@ export function getFileKindLabel(name) {
 export function getStarterContent(name) {
   const ext = getFileExtension(name);
   if (ext === 'html' || ext === 'htm') {
-    const title = name.split('/').pop().replace(/\.[^.]+$/, '') || 'Page';
+    const title =
+      name
+        .split('/')
+        .pop()
+        .replace(/\.[^.]+$/, '') || 'Page';
     return `<!doctype html>
 <html>
 <head>
@@ -159,7 +168,16 @@ export function getStarterContent(name) {
 `;
   }
   if (ext === 'css') return `/* Styles for ${name} */\n`;
-  if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return `// Script for ${name}\n`;
+  if (ext === 'js' || ext === 'mjs' || ext === 'cjs')
+    return `// Script for ${name}\n`;
+  if (ext === 'wat') {
+    //mod adds
+    return `(module
+  (func (export "value") (result i32)
+    i32.const 0)
+)
+`;
+  }
   if (ext === 'json') return `{\n  \n}\n`;
   if (ext === 'svg') {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">\n  <circle cx="50" cy="50" r="40" fill="#2A835F" />\n</svg>\n`;
@@ -187,7 +205,10 @@ export function normalizeFileName(rawName) {
     return { ok: false, error: 'File name cannot be empty.' };
   }
   if (cleaned.endsWith('/')) {
-    return { ok: false, error: 'Include a file name after the folder path (e.g. css/style.css).' };
+    return {
+      ok: false,
+      error: 'Include a file name after the folder path (e.g. css/style.css).',
+    };
   }
   if (cleaned.length > 100) {
     return { ok: false, error: 'File name must be 100 characters or fewer.' };
@@ -199,10 +220,16 @@ export function normalizeFileName(rawName) {
   const segments = cleaned.split('/');
   for (const segment of segments) {
     if (!segment || segment === '.' || segment === '..') {
-      return { ok: false, error: 'Relative segments like ".." or "." are not allowed.' };
+      return {
+        ok: false,
+        error: 'Relative segments like ".." or "." are not allowed.',
+      };
     }
     if (segment !== segment.trim()) {
-      return { ok: false, error: 'Folder and file names cannot start or end with spaces.' };
+      return {
+        ok: false,
+        error: 'Folder and file names cannot start or end with spaces.',
+      };
     }
   }
 
@@ -260,7 +287,10 @@ export function resolveRelativePath(fromFile, rawRef) {
   const isRootRelative = ref.startsWith('/');
   const baseParts = isRootRelative
     ? []
-    : String(fromFile ?? '').split('/').slice(0, -1).filter(Boolean);
+    : String(fromFile ?? '')
+        .split('/')
+        .slice(0, -1)
+        .filter(Boolean);
   const refParts = ref.split('/');
 
   const stack = [...baseParts];
@@ -284,11 +314,20 @@ export function resolveRelativePath(fromFile, rawRef) {
  * @returns {Object} `entry` and `files`.
  */
 export function parseHtmlProjectFiles(code) {
-  if (code?.format === 'multifile' && Array.isArray(code.files) && code.files.length > 0) {
+  if (
+    code?.format === 'multifile' &&
+    Array.isArray(code.files) &&
+    code.files.length > 0
+  ) {
     const seen = new Set();
     const files = [];
     for (const item of code.files) {
-      if (!item || typeof item.name !== 'string' || typeof item.content !== 'string') continue;
+      if (
+        !item ||
+        typeof item.name !== 'string' ||
+        typeof item.content !== 'string'
+      )
+        continue;
       const normalized = normalizeFileName(item.name);
       if (!normalized.ok) continue;
       const key = normalized.name.toLowerCase();
@@ -297,10 +336,13 @@ export function parseHtmlProjectFiles(code) {
       files.push({ name: normalized.name, content: item.content });
     }
     if (files.length > 0) {
-      const requestedEntry = typeof code.entry === 'string' ? code.entry.toLowerCase() : 'index.html';
+      const requestedEntry =
+        typeof code.entry === 'string'
+          ? code.entry.toLowerCase()
+          : 'index.html';
       const entryFile =
-        files.find(file => file.name.toLowerCase() === requestedEntry) ||
-        files.find(file => isHtmlFile(file.name)) ||
+        files.find((file) => file.name.toLowerCase() === requestedEntry) ||
+        files.find((file) => isHtmlFile(file.name)) ||
         files[0];
       return {
         entry: entryFile.name,
@@ -316,7 +358,12 @@ export function parseHtmlProjectFiles(code) {
     };
   }
 
-  if (code && (typeof code.html === 'string' || typeof code.css === 'string' || typeof code.js === 'string')) {
+  if (
+    code &&
+    (typeof code.html === 'string' ||
+      typeof code.css === 'string' ||
+      typeof code.js === 'string')
+  ) {
     const htmlBody = code.html ?? '';
     const cssText = code.css ?? '';
     const jsText = code.js ?? '';
@@ -347,7 +394,7 @@ export function parseHtmlProjectFiles(code) {
 
   return {
     entry: 'index.html',
-    files: DEFAULT_HTML_FILES.map(file => ({ ...file })),
+    files: DEFAULT_HTML_FILES.map((file) => ({ ...file })),
   };
 }
 
@@ -370,7 +417,12 @@ function toBase64Utf8(text) {
  */
 function toDataUrl(file) {
   const mime = getMimeType(file.name);
-  if (mime === 'image/svg+xml' || mime.startsWith('text/') || mime === 'application/json' || mime === 'application/xml') {
+  if (
+    mime === 'image/svg+xml' ||
+    mime.startsWith('text/') ||
+    mime === 'application/json' ||
+    mime === 'application/xml'
+  ) {
     return `data:${mime};charset=utf-8,${encodeURIComponent(file.content)}`;
   }
   return `data:${mime};base64,${toBase64Utf8(file.content)}`;
@@ -419,16 +471,25 @@ function inlineCss(cssText, fromFile, fileMap, visited = new Set()) {
   nextVisited.add(fromFile.toLowerCase());
 
   // Inline @import rules targeting files in the mini folder
-  const importRegex = /@import\s+(?:url\(\s*(['"]?)([^'")]+)\1\s*\)|(['"])([^'"]+)\3)\s*([^;]*);/gi;
-  let result = cssText.replace(importRegex, (match, _q1, urlArg, _q2, strArg, media) => {
-    const rawRef = urlArg ?? strArg;
-    const resolved = resolveRelativePath(fromFile, rawRef);
-    const target = fileMap.get(resolved);
-    if (!target || !isCssFile(target.name)) return match;
-    const inlined = inlineCss(target.content, target.name, fileMap, nextVisited);
-    const mediaQuery = (media ?? '').trim();
-    return mediaQuery ? `@media ${mediaQuery} {\n${inlined}\n}` : inlined;
-  });
+  const importRegex =
+    /@import\s+(?:url\(\s*(['"]?)([^'")]+)\1\s*\)|(['"])([^'"]+)\3)\s*([^;]*);/gi;
+  let result = cssText.replace(
+    importRegex,
+    (match, _q1, urlArg, _q2, strArg, media) => {
+      const rawRef = urlArg ?? strArg;
+      const resolved = resolveRelativePath(fromFile, rawRef);
+      const target = fileMap.get(resolved);
+      if (!target || !isCssFile(target.name)) return match;
+      const inlined = inlineCss(
+        target.content,
+        target.name,
+        fileMap,
+        nextVisited,
+      );
+      const mediaQuery = (media ?? '').trim();
+      return mediaQuery ? `@media ${mediaQuery} {\n${inlined}\n}` : inlined;
+    },
+  );
 
   // Rewrite url(...) references targeting files in the mini folder
   const urlRegex = /url\(\s*(['"]?)([^'")]+)\1\s*\)/gi;
@@ -459,7 +520,12 @@ function rewriteModuleImports(jsText, fromFile, fileMap, visited = new Set()) {
     const resolved = resolveRelativePath(fromFile, rawRef);
     const target = fileMap.get(resolved);
     if (!target || !isJsFile(target.name)) return null;
-    const transformed = rewriteModuleImports(target.content, target.name, fileMap, nextVisited);
+    const transformed = rewriteModuleImports(
+      target.content,
+      target.name,
+      fileMap,
+      nextVisited,
+    );
     return `data:text/javascript;base64,${toBase64Utf8(transformed)}`;
   };
 
@@ -507,7 +573,10 @@ function buildVirtualFsScript(files, currentFile) {
     };
   }
   const serializedVfs = JSON.stringify(vfs).replace(/</g, '\\u003c');
-  const serializedCurrent = JSON.stringify(currentFile).replace(/</g, '\\u003c');
+  const serializedCurrent = JSON.stringify(currentFile).replace(
+    /</g,
+    '\\u003c',
+  );
 
   return `(function () {
   var __vfs = ${serializedVfs};
@@ -675,7 +744,11 @@ function bundleHtmlDocument(htmlFile, files, fileMap, visitedHtml = new Set()) {
 
   // 1. Inline <style> @import and url(...)
   for (const styleEl of Array.from(doc.querySelectorAll('style'))) {
-    styleEl.textContent = inlineCss(styleEl.textContent ?? '', htmlName, fileMap);
+    styleEl.textContent = inlineCss(
+      styleEl.textContent ?? '',
+      htmlName,
+      fileMap,
+    );
   }
 
   // 2. Replace <link rel="stylesheet" href="..."> and local icons
@@ -697,7 +770,9 @@ function bundleHtmlDocument(htmlFile, files, fileMap, visitedHtml = new Set()) {
   }
 
   // 3. Rewrite local media/data elements
-  for (const el of Array.from(doc.querySelectorAll('img[src], source[src], embed[src]'))) {
+  for (const el of Array.from(
+    doc.querySelectorAll('img[src], source[src], embed[src]'),
+  )) {
     const resolved = resolveRelativePath(htmlName, el.getAttribute('src'));
     const target = fileMap.get(resolved);
     if (target) el.setAttribute('src', toDataUrl(target));
@@ -712,7 +787,10 @@ function bundleHtmlDocument(htmlFile, files, fileMap, visitedHtml = new Set()) {
     const target = fileMap.get(resolved);
     if (!target) continue;
     if (isHtmlFile(target.name)) {
-      el.setAttribute('srcdoc', bundleHtmlDocument(target, files, fileMap, nextVisitedHtml));
+      el.setAttribute(
+        'srcdoc',
+        bundleHtmlDocument(target, files, fileMap, nextVisitedHtml),
+      );
       el.removeAttribute('src');
     } else {
       el.setAttribute('src', toDataUrl(target));
@@ -738,7 +816,13 @@ function bundleHtmlDocument(htmlFile, files, fileMap, visitedHtml = new Set()) {
 
       const replacement = doc.createElement('script');
       for (const attr of Array.from(scriptEl.attributes)) {
-        if (attr.name === 'src' || attr.name === 'defer' || attr.name === 'async' || attr.name === 'integrity' || attr.name === 'crossorigin') {
+        if (
+          attr.name === 'src' ||
+          attr.name === 'defer' ||
+          attr.name === 'async' ||
+          attr.name === 'integrity' ||
+          attr.name === 'crossorigin'
+        ) {
           continue;
         }
         replacement.setAttribute(attr.name, attr.value);
@@ -753,7 +837,11 @@ function bundleHtmlDocument(htmlFile, files, fileMap, visitedHtml = new Set()) {
         scriptEl.replaceWith(replacement);
       }
     } else if (isModule) {
-      const transformed = rewriteModuleImports(scriptEl.textContent ?? '', htmlName, fileMap);
+      const transformed = rewriteModuleImports(
+        scriptEl.textContent ?? '',
+        htmlName,
+        fileMap,
+      );
       scriptEl.textContent = escapeInlineScript(transformed);
     }
   }
@@ -770,7 +858,9 @@ function bundleHtmlDocument(htmlFile, files, fileMap, visitedHtml = new Set()) {
 
   const hasDoctype = /^\s*<!doctype\b/i.test(htmlFile.content);
   const serialized = doc.documentElement.outerHTML;
-  return hasDoctype ? `<!doctype html>\n${serialized}` : `<!doctype html>\n${serialized}`;
+  return hasDoctype
+    ? `<!doctype html>\n${serialized}`
+    : `<!doctype html>\n${serialized}`;
 }
 
 /**
@@ -786,7 +876,7 @@ export function bundleProjectFiles(files, entryName = 'index.html') {
   const fileMap = createFileMap(files);
   const entryFile =
     fileMap.get(entryName) ||
-    files.find(file => isHtmlFile(file.name)) ||
+    files.find((file) => isHtmlFile(file.name)) ||
     files[0];
 
   if (!isHtmlFile(entryFile.name)) {

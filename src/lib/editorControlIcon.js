@@ -21,12 +21,15 @@ export function editorControlIcon(name) {
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   const path = document.createElementNS(namespace, 'path');
-  path.setAttribute('d', {
-    down: 'M6 9l6 6 6-6',
-    up: 'M6 15l6-6 6 6',
-    right: 'M9 6l6 6-6 6',
-    close: 'M6 6l12 12M18 6L6 18',
-  }[name]);
+  path.setAttribute(
+    'd',
+    {
+      down: 'M6 9l6 6 6-6',
+      up: 'M6 15l6-6 6 6',
+      right: 'M9 6l6 6-6 6',
+      close: 'M6 6l12 12M18 6L6 18',
+    }[name],
+  );
   svg.append(path);
   return svg;
 }

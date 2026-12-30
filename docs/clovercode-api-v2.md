@@ -20,7 +20,13 @@ The deployed website still uses V1-compatible project code routes. V2 image and 
 Errors from V2 routes have this form:
 
 ```json
-{"error":{"code":"unauthorized","message":"Bearer access token required","requestId":"..."}}
+{
+  "error": {
+    "code": "unauthorized",
+    "message": "Bearer access token required",
+    "requestId": "..."
+  }
+}
 ```
 
 Handle status codes rather than matching message text: `400` invalid request, `401` missing or invalid token, `403` forbidden, `404` missing or hidden resource, `405` disabled or unsupported method, `409` conflict, `411` missing length, `412` stale revision, `413` size or quota exceeded, and `503` unavailable dependency. An operator can change limits and disable methods without restarting the API.
@@ -37,11 +43,11 @@ For project cards already selected through Supabase, `GET /api/v2/projects/vote-
 
 Supabase remains the authority for project IDs, owners, publication state, and contributor rights. Code bytes live in storage. The code body is the existing JSON object with `format: "pjs"` or `format: "multifile"`; V2 does not define a new editor file format.
 
-| Method | Path | Result | Access |
-| --- | --- | --- | --- |
-| `GET` or `HEAD` | `/api/v2/projects/{projectId}/code` | Code JSON and `ETag` | Public if published; otherwise owner or contributor |
-| `PUT` | `/api/v2/projects/{projectId}/code` | `200 {"revision":"...","etag":"\"...\""}` | Owner or contributor who may edit |
-| `DELETE` | `/api/v2/projects/{projectId}/code` | `204` | Project owner |
+| Method          | Path                                | Result                                    | Access                                              |
+| --------------- | ----------------------------------- | ----------------------------------------- | --------------------------------------------------- |
+| `GET` or `HEAD` | `/api/v2/projects/{projectId}/code` | Code JSON and `ETag`                      | Public if published; otherwise owner or contributor |
+| `PUT`           | `/api/v2/projects/{projectId}/code` | `200 {"revision":"...","etag":"\"...\""}` | Owner or contributor who may edit                   |
+| `DELETE`        | `/api/v2/projects/{projectId}/code` | `204`                                     | Project owner                                       |
 
 For an existing object, `PUT` requires `If-Match` with the current `ETag`. For a new object, omit `If-Match`. A `GET` with a matching `If-None-Match` returns `304`. Keep project metadata creation and publication in Supabase; these code routes do not create a project row.
 
@@ -68,11 +74,11 @@ The current website uses `PUT /api/v1/storage/objects/projects/{projectId}/code.
 
 Use the API upload flow for avatars and thumbnails; browsers do not need object-store credentials.
 
-| Method | Path | Body or result |
-| --- | --- | --- |
-| `POST` | `/api/v2/images/uploads` | Bearer and `{ "kind": "thumbnails", "contentType": "image/webp", "size": 12345 }`; returns `uploadUrl`, `key`, `publicUrl`, `expiresAt` |
-| `PUT` | Returned `uploadUrl` | Raw image bytes and matching `Content-Type`; returns `key`, `publicUrl` |
-| `GET` or `HEAD` | `/api/v2/images/{kind}/{ownerId}/{fileName}` | Public image bytes, MIME type, `ETag` |
+| Method          | Path                                         | Body or result                                                                                                                          |
+| --------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`          | `/api/v2/images/uploads`                     | Bearer and `{ "kind": "thumbnails", "contentType": "image/webp", "size": 12345 }`; returns `uploadUrl`, `key`, `publicUrl`, `expiresAt` |
+| `PUT`           | Returned `uploadUrl`                         | Raw image bytes and matching `Content-Type`; returns `key`, `publicUrl`                                                                 |
+| `GET` or `HEAD` | `/api/v2/images/{kind}/{ownerId}/{fileName}` | Public image bytes, MIME type, `ETag`                                                                                                   |
 
 `kind` is `thumbnails` or `avatars`; accepted MIME types are JPEG, PNG, and WebP. The upload URL contains a short-lived, single-use ticket. Upload the exact number of bytes declared to `POST`, within 60 seconds. The service validates the file signature. Save the returned `publicUrl` in the appropriate project or profile metadata after the upload succeeds. The image limit and each user's total storage allocation are operator-configurable.
 
@@ -80,13 +86,13 @@ Use the API upload flow for avatars and thumbnails; browsers do not need object-
 
 These routes are for caller-owned objects. Project code should use the project-specific route above so owner and contributor permissions are checked.
 
-| Method | Path | Result |
-| --- | --- | --- |
-| `GET` | `/api/v2/storage/quota` | `quotaBytes`, `usedBytes`, `remainingBytes`, `objectCount`, `maxObjects`, `maxObjectBytes` |
-| `GET` | `/api/v2/storage/objects?limit=30&cursor=...` | Caller-owned object page |
-| `GET` or `HEAD` | `/api/v2/storage/object?path={encodedRelativePath}` | Raw bytes and `ETag` |
-| `PUT` | `/api/v2/storage/object?path={encodedRelativePath}` | `201` if new, `200` if replaced; `{ "object": { ... } }` |
-| `DELETE` | `/api/v2/storage/object?path={encodedRelativePath}` | `204`, including if already absent |
+| Method          | Path                                                | Result                                                                                     |
+| --------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GET`           | `/api/v2/storage/quota`                             | `quotaBytes`, `usedBytes`, `remainingBytes`, `objectCount`, `maxObjects`, `maxObjectBytes` |
+| `GET`           | `/api/v2/storage/objects?limit=30&cursor=...`       | Caller-owned object page                                                                   |
+| `GET` or `HEAD` | `/api/v2/storage/object?path={encodedRelativePath}` | Raw bytes and `ETag`                                                                       |
+| `PUT`           | `/api/v2/storage/object?path={encodedRelativePath}` | `201` if new, `200` if replaced; `{ "object": { ... } }`                                   |
+| `DELETE`        | `/api/v2/storage/object?path={encodedRelativePath}` | `204`, including if already absent                                                         |
 
 Encode the relative path once with `encodeURIComponent`. Paths cannot be absolute or traverse directories. `GET` accepts `If-None-Match`; `PUT` accepts optional `If-Match`. The quota counts stored objects and images, not comments or other record rows. Read the quota response instead of hard-coding size or object-count limits.
 
@@ -96,50 +102,50 @@ All write routes in this section require a bearer token. `POST` routes also requ
 
 ### Comments and votes
 
-| Method | Path | Request or result |
-| --- | --- | --- |
-| `GET` | `/api/v2/projects/{projectId}/comments?category=&limit=&cursor=` | Page of comments; categories: `questions`, `help`, `tips`, `thanks`, or read-only `tips_thanks` union |
-| `GET` | `/api/v2/comments/{commentId}` | Fetch one V2 comment by ID without a project ID. Public on published projects; on unpublished projects, only the owner or a contributor can read it with a bearer token. Missing, deleted, or inaccessible comments return `404`. Legacy Supabase comments still use Supabase reads. |
-| `POST` | `/api/v2/projects/{projectId}/comments` | `{ "body": "...", "category": "questions", "parentId": null }`; `parentId` may be omitted |
-| `PATCH` | `/api/v2/comments/{commentId}` | `{ "body": "..." }`; author only |
-| `DELETE` | `/api/v2/comments/{commentId}` | `204`; author or moderator |
-| `PUT` | `/api/v2/comments/{commentId}/pin` | `{ "pinned": true }`; project owner |
-| `PUT` / `DELETE` | `/api/v2/comments/{commentId}/vote` | `PUT` body `{ "value": 1 }` or `{ "value": -1 }`; returns vote counts |
-| `GET` / `PUT` / `DELETE` | `/api/v2/projects/{projectId}/vote` | Returns `{ "count": 0, "viewerVoted": false }` |
+| Method                   | Path                                                             | Request or result                                                                                                                                                                                                                                                                    |
+| ------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`                    | `/api/v2/projects/{projectId}/comments?category=&limit=&cursor=` | Page of comments; categories: `questions`, `help`, `tips`, `thanks`, or read-only `tips_thanks` union                                                                                                                                                                                |
+| `GET`                    | `/api/v2/comments/{commentId}`                                   | Fetch one V2 comment by ID without a project ID. Public on published projects; on unpublished projects, only the owner or a contributor can read it with a bearer token. Missing, deleted, or inaccessible comments return `404`. Legacy Supabase comments still use Supabase reads. |
+| `POST`                   | `/api/v2/projects/{projectId}/comments`                          | `{ "body": "...", "category": "questions", "parentId": null }`; `parentId` may be omitted                                                                                                                                                                                            |
+| `PATCH`                  | `/api/v2/comments/{commentId}`                                   | `{ "body": "..." }`; author only                                                                                                                                                                                                                                                     |
+| `DELETE`                 | `/api/v2/comments/{commentId}`                                   | `204`; author or moderator                                                                                                                                                                                                                                                           |
+| `PUT`                    | `/api/v2/comments/{commentId}/pin`                               | `{ "pinned": true }`; project owner                                                                                                                                                                                                                                                  |
+| `PUT` / `DELETE`         | `/api/v2/comments/{commentId}/vote`                              | `PUT` body `{ "value": 1 }` or `{ "value": -1 }`; returns vote counts                                                                                                                                                                                                                |
+| `GET` / `PUT` / `DELETE` | `/api/v2/projects/{projectId}/vote`                              | Returns `{ "count": 0, "viewerVoted": false }`                                                                                                                                                                                                                                       |
 
 Comments can be created only on published projects. A reply must use its parent's project and category. A user cannot vote on their own project or comment. V2 project vote counts include existing Supabase votes; a legacy Supabase vote cannot yet be removed through the V2 `DELETE` route.
 
 ### Favorites, subscriptions, and profiles
 
-| Method | Path | Request or result |
-| --- | --- | --- |
-| `GET` / `PUT` / `DELETE` | `/api/v2/projects/{projectId}/favorite` | `{ "viewerFavorite": true/false }` |
-| `GET` | `/api/v2/me/favorites?limit=&cursor=` | Page of project IDs and creation times |
-| `GET` / `PUT` / `DELETE` | `/api/v2/profiles/{profileId}/subscription` | `subscriberCount`, `viewerSubscribed` |
-| `GET` | `/api/v2/me/subscriptions?limit=&cursor=` | Page of profile IDs and creation times |
-| `GET` | `/api/v2/profiles/{profileId}/subscribers?limit=&cursor=` | Subscriber page; profile owner only |
-| `GET` | `/api/v2/profiles/{profileId}/content` | `{ "bio": "...", "hasContent": true/false }` |
-| `PUT` | `/api/v2/me/profile-content` | `{ "bio": "..." }`; returns saved bio |
-| `GET` | `/api/v2/profiles/{profileId}/posts?limit=&cursor=` | Page of posts |
-| `POST` | `/api/v2/me/profile-posts` | `{ "body": "..." }`; returns created post |
-| `DELETE` | `/api/v2/me/profile-posts/{postId}` | `204`; own post only |
+| Method                   | Path                                                      | Request or result                            |
+| ------------------------ | --------------------------------------------------------- | -------------------------------------------- |
+| `GET` / `PUT` / `DELETE` | `/api/v2/projects/{projectId}/favorite`                   | `{ "viewerFavorite": true/false }`           |
+| `GET`                    | `/api/v2/me/favorites?limit=&cursor=`                     | Page of project IDs and creation times       |
+| `GET` / `PUT` / `DELETE` | `/api/v2/profiles/{profileId}/subscription`               | `subscriberCount`, `viewerSubscribed`        |
+| `GET`                    | `/api/v2/me/subscriptions?limit=&cursor=`                 | Page of profile IDs and creation times       |
+| `GET`                    | `/api/v2/profiles/{profileId}/subscribers?limit=&cursor=` | Subscriber page; profile owner only          |
+| `GET`                    | `/api/v2/profiles/{profileId}/content`                    | `{ "bio": "...", "hasContent": true/false }` |
+| `PUT`                    | `/api/v2/me/profile-content`                              | `{ "bio": "..." }`; returns saved bio        |
+| `GET`                    | `/api/v2/profiles/{profileId}/posts?limit=&cursor=`       | Page of posts                                |
+| `POST`                   | `/api/v2/me/profile-posts`                                | `{ "body": "..." }`; returns created post    |
+| `DELETE`                 | `/api/v2/me/profile-posts/{postId}`                       | `204`; own post only                         |
 
 Profile IDs, usernames, roles, and profile discovery stay in Supabase. V2 holds the bio and new profile posts. Subscription counts include existing Supabase subscriptions; a legacy subscription cannot yet be removed through the V2 `DELETE` route.
 
 ### Notifications, invitations, and reports
 
-| Method | Path | Request or result |
-| --- | --- | --- |
-| `GET` | `/api/v2/me/notifications?limit=&cursor=` | Caller notification page |
-| `GET` | `/api/v2/me/notifications/unread-count` | `{ "count": 0 }` |
-| `PUT` | `/api/v2/me/notifications/{notificationId}/read` | Marks one as read |
-| `POST` | `/api/v2/me/notifications/mark-read` | `{ "excludeInvites": true }`; returns `updatedCount` |
-| `POST` | `/api/v2/projects/{projectId}/invitations` | `{ "recipientId": "UUID" }`; owner only |
-| `POST` | `/api/v2/me/invitations/{notificationId}/respond` | `{ "accept": true/false }` |
-| `POST` | `/api/v2/projects/{projectId}/notify-published` | `{}`; published project owner only |
-| `POST` | `/api/v2/reports` | `{ "targetType": "program|user|comment", "targetId": "UUID", "reason": "...", "notes": "..." }` |
-| `GET` | `/api/v2/mod/reports?status=&limit=&cursor=` | Moderator only; status `resolved` or `unresolved` |
-| `POST` | `/api/v2/mod/reports/{reportId}/resolve` | `{ "resolution": "..." }`; moderator only |
+| Method | Path                                              | Request or result                                    |
+| ------ | ------------------------------------------------- | ---------------------------------------------------- |
+| `GET`  | `/api/v2/me/notifications?limit=&cursor=`         | Caller notification page                             |
+| `GET`  | `/api/v2/me/notifications/unread-count`           | `{ "count": 0 }`                                     |
+| `PUT`  | `/api/v2/me/notifications/{notificationId}/read`  | Marks one as read                                    |
+| `POST` | `/api/v2/me/notifications/mark-read`              | `{ "excludeInvites": true }`; returns `updatedCount` |
+| `POST` | `/api/v2/projects/{projectId}/invitations`        | `{ "recipientId": "UUID" }`; owner only              |
+| `POST` | `/api/v2/me/invitations/{notificationId}/respond` | `{ "accept": true/false }`                           |
+| `POST` | `/api/v2/projects/{projectId}/notify-published`   | `{}`; published project owner only                   |
+| `POST` | `/api/v2/reports`                                 | `{ "targetType": "program                            | user | comment", "targetId": "UUID", "reason": "...", "notes": "..." }` |
+| `GET`  | `/api/v2/mod/reports?status=&limit=&cursor=`      | Moderator only; status `resolved` or `unresolved`    |
+| `POST` | `/api/v2/mod/reports/{reportId}/resolve`          | `{ "resolution": "..." }`; moderator only            |
 
 For comment reports, the moderator-only report list includes the reported comment's body, author ID, project ID, category, and removal status in `comment`. Moderators can remove a live V2 comment with `DELETE /api/v2/comments/{commentId}` and then resolve the report. Removed comments remain visible in the report list for review.
 
@@ -153,13 +159,13 @@ The service can register bounded user- or project-scoped content kinds without a
 
 Describe the proposed kind and its fields in the contract, and explain how to use it in this guide. The storage operator reviews and registers approved definitions on the service. A pull request or merge does not change the live API or register a kind.
 
-| Method | Path | Request or result |
-| --- | --- | --- |
-| `GET` | `/api/v2/content/{kind}?ownerId=&projectId=&limit=&cursor=` | Visible record page; user kinds use `ownerId`, project kinds require `projectId` |
-| `POST` | `/api/v2/content/{kind}` | Bearer, UUID `Idempotency-Key`, `{ "data": { ... }, "projectId": "UUID" }` for project-scoped kinds; `201` |
-| `GET` or `HEAD` | `/api/v2/content/{kind}/{id}` | Record and `ETag` |
-| `PATCH` | `/api/v2/content/{kind}/{id}` | `{ "data": { ... } }` and matching `If-Match` |
-| `DELETE` | `/api/v2/content/{kind}/{id}` | Matching `If-Match`; `204` |
+| Method          | Path                                                        | Request or result                                                                                          |
+| --------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `GET`           | `/api/v2/content/{kind}?ownerId=&projectId=&limit=&cursor=` | Visible record page; user kinds use `ownerId`, project kinds require `projectId`                           |
+| `POST`          | `/api/v2/content/{kind}`                                    | Bearer, UUID `Idempotency-Key`, `{ "data": { ... }, "projectId": "UUID" }` for project-scoped kinds; `201` |
+| `GET` or `HEAD` | `/api/v2/content/{kind}/{id}`                               | Record and `ETag`                                                                                          |
+| `PATCH`         | `/api/v2/content/{kind}/{id}`                               | `{ "data": { ... } }` and matching `If-Match`                                                              |
+| `DELETE`        | `/api/v2/content/{kind}/{id}`                               | Matching `If-Match`; `204`                                                                                 |
 
 Registered methods and visibility differ by kind. The server returns `404` for an unknown kind and `405` for a disabled method. Content record limits are separate from object storage quota.
 

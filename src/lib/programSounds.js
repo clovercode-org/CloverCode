@@ -7,20 +7,23 @@ import durations from '../assets/Sounds/durations.json' with { type: 'json' };
 let modules = {};
 let fileModules = {};
 try {
-  modules = import.meta.glob(
-    '../assets/Sounds/**/*.wav',
-    { eager: true, query: '?inline', import: 'default' },
-  );
-  fileModules = import.meta.glob(
-    '../assets/Sounds/**/*.wav',
-    { eager: true, query: '?url&no-inline', import: 'default' },
-  );
+  modules = import.meta.glob('../assets/Sounds/**/*.wav', {
+    eager: true,
+    query: '?inline',
+    import: 'default',
+  });
+  fileModules = import.meta.glob('../assets/Sounds/**/*.wav', {
+    eager: true,
+    query: '?url&no-inline',
+    import: 'default',
+  });
 } catch {
   // import.meta.glob isn't available outside vite
 }
 
 const descriptions = {
-  'electro/thrust': 'Ship thrust engine loop turbine rumble movement steering boost',
+  'electro/thrust':
+    'Ship thrust engine loop turbine rumble movement steering boost',
   'electro/laser': 'Electro laser short bright synth shot zap',
   'electro/beam': 'Electro beam charged electric weapon burst',
   'electro/impact': 'Electro impact electronic hit damage',
@@ -69,13 +72,27 @@ const descriptions = {
  * Sound effects sorted by name. Each has `name`, `label`, `group`, `src` and `duration`.
  * @type {Object[]}
  */
-export const programSounds = Object.entries(modules).map(([path, src]) => {
-  const name = path.split('/Sounds/')[1].replace(/\.wav$/, '');
-  return { name, label: descriptions[name] ?? name, group: name.split('/')[0], src, duration: durations[name] ?? 0 };
-}).sort((a, b) => a.name.localeCompare(b.name));
+export const programSounds = Object.entries(modules)
+  .map(([path, src]) => {
+    const name = path.split('/Sounds/')[1].replace(/\.wav$/, '');
+    return {
+      name,
+      label: descriptions[name] ?? name,
+      group: name.split('/')[0],
+      src,
+      duration: durations[name] ?? 0,
+    };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name));
 
-export const programSoundSources = Object.fromEntries(programSounds.map(sound => [sound.name, sound.src]));
+export const programSoundSources = Object.fromEntries(
+  programSounds.map((sound) => [sound.name, sound.src]),
+);
 
 // Hidden capture copies must remain small enough for an opaque data: document.
-export const programSoundFileSources = Object.fromEntries(Object.entries(fileModules)
-  .map(([path, src]) => [path.split('/Sounds/')[1].replace(/\.wav$/, ''), src]));
+export const programSoundFileSources = Object.fromEntries(
+  Object.entries(fileModules).map(([path, src]) => [
+    path.split('/Sounds/')[1].replace(/\.wav$/, ''),
+    src,
+  ]),
+);

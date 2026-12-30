@@ -3,7 +3,7 @@
  * @module components/CodeEditor/Collab
  */
 
-import ProfileAvatar from "../../ProfileAvatar";
+import ProfileAvatar from '../../ProfileAvatar';
 
 /**
  * Renders contributor management controls.
@@ -17,19 +17,27 @@ export default function CollabModal({
   project,
   closeCollab,
   contributors,
-  chooseContributor, addContributor, removeContributor, handleContributorKeyDown,
-  contributorUsername, setContributorUsername,
-  contributorSuggestions, setContributorSuggestions,
-  contributorSuggestionIndex, setContributorSuggestionIndex,
-  contributorLookupError, setContributorLookupError,
+  chooseContributor,
+  addContributor,
+  removeContributor,
+  handleContributorKeyDown,
+  contributorUsername,
+  setContributorUsername,
+  contributorSuggestions,
+  setContributorSuggestions,
+  contributorSuggestionIndex,
+  setContributorSuggestionIndex,
+  contributorLookupError,
+  setContributorLookupError,
   collabSaving,
-  collabError, collabStatus,
+  collabError,
+  collabStatus,
 }) {
   return (
     <div
       className="project-settings-backdrop"
       role="presentation"
-      onMouseDown={event => {
+      onMouseDown={(event) => {
         if (event.target === event.currentTarget) closeCollab();
       }}
     >
@@ -54,7 +62,12 @@ export default function CollabModal({
         </div>
 
         <div className="project-settings-form">
-          {project?.newly_made && <p>Choose contributors now. Invitations will be sent when you first save the program; access begins after they accept.</p>}
+          {project?.newly_made && (
+            <p>
+              Choose contributors now. Invitations will be sent when you first
+              save the program; access begins after they accept.
+            </p>
+          )}
           {session?.user.id === project.author_id && (
             <form onSubmit={addContributor}>
               <label htmlFor="project-collab-username">Add contributor</label>
@@ -64,7 +77,7 @@ export default function CollabModal({
                     id="project-collab-username"
                     type="text"
                     value={contributorUsername}
-                    onChange={event => {
+                    onChange={(event) => {
                       setContributorUsername(event.target.value);
                       setContributorSuggestions([]);
                       setContributorLookupError('');
@@ -74,7 +87,11 @@ export default function CollabModal({
                     autoComplete="off"
                     disabled={collabSaving}
                   />
-                  <button className="button-primary" type="submit" disabled={collabSaving}>
+                  <button
+                    className="button-primary"
+                    type="submit"
+                    disabled={collabSaving}
+                  >
                     {collabSaving ? 'Adding…' : 'Add'}
                   </button>
                 </div>
@@ -84,7 +101,11 @@ export default function CollabModal({
                   </p>
                 )}
                 {contributorSuggestions.length > 0 && (
-                  <div className="project-collab-suggestions" role="listbox" aria-label="Username suggestions">
+                  <div
+                    className="project-collab-suggestions"
+                    role="listbox"
+                    aria-label="Username suggestions"
+                  >
                     {contributorSuggestions.map((profile, index) => (
                       <button
                         aria-selected={index === contributorSuggestionIndex}
@@ -92,11 +113,16 @@ export default function CollabModal({
                         type="button"
                         role="option"
                         key={profile.id}
-                        onMouseDown={event => event.preventDefault()}
-                        onMouseEnter={() => setContributorSuggestionIndex(index)}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onMouseEnter={() =>
+                          setContributorSuggestionIndex(index)
+                        }
                         onClick={() => chooseContributor(profile)}
                       >
-                        <ProfileAvatar avatarUrl={profile.avatar_url} size="small" />
+                        <ProfileAvatar
+                          avatarUrl={profile.avatar_url}
+                          size="small"
+                        />
                         <span>@{profile.username}</span>
                       </button>
                     ))}
@@ -106,28 +132,48 @@ export default function CollabModal({
             </form>
           )}
 
-          {collabError && <p className="project-settings-error" role="alert">{collabError}</p>}
-          {collabStatus && <p className="project-collab-status" role="status">{collabStatus}</p>}
+          {collabError && (
+            <p className="project-settings-error" role="alert">
+              {collabError}
+            </p>
+          )}
+          {collabStatus && (
+            <p className="project-collab-status" role="status">
+              {collabStatus}
+            </p>
+          )}
 
-          <div className="project-collab-list" aria-label="Current contributors">
+          <div
+            className="project-collab-list"
+            aria-label="Current contributors"
+          >
             {contributors.length === 0 ? (
               <p className="project-collab-empty">No contributors yet.</p>
-            ) : contributors.map(contributor => (
-              <div className="project-collab-person" key={contributor.id}>
-                <span>@{contributor.username || 'member'}</span>
-                {(session?.user.id === project.author_id || contributor.id === session?.user.id) && (
-                  <button
-                    className="discrete-btn project-collab-remove"
-                    type="button"
-                    onClick={() => removeContributor(contributor.id)}
-                    disabled={collabSaving}
-                    aria-label={session?.user.id === project.author_id ? `Remove @${contributor.username || 'member'} as a contributor` : 'Leave this project'}
-                  >
-                    {session?.user.id === project.author_id ? 'Remove' : 'Leave'}
-                  </button>
-                )}
-              </div>
-            ))}
+            ) : (
+              contributors.map((contributor) => (
+                <div className="project-collab-person" key={contributor.id}>
+                  <span>@{contributor.username || 'member'}</span>
+                  {(session?.user.id === project.author_id ||
+                    contributor.id === session?.user.id) && (
+                    <button
+                      className="discrete-btn project-collab-remove"
+                      type="button"
+                      onClick={() => removeContributor(contributor.id)}
+                      disabled={collabSaving}
+                      aria-label={
+                        session?.user.id === project.author_id
+                          ? `Remove @${contributor.username || 'member'} as a contributor`
+                          : 'Leave this project'
+                      }
+                    >
+                      {session?.user.id === project.author_id
+                        ? 'Remove'
+                        : 'Leave'}
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
           </div>
         </div>
       </section>

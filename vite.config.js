@@ -1,43 +1,53 @@
-import react from '@vitejs/plugin-react'
+import react from '@vitejs/plugin-react';
 import svgr from 'vite-plugin-svgr';
-import process from 'node:process'
-import { fileURLToPath } from 'node:url'
-import { defineConfig, transformWithOxc } from 'vite'
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, transformWithOxc } from 'vite';
 
 const jsWithJsx = {
   name: 'vite:js-jsx',
   enforce: 'pre',
   async transform(code, id) {
-    const file = id.split('?')[0].replace(/\\/g, '/')
-    if (file.includes('/node_modules/') || !/\/src\/.*\.js$/.test(file)) return null
+    const file = id.split('?')[0].replace(/\\/g, '/');
+    if (file.includes('/node_modules/') || !/\/src\/.*\.js$/.test(file))
+      return null;
 
     const result = await transformWithOxc(code, file, {
       lang: 'jsx',
       jsx: { runtime: 'automatic' },
-    })
-    return { code: result.code, map: result.map }
+    });
+    return { code: result.code, map: result.map };
   },
-}
+};
 
 // Local copy of the rewrite rules in public/.htaccess, for `dev` and `preview`.
 function cleanUrls() {
-  let base
+  let base;
   const rewrite = (req, _res, next) => {
-    const [path, query] = req.url.split(/\?(.*)/s)
-    const route = path.startsWith(base) ? path.slice(base.length) : null
-    if (route === 'privacy') req.url = `${base}privacy.html`
+    const [path, query] = req.url.split(/\?(.*)/s);
+    const route = path.startsWith(base) ? path.slice(base.length) : null;
+    if (route === 'privacy') req.url = `${base}privacy.html`;
     // Vite's own URLs and real files contain a dot or start with "@".
-    else if (route && !/^(@|src\/|node_modules\/|assets\/|app\/?$)|\./.test(route)) {
-      req.url = `${base}app/index.html${query ? `?${query}` : ''}`
+    else if (
+      route &&
+      !/^(@|src\/|node_modules\/|assets\/|app\/?$)|\./.test(route)
+    ) {
+      req.url = `${base}app/index.html${query ? `?${query}` : ''}`;
     }
-    next()
-  }
+    next();
+  };
   return {
     name: 'clean-urls',
-    configResolved(config) { base = config.base },
-    configureServer(server) { server.middlewares.use(rewrite) },
-    configurePreviewServer(server) { server.middlewares.use(rewrite) },
-  }
+    configResolved(config) {
+      base = config.base;
+    },
+    configureServer(server) {
+      server.middlewares.use(rewrite);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(rewrite);
+    },
+  };
 }
 
 export default defineConfig({
@@ -51,25 +61,25 @@ export default defineConfig({
       '/__project-storage': {
         target: 'https://storage.clovercode.org',
         changeOrigin: true,
-        rewrite: path => path.replace(/^\/__project-storage/, ''),
+        rewrite: (path) => path.replace(/^\/__project-storage/, ''),
         configure(proxy) {
-          proxy.on('proxyReq', proxyReq => proxyReq.removeHeader('origin'));
+          proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('origin'));
         },
       },
       '/__s3-upload-legacy': {
         target: 'https://storage.64-130-34-143.sslip.io',
         changeOrigin: true,
-        rewrite: path => path.replace(/^\/__s3-upload-legacy/, ''),
+        rewrite: (path) => path.replace(/^\/__s3-upload-legacy/, ''),
         configure(proxy) {
-          proxy.on('proxyReq', proxyReq => proxyReq.removeHeader('origin'));
+          proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('origin'));
         },
       },
       '/__s3-upload': {
         target: 'https://storage.clovercode.org',
         changeOrigin: true,
-        rewrite: path => path.replace(/^\/__s3-upload/, ''),
+        rewrite: (path) => path.replace(/^\/__s3-upload/, ''),
         configure(proxy) {
-          proxy.on('proxyReq', proxyReq => proxyReq.removeHeader('origin'));
+          proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('origin'));
         },
       },
     },
@@ -78,6 +88,14 @@ export default defineConfig({
       logLevels: ['log', 'info', 'warn', 'error', 'debug'],
     },
   },
+  // The C++ compiler finds its .wasm files next to its own script, which
+  // pre-bundling would move. Its worker also needs to be an ES module.
+  // Listing the shim stops a surprise page reload the first time a worker loads it.
+  optimizeDeps: {
+    exclude: ['@yowasp/clang'],
+    include: ['@bjorn3/browser_wasi_shim'],
+  },
+  worker: { format: 'es' },
   plugins: [cleanUrls(), jsWithJsx, react(), svgr()],
   build: {
     rollupOptions: {
@@ -88,4 +106,4 @@ export default defineConfig({
       },
     },
   },
-})
+});

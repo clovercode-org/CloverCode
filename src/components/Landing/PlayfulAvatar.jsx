@@ -18,26 +18,59 @@ const characters = {
   grub: { svg: grub, name: 'Grub', hello: 'Hello, I’m Grub!' },
 };
 
-export default function PlayfulAvatar({ character = 'clover', className = '', decorative = false }) {
+export default function PlayfulAvatar({
+  character = 'clover',
+  className = '',
+  decorative = false,
+}) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [greeting, setGreeting] = useState(false);
   const { svg, name, hello } = characters[character];
   // Only bundled, first-party SVGs enter this markup. Scope mask IDs per instance.
-  const markup = useMemo(() => svg
-    .replace(/id="([^"]+)"/g, `id="${id}-$1"`)
-    .replace(/url\(#([^)]+)\)/g, `url(#${id}-$1)`)
-    .replace(/<circle\b([^>]*\bfill="black"[^>]*)\/>/g, '<circle class="avatar-eye" $1/>'), [svg, id]);
+  const markup = useMemo(
+    () =>
+      svg
+        .replace(/id="([^"]+)"/g, `id="${id}-$1"`)
+        .replace(/url\(#([^)]+)\)/g, `url(#${id}-$1)`)
+        .replace(
+          /<circle\b([^>]*\bfill="black"[^>]*)\/>/g,
+          '<circle class="avatar-eye" $1/>',
+        ),
+    [svg, id],
+  );
 
-  const art = <span className="avatar-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markup }} />;
+  const art = (
+    <span
+      className="avatar-art"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: markup }}
+    />
+  );
   return (
-    <div className={`playful-avatar avatar-${character} ${className}${greeting ? ' is-greeting' : ''}`}
-      onMouseEnter={() => setGreeting(true)} onMouseLeave={() => setGreeting(false)}>
-      {decorative ? art : <>
-        <button type="button" className="avatar-hello" aria-label={`Say hello to ${name}`} onFocus={() => setGreeting(true)} onBlur={() => setGreeting(false)} onClick={() => setGreeting(true)}>
-          {art}
-        </button>
-        <span className="avatar-speech" role="status">{greeting ? hello : ''}</span>
-      </>}
+    <div
+      className={`playful-avatar avatar-${character} ${className}${greeting ? ' is-greeting' : ''}`}
+      onMouseEnter={() => setGreeting(true)}
+      onMouseLeave={() => setGreeting(false)}
+    >
+      {decorative ? (
+        art
+      ) : (
+        <>
+          <button
+            type="button"
+            className="avatar-hello"
+            aria-label={`Say hello to ${name}`}
+            onFocus={() => setGreeting(true)}
+            onBlur={() => setGreeting(false)}
+            onClick={() => setGreeting(true)}
+          >
+            {art}
+          </button>
+          <span className="avatar-speech" role="status">
+            {greeting ? hello : ''}
+          </span>
+        </>
+      )}
     </div>
   );
 }

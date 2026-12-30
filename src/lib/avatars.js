@@ -3,14 +3,14 @@
  * @module lib/avatars
  */
 
-const colors = ['Blue', 'Red', 'Yellow', 'Green', 'Purple', 'Orange']
+const colors = ['Blue', 'Red', 'Yellow', 'Green', 'Purple', 'Orange'];
 
-export const avatarColors = colors
+export const avatarColors = colors;
 
 const allModules = import.meta.glob(
   '../assets/Avatars/**/*.{png,PNG,jpg,JPG,jpeg,webp,svg}',
-  { eager: true, import: 'default' }
-)
+  { eager: true, import: 'default' },
+);
 
 /**
  * Finds an avatar asset by file name, ignoring case and extension.
@@ -19,10 +19,14 @@ const allModules = import.meta.glob(
  */
 const findImage = (id) => {
   const entry = Object.entries(allModules).find(([path]) =>
-    path.split('/').pop().toLowerCase().startsWith(id.toLowerCase() + '.')
-  )
-  return entry ? entry[1] : null
-}
+    path
+      .split('/')
+      .pop()
+      .toLowerCase()
+      .startsWith(id.toLowerCase() + '.'),
+  );
+  return entry ? entry[1] : null;
+};
 
 /**
  * Builds one preset per color for a family, skipping missing images.
@@ -33,11 +37,11 @@ const findImage = (id) => {
 const buildPresets = (prefix, labelSuffix) =>
   colors
     .map((color) => {
-      const id = `${prefix}${color}`
-      const src = findImage(id)
-      return src ? { id, color, label: `${color} ${labelSuffix}`, src } : null
+      const id = `${prefix}${color}`;
+      const src = findImage(id);
+      return src ? { id, color, label: `${color} ${labelSuffix}`, src } : null;
     })
-    .filter(Boolean)
+    .filter(Boolean);
 
 /**
  * Builds presets for an evolving avatar, skipping missing images.
@@ -47,32 +51,32 @@ const buildPresets = (prefix, labelSuffix) =>
 const buildStages = (stages) =>
   stages
     .map(({ id, label }) => {
-      const src = findImage(id)
-      return src ? { id, label, src } : null
+      const src = findImage(id);
+      return src ? { id, label, src } : null;
     })
-    .filter(Boolean)
+    .filter(Boolean);
 
-const leafPresets = buildPresets('leaf', 'Leaf')
-const cloverPresets = buildPresets('clover', 'Clover')
-const dinoPresets = buildPresets('dino', 'Dino')
-const planetPresets = buildPresets('planet', 'Planet')
-const birdPresets = buildPresets('bird', 'Bird')
+const leafPresets = buildPresets('leaf', 'Leaf');
+const cloverPresets = buildPresets('clover', 'Clover');
+const dinoPresets = buildPresets('dino', 'Dino');
+const planetPresets = buildPresets('planet', 'Planet');
+const birdPresets = buildPresets('bird', 'Bird');
 
 const hivemindPresets = buildStages([
   { id: 'buzzlet', label: 'Buzzlet' },
   { id: 'bumblet', label: 'Bumblet' },
   { id: 'hivemind', label: 'Hivemind' },
-])
+]);
 const tuskerPresets = buildStages([
   { id: 'grubling', label: 'Grubling' },
   { id: 'grub', label: 'Grub' },
   { id: 'tusker', label: 'Tusker' },
-])
+]);
 const beautiflyPresets = buildStages([
   { id: 'catterflee', label: 'Catterflee' },
   { id: 'podapillar', label: 'Podapillar' },
   { id: 'beautifly', label: 'Beautifly' },
-])
+]);
 
 export const avatarPresets = [
   ...leafPresets,
@@ -83,7 +87,7 @@ export const avatarPresets = [
   ...hivemindPresets,
   ...tuskerPresets,
   ...beautiflyPresets,
-]
+];
 
 /**
  * Every preset avatar as a selectable option. `value` is the preset ID prefixed with `image:`.
@@ -94,10 +98,10 @@ export const avatarOptions = avatarPresets.map(({ id, label, color }) => ({
   label,
   color,
   value: `image:${id}`,
-}))
+}));
 
-export const DEFAULT_AVATAR_ID = 'leafBlue'
-export const DEFAULT_AVATAR_VALUE = `image:${DEFAULT_AVATAR_ID}`
+export const DEFAULT_AVATAR_ID = 'leafBlue';
+export const DEFAULT_AVATAR_VALUE = `image:${DEFAULT_AVATAR_ID}`;
 
 const legacyMap = {
   orbit: 'leafBlue',
@@ -106,7 +110,7 @@ const legacyMap = {
   diamond: 'leafPurple',
   flower: 'leafRed',
   wave: 'leafBlue',
-}
+};
 
 /**
  * Resolves a saved avatar value (`image:id`, or an older `shape:name`) to a preset.
@@ -115,16 +119,17 @@ const legacyMap = {
  * @returns {Object}
  */
 export function getAvatarPreset(avatarUrl) {
-  let id = ''
+  let id = '';
   if (typeof avatarUrl === 'string') {
-    if (avatarUrl.startsWith('image:')) id = avatarUrl.slice('image:'.length)
-    else if (avatarUrl.startsWith('shape:')) id = legacyMap[avatarUrl.slice('shape:'.length)]
+    if (avatarUrl.startsWith('image:')) id = avatarUrl.slice('image:'.length);
+    else if (avatarUrl.startsWith('shape:'))
+      id = legacyMap[avatarUrl.slice('shape:'.length)];
   }
   return (
     avatarPresets.find((p) => p.id === id) ??
     avatarPresets.find((p) => p.id === DEFAULT_AVATAR_ID) ??
     avatarPresets[0]
-  )
+  );
 }
 
 export const avatarUnlocks = {
@@ -134,7 +139,7 @@ export const avatarUnlocks = {
   tusker: { commentVotes: 20, repliers: 10 },
   podapillar: { months: 6 },
   beautifly: { months: 12 },
-}
+};
 
 /**
  * True for avatars with no unlock rule, or ones the user has unlocked.
@@ -152,10 +157,14 @@ export function isAvatarUnlocked(id, unlockedIds) {
  * @returns {string}
  */
 export function unlockHint(id) {
-  const rule = avatarUnlocks[id]
-  if (!rule) return ''
-  if (rule.months) return rule.months === 12 ? '1-year-old account' : `${rule.months}-month-old account`
-  if (rule.repliers) return `A comment with ${rule.commentVotes} votes + ${rule.repliers} repliers`
-  const place = rule.rank === 1 ? '#1' : `top ${rule.rank}`
-  return `${rule.votes} votes + ${place} on hotlist`
+  const rule = avatarUnlocks[id];
+  if (!rule) return '';
+  if (rule.months)
+    return rule.months === 12
+      ? '1-year-old account'
+      : `${rule.months}-month-old account`;
+  if (rule.repliers)
+    return `A comment with ${rule.commentVotes} votes + ${rule.repliers} repliers`;
+  const place = rule.rank === 1 ? '#1' : `top ${rule.rank}`;
+  return `${rule.votes} votes + ${place} on hotlist`;
 }

@@ -9,7 +9,8 @@
  * @function containsPinnedComment
  * @memberof module:lib/discussions~
  */
-const containsPinnedComment = comment => comment.is_pinned || comment.replies.some(containsPinnedComment);
+const containsPinnedComment = (comment) =>
+  comment.is_pinned || comment.replies.some(containsPinnedComment);
 
 /**
  * Groups replies under their actual parent, preserving conversation context.
@@ -19,19 +20,28 @@ const containsPinnedComment = comment => comment.is_pinned || comment.replies.so
  * @memberof module:lib/discussions~
  */
 export function buildThreads(comments) {
-  const threads = comments.map(comment => ({ ...comment, replies: [] }));
-  const byId = new Map(threads.map(comment => [comment.id, comment]));
+  const threads = comments.map((comment) => ({ ...comment, replies: [] }));
+  const byId = new Map(threads.map((comment) => [comment.id, comment]));
   const roots = [];
 
   for (const comment of threads) {
     let root = comment;
-    const visited = new Set;
-    while (root.parent_id && byId.has(root.parent_id) && !visited.has(root.id)) {
+    const visited = new Set();
+    while (
+      root.parent_id &&
+      byId.has(root.parent_id) &&
+      !visited.has(root.id)
+    ) {
       visited.add(root.id);
       root = byId.get(root.parent_id);
     }
 
-    if (root.id === comment.id || visited.has(root.id) || !byId.has(comment.parent_id)) roots.push(comment);
+    if (
+      root.id === comment.id ||
+      visited.has(root.id) ||
+      !byId.has(comment.parent_id)
+    )
+      roots.push(comment);
     else byId.get(comment.parent_id).replies.push(comment);
   }
 
@@ -62,8 +72,10 @@ export function buildThreads(comments) {
   // }
 
   // roots.forEach(sortReplies);
-  const sortReplies = comment => {
-    comment.replies.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const sortReplies = (comment) => {
+    comment.replies.sort(
+      (a, b) => new Date(a.created_at) - new Date(b.created_at),
+    );
     comment.replies.forEach(sortReplies);
   };
   roots.forEach(sortReplies);
@@ -77,16 +89,21 @@ export function buildThreads(comments) {
  * @function trendScore
  * @memberof module:pages/Project~
  */
-const trendScore = comment => {
-  const ageHours = Math.max(0, (Date.now() - new Date(comment.created_at).getTime()) / 3600000);
-  return (comment.upvotes - comment.downvotes + 1) / Math.pow(ageHours + 2, 0.6);
+const trendScore = (comment) => {
+  const ageHours = Math.max(
+    0,
+    (Date.now() - new Date(comment.created_at).getTime()) / 3600000,
+  );
+  return (
+    (comment.upvotes - comment.downvotes + 1) / Math.pow(ageHours + 2, 0.6)
+  );
 };
 
 /**
- * 
- * @param {Object[]} threads 
- * @param {'top' | 'trending'} commentSort 
- * @returns 
+ *
+ * @param {Object[]} threads
+ * @param {'top' | 'trending'} commentSort
+ * @returns {Object[]}
  */
 export function sortThreads(threads, commentSort) {
   return [...threads].sort((left, right) => {
@@ -96,7 +113,8 @@ export function sortThreads(threads, commentSort) {
     const leftTime = new Date(left.created_at).getTime();
     const rightTime = new Date(right.created_at).getTime();
     if (commentSort === 'top') {
-      const voteDifference = (right.upvotes - right.downvotes) - (left.upvotes - left.downvotes);
+      const voteDifference =
+        right.upvotes - right.downvotes - (left.upvotes - left.downvotes);
       return voteDifference || rightTime - leftTime;
     }
     if (commentSort === 'trending') {

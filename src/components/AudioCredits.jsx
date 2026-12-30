@@ -9,11 +9,36 @@ const musicCredits = [
   ['piano/daisy', 'Daisy', 'Kistol', 'daisy'],
   ['piano/bluebonnet', 'Bluebonnet (looped)', 'Kistol', 'bluebonnet'],
   ['piano/forget-me-not', 'Forget Me Not (looped)', 'Kistol', 'forget-me-not'],
-  ['arcade/stage-1', 'Stage 1', 'Juhani Junkala (SubspaceAudio)', '4-chiptunes-adventure'],
-  ['arcade/stage-2', 'Stage 2', 'Juhani Junkala (SubspaceAudio)', '4-chiptunes-adventure'],
-  ['arcade/boss-fight', 'Boss Fight', 'Juhani Junkala (SubspaceAudio)', '4-chiptunes-adventure'],
-  ['menu/stage-select', 'Stage Select', 'Juhani Junkala (SubspaceAudio)', '4-chiptunes-adventure'],
-  ['ambient/exploration', 'Exploration Theme', 'Cleyton Kauffman', 'exploration-theme'],
+  [
+    'arcade/stage-1',
+    'Stage 1',
+    'Juhani Junkala (SubspaceAudio)',
+    '4-chiptunes-adventure',
+  ],
+  [
+    'arcade/stage-2',
+    'Stage 2',
+    'Juhani Junkala (SubspaceAudio)',
+    '4-chiptunes-adventure',
+  ],
+  [
+    'arcade/boss-fight',
+    'Boss Fight',
+    'Juhani Junkala (SubspaceAudio)',
+    '4-chiptunes-adventure',
+  ],
+  [
+    'menu/stage-select',
+    'Stage Select',
+    'Juhani Junkala (SubspaceAudio)',
+    '4-chiptunes-adventure',
+  ],
+  [
+    'ambient/exploration',
+    'Exploration Theme',
+    'Cleyton Kauffman',
+    'exploration-theme',
+  ],
 ];
 
 /**
@@ -27,13 +52,16 @@ export default function AudioCredits({ kind }) {
   const isMusic = kind === 'music';
 
   return (
-    <section className="docs-audio-credits" aria-label={isMusic ? 'Music credits' : 'Sound credits'}>
+    <section
+      className="docs-audio-credits"
+      aria-label={isMusic ? 'Music credits' : 'Sound credits'}
+    >
       <button
         className="button-secondary"
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen(value => !value)}
+        onClick={() => setOpen((value) => !value)}
       >
         {open ? 'Hide' : 'View'} {isMusic ? 'music' : 'sound'} credits
       </button>
@@ -42,35 +70,79 @@ export default function AudioCredits({ kind }) {
         {isMusic ? (
           <>
             <h3>Electro music</h3>
-            <p>Music by <a href="https://pixabay.com/users/alexzavesa-24262182/" target="_blank" rel="noopener noreferrer">AleXZavesa on Pixabay</a>.
-              {' '}The uploaded Evgeny track also credits Evgeny Bardyuzha. These tracks use the{' '}
-              <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener noreferrer">Pixabay Content License</a>, not CC0.
-              {' '}Use them within a creative project; standalone redistribution is restricted.</p>
+            <p>
+              Music by{' '}
+              <a
+                href="https://pixabay.com/users/alexzavesa-24262182/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                AleXZavesa on Pixabay
+              </a>
+              . The uploaded Evgeny track also credits Evgeny Bardyuzha. These
+              tracks use the{' '}
+              <a
+                href="https://pixabay.com/service/license-summary/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Pixabay Content License
+              </a>
+              , not CC0. Use them within a creative project; standalone
+              redistribution is restricted.
+            </p>
             <ul>
-              {['cyberpunk', 'dark', 'evgeny', 'techno'].map(name => (
-                <li key={name}><code>electro/alexzavesa-{name}</code></li>
+              {['cyberpunk', 'dark', 'evgeny', 'techno'].map((name) => (
+                <li key={name}>
+                  <code>electro/alexzavesa-{name}</code>
+                </li>
               ))}
             </ul>
             <h3>Other music</h3>
-            <p>Original, unmodified recordings released by their creators under CC0.</p>
+            <p>
+              Original, unmodified recordings released by their creators under
+              CC0.
+            </p>
             <ul>
               {musicCredits.map(([name, title, creator, source]) => (
                 <li key={name}>
-                  <strong>{title}</strong> — {creator}<br />
+                  <strong>{title}</strong> — {creator}
+                  <br />
                   <code>{name}</code> ·{' '}
-                  <a href={`https://opengameart.org/content/${source}`} target="_blank" rel="noopener noreferrer">Original source</a>
-                  {' · '}<a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a>
+                  <a
+                    href={`https://opengameart.org/content/${source}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Original source
+                  </a>
+                  {' · '}
+                  <a
+                    href="https://creativecommons.org/publicdomain/zero/1.0/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    CC0
+                  </a>
                 </li>
               ))}
             </ul>
           </>
         ) : (
           <>
-            <p>Original synthesized effects created for CloverCode using the project’s game-sound generator. No third-party recordings or samples are used.</p>
+            <p>
+              Original synthesized effects created for CloverCode using the
+              project’s game-sound generator. No third-party recordings or
+              samples are used.
+            </p>
             <ul>
-              {Object.keys(soundDurations).sort().map(name => (
-                <li key={name}><code>{name}</code> — CloverCode original effect</li>
-              ))}
+              {Object.keys(soundDurations)
+                .sort()
+                .map((name) => (
+                  <li key={name}>
+                    <code>{name}</code> — CloverCode original effect
+                  </li>
+                ))}
             </ul>
           </>
         )}

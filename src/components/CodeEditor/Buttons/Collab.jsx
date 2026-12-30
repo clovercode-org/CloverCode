@@ -5,7 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../../lib/AuthContext';
-import CollabModal from "../Modals/CollabModal";
+import CollabModal from '../Modals/CollabModal';
 import { supabase } from '../../../lib/supabase';
 import { contentId, contentRequest } from '../../../lib/content-api';
 
@@ -31,9 +31,12 @@ export default function Collab({ project, setProject, onApply }) {
   const [collabOpen, setCollabOpen] = useState(false);
   const [contributorUsername, setContributorUsername] = useState('');
   const [contributorSuggestions, setContributorSuggestions] = useState([]);
-  const [contributorSuggestionIndex, setContributorSuggestionIndex] = useState(0);
+  const [contributorSuggestionIndex, setContributorSuggestionIndex] =
+    useState(0);
   const [contributorLookupError, setContributorLookupError] = useState('');
-  const [contributors, setContributors] = useState(project.newly_made ? (project.pendingContributors ?? []) : []);
+  const [contributors, setContributors] = useState(
+    project.newly_made ? (project.pendingContributors ?? []) : [],
+  );
   const [collabSaving, setCollabSaving] = useState(false);
   const [collabError, setCollabError] = useState('');
   const [collabStatus, setCollabStatus] = useState('');
@@ -58,11 +61,15 @@ export default function Collab({ project, setProject, onApply }) {
         if (active) {
           const unavailableIds = new Set([
             project.author_id,
-            ...contributors.map(contributor => contributor.id),
+            ...contributors.map((contributor) => contributor.id),
           ]);
-          setContributorSuggestions(error
-            ? []
-            : (data ?? []).filter(profile => !unavailableIds.has(profile.id)));
+          setContributorSuggestions(
+            error
+              ? []
+              : (data ?? []).filter(
+                  (profile) => !unavailableIds.has(profile.id),
+                ),
+          );
           setContributorLookupError(error?.message ?? '');
           setContributorSuggestionIndex(0);
         }
@@ -88,8 +95,11 @@ export default function Collab({ project, setProject, onApply }) {
    */
   async function openCollab() {
     const isOwner = Boolean(project && session?.user.id === project.author_id);
-    const isContributor = Boolean(project?.project_contributors?.some(contributor =>
-      contributor.user_id === session?.user.id));
+    const isContributor = Boolean(
+      project?.project_contributors?.some(
+        (contributor) => contributor.user_id === session?.user.id,
+      ),
+    );
     if (!project || (!isOwner && !isContributor)) return;
     setContributorUsername('');
     setContributorSuggestions([]);
@@ -109,10 +119,16 @@ export default function Collab({ project, setProject, onApply }) {
       setCollabError(error.message);
       setContributors([]);
     } else {
-      const profiles = (data ?? []).map(contributor => getProfile(contributor.profiles)).filter(Boolean);
-      setContributors(isOwner
-        ? profiles
-        : profiles.filter(contributor => contributor.id === session?.user.id));
+      const profiles = (data ?? [])
+        .map((contributor) => getProfile(contributor.profiles))
+        .filter(Boolean);
+      setContributors(
+        isOwner
+          ? profiles
+          : profiles.filter(
+              (contributor) => contributor.id === session?.user.id,
+            ),
+      );
     }
   }
 
@@ -156,11 +172,16 @@ export default function Collab({ project, setProject, onApply }) {
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      setContributorSuggestionIndex(index => (index + 1) % contributorSuggestions.length);
+      setContributorSuggestionIndex(
+        (index) => (index + 1) % contributorSuggestions.length,
+      );
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      setContributorSuggestionIndex(index =>
-        (index + contributorSuggestions.length - 1) % contributorSuggestions.length);
+      setContributorSuggestionIndex(
+        (index) =>
+          (index + contributorSuggestions.length - 1) %
+          contributorSuggestions.length,
+      );
     } else if (event.key === 'Enter' || event.key === 'Tab') {
       event.preventDefault();
       chooseContributor(contributorSuggestions[contributorSuggestionIndex]);
@@ -199,23 +220,31 @@ export default function Collab({ project, setProject, onApply }) {
 
       if (profileError) throw new Error(profileError.message);
       if (!profile) throw new Error(`No user named @${username} was found.`);
-      if (profile.id === project.author_id) throw new Error('The project owner is already a contributor.');
-      if (contributors.some(contributor => contributor.id === profile.id)) {
+      if (profile.id === project.author_id)
+        throw new Error('The project owner is already a contributor.');
+      if (contributors.some((contributor) => contributor.id === profile.id)) {
         throw new Error(`@${profile.username} is already a contributor.`);
       }
 
       if (project.newly_made) {
-        setContributors(current => [...current, profile]);
+        setContributors((current) => [...current, profile]);
       } else {
-        await contentRequest(`/api/v2/projects/${contentId(project.id)}/invitations`, {
-          method: 'POST', session, body: { recipientId: profile.id },
-        });
+        await contentRequest(
+          `/api/v2/projects/${contentId(project.id)}/invitations`,
+          {
+            method: 'POST',
+            session,
+            body: { recipientId: profile.id },
+          },
+        );
         setCollabStatus(`Invitation sent to @${profile.username}.`);
       }
       setContributorUsername('');
       setContributorSuggestions([]);
     } catch (addError) {
-      setCollabError(addError instanceof Error ? addError.message : String(addError));
+      setCollabError(
+        addError instanceof Error ? addError.message : String(addError),
+      );
     } finally {
       setCollabSaving(false);
     }
@@ -230,7 +259,9 @@ export default function Collab({ project, setProject, onApply }) {
    */
   async function removeContributor(profileId) {
     if (project.newly_made) {
-      setContributors(current => current.filter(item => item.id !== profileId));
+      setContributors((current) =>
+        current.filter((item) => item.id !== profileId),
+      );
       return;
     }
 
@@ -249,12 +280,21 @@ export default function Collab({ project, setProject, onApply }) {
     if (error) {
       setCollabError(error.message);
     } else {
-      setContributors(current => current.filter(contributor => contributor.id !== profileId));
-      setProject(current => current ? {
-        ...current,
-        project_contributors: (current.project_contributors ?? []).filter(contributor =>
-          (contributor.user_id ?? getProfile(contributor.profiles)?.id) !== profileId),
-      } : current);
+      setContributors((current) =>
+        current.filter((contributor) => contributor.id !== profileId),
+      );
+      setProject((current) =>
+        current
+          ? {
+              ...current,
+              project_contributors: (current.project_contributors ?? []).filter(
+                (contributor) =>
+                  (contributor.user_id ??
+                    getProfile(contributor.profiles)?.id) !== profileId,
+              ),
+            }
+          : current,
+      );
       if (profileId === session?.user.id) {
         setCollabStatus('You are no longer a contributor to this project.');
       } else {
@@ -266,9 +306,11 @@ export default function Collab({ project, setProject, onApply }) {
 
   if (!project || !session) return null;
   const isOwner = session?.user.id === project.author_id;
-  const isContributor = Boolean(project.project_contributors?.some(
-    contributor => contributor.user_id === session?.user.id
-  ));
+  const isContributor = Boolean(
+    project.project_contributors?.some(
+      (contributor) => contributor.user_id === session?.user.id,
+    ),
+  );
   if (!isOwner && !isContributor) return null;
 
   return (
@@ -297,19 +339,29 @@ export default function Collab({ project, setProject, onApply }) {
           <path d="M18 8v6M15 11h6" />
         </svg>
       </button>
-      {collabOpen && <CollabModal
-        session={session}
-        project={project}
-        closeCollab={closeCollab}
-        contributors={contributors}
-        chooseContributor={chooseContributor} addContributor={addContributor} removeContributor={removeContributor} handleContributorKeyDown={handleContributorKeyDown}
-        contributorUsername={contributorUsername} setContributorUsername={setContributorUsername}
-        contributorSuggestions={contributorSuggestions} setContributorSuggestions={setContributorSuggestions}
-        contributorSuggestionIndex={contributorSuggestionIndex} setContributorSuggestionIndex={setContributorSuggestionIndex}
-        contributorLookupError={contributorLookupError} setContributorLookupError={setContributorLookupError}
-        collabSaving={collabSaving}
-        collabError={collabError} collabStatus={collabStatus}
-      />}
+      {collabOpen && (
+        <CollabModal
+          session={session}
+          project={project}
+          closeCollab={closeCollab}
+          contributors={contributors}
+          chooseContributor={chooseContributor}
+          addContributor={addContributor}
+          removeContributor={removeContributor}
+          handleContributorKeyDown={handleContributorKeyDown}
+          contributorUsername={contributorUsername}
+          setContributorUsername={setContributorUsername}
+          contributorSuggestions={contributorSuggestions}
+          setContributorSuggestions={setContributorSuggestions}
+          contributorSuggestionIndex={contributorSuggestionIndex}
+          setContributorSuggestionIndex={setContributorSuggestionIndex}
+          contributorLookupError={contributorLookupError}
+          setContributorLookupError={setContributorLookupError}
+          collabSaving={collabSaving}
+          collabError={collabError}
+          collabStatus={collabStatus}
+        />
+      )}
     </>
   );
 }

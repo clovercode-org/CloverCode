@@ -19,11 +19,12 @@ export default function ProfileAvatar({
 }) {
   const preset = getAvatarPreset(avatarUrl);
 
-  const linkTo = typeof link === 'string'
-    ? link
-    : profileId
-      ? `/profile/${profileId}`
-      : null;
+  const linkTo =
+    typeof link === 'string'
+      ? link
+      : profileId
+        ? `/profile/${profileId}`
+        : null;
   const AvatarElement = isLink && linkTo ? Link : 'span';
 
   return (

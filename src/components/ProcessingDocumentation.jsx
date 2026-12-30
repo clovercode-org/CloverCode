@@ -6,7 +6,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import DocumentationEditor from './DocumentationEditor';
 import DocumentationIllustration from './DocumentationIllustration';
-import { filterProcessingCategories, findProcessingEntry } from '../lib/processingDocs';
+import {
+  filterProcessingCategories,
+  findProcessingEntry,
+} from '../lib/processingDocs';
 import '../styles/documentation.css';
 
 /**
@@ -33,7 +36,10 @@ export default function ProcessingDocumentation({ entryId }) {
   if (item) return <DocumentationEditor key={item.id} item={item} />;
 
   return (
-    <section className="processing-docs" aria-label="ProcessingJS documentation">
+    <section
+      className="processing-docs"
+      aria-label="ProcessingJS documentation"
+    >
       <header className="docs-header">
         <h2>ProcessingJS</h2>
         <Link to="/new/pjs" className="button-secondary">
@@ -61,7 +67,8 @@ export default function ProcessingDocumentation({ entryId }) {
         />
       </label>
       <p role="status" className="docs-note">
-        {categories.reduce((total, group) => total + group.entries.length, 0)} entries
+        {categories.reduce((total, group) => total + group.entries.length, 0)}{' '}
+        entries
       </p>
       <div className="docs-category-grid">
         {categories.map((group) => (
@@ -70,11 +77,18 @@ export default function ProcessingDocumentation({ entryId }) {
             <ul>
               {group.entries.map((reference) => (
                 <li key={reference.id}>
-                  <Link className="docs-reference-entry" to={`/docs/processingjs/${reference.id}`}>
-                    <DocumentationIllustration entry={{ ...reference, categoryId: group.id }} />
+                  <Link
+                    className="docs-reference-entry"
+                    to={`/docs/processingjs/${reference.id}`}
+                  >
+                    <DocumentationIllustration
+                      entry={{ ...reference, categoryId: group.id }}
+                    />
                     <span>
                       <code>{reference.signature}</code>
-                      <span className="docs-entry-description">{reference.description}</span>
+                      <span className="docs-entry-description">
+                        {reference.description}
+                      </span>
                     </span>
                   </Link>
                 </li>
@@ -111,7 +125,11 @@ export default function ProcessingDocumentation({ entryId }) {
             MDN JavaScript Guide
           </a>{' '}
           or the{' '}
-          <a href="https://www.w3schools.com/js/" target="_blank" rel="noopener noreferrer">
+          <a
+            href="https://www.w3schools.com/js/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             W3Schools JavaScript tutorial
           </a>
           .

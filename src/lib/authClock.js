@@ -16,18 +16,32 @@ export function ignoreRedirectExpiry(win = globalThis.window) {
   const params = new URLSearchParams(hash.slice(1));
   params.delete('expires_at');
   const { pathname, search } = win.location;
-  win.history.replaceState(win.history.state, '', `${pathname}${search}#${params}`);
+  win.history.replaceState(
+    win.history.state,
+    '',
+    `${pathname}${search}#${params}`,
+  );
 }
 
 /**
  * `fetch` that removes `expires_at` from sign-in and token refresh responses.
- * @type {typeof fetch}
+ * @type {Function}
  */
 export async function clockSafeFetch(input, init) {
   const response = await fetch(input, init);
-  if (!response.ok || !/\/auth\/v1\/(token|signup|verify)\b/.test(String(input?.url ?? input))) return response;
-  const body = await response.clone().json().catch(() => null);
+  if (
+    !response.ok ||
+    !/\/auth\/v1\/(token|signup|verify)\b/.test(String(input?.url ?? input))
+  )
+    return response;
+  const body = await response
+    .clone()
+    .json()
+    .catch(() => null);
   if (!body?.expires_at || !body.expires_in) return response;
   delete body.expires_at;
-  return new Response(JSON.stringify(body), { status: response.status, headers: response.headers });
+  return new Response(JSON.stringify(body), {
+    status: response.status,
+    headers: response.headers,
+  });
 }

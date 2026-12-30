@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { countUnreadNotificationSources, loadNotificationSources,
-  markUnreadNotificationSources } from '../src/lib/notification-compat.js';
+import {
+  countUnreadNotificationSources,
+  loadNotificationSources,
+  markUnreadNotificationSources,
+} from '../src/lib/notification-compat.js';
 
 test('older notifications remain visible when V2 is unavailable', async () => {
   const result = await loadNotificationSources(
@@ -35,13 +38,24 @@ test('mark all read handles both sources and leaves invitations unread', async (
   const items = [
     { source: 'legacy', notification_type: 'comment', read_at: null },
     { source: 'v2', notification_type: 'comment', read_at: null },
-    { source: 'legacy', notification_type: 'contributor_invite', read_at: null },
+    {
+      source: 'legacy',
+      notification_type: 'contributor_invite',
+      read_at: null,
+    },
   ];
   const calls = [];
-  await markUnreadNotificationSources(items,
-    async () => { calls.push('legacy'); },
-    async () => { calls.push('v2'); },
-    source => { calls.push(`marked ${source}`); },
+  await markUnreadNotificationSources(
+    items,
+    async () => {
+      calls.push('legacy');
+    },
+    async () => {
+      calls.push('v2');
+    },
+    (source) => {
+      calls.push(`marked ${source}`);
+    },
   );
   assert.deepEqual(calls, ['legacy', 'v2', 'marked legacy', 'marked v2']);
 });
@@ -52,10 +66,16 @@ test('a failed source does not prevent the other source being marked read', asyn
     { source: 'v2', notification_type: 'comment', read_at: null },
   ];
   const marked = [];
-  await assert.rejects(markUnreadNotificationSources(items,
-    async () => { throw new Error('Supabase unavailable'); },
-    async () => {},
-    source => marked.push(source),
-  ), /Supabase unavailable/);
+  await assert.rejects(
+    markUnreadNotificationSources(
+      items,
+      async () => {
+        throw new Error('Supabase unavailable');
+      },
+      async () => {},
+      (source) => marked.push(source),
+    ),
+    /Supabase unavailable/,
+  );
   assert.deepEqual(marked, ['v2']);
 });

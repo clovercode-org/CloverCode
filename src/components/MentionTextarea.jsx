@@ -41,24 +41,33 @@ export default function MentionTextarea({ value, onChange, ...props }) {
 
   useEffect(() => {
     let active = true;
-    if (mentionQuery === null) return () => { active = false; };
+    if (mentionQuery === null)
+      return () => {
+        active = false;
+      };
 
     const timer = window.setTimeout(async () => {
       try {
-        const { data, error } = await supabase.from('profiles')
+        const { data, error } = await supabase
+          .from('profiles')
           .select('id,username,avatar_url')
           .ilike('username', `${mentionQuery}%`)
           .order('username')
           .limit(8);
 
         if (!active) return;
-        setSuggestions({ query: mentionQuery, profiles: error ? [] : data ?? [] });
+        setSuggestions({
+          query: mentionQuery,
+          profiles: error ? [] : (data ?? []),
+        });
         setLookupError(error?.message ?? '');
         setActiveIndex(0);
       } catch (error) {
         if (active) {
           setSuggestions({ query: mentionQuery, profiles: [] });
-          setLookupError(error instanceof Error ? error.message : String(error));
+          setLookupError(
+            error instanceof Error ? error.message : String(error),
+          );
         }
       }
     }, 120);
@@ -69,9 +78,10 @@ export default function MentionTextarea({ value, onChange, ...props }) {
     };
   }, [mentionQuery, mentionStart]);
 
-  const visibleSuggestions = mentionQuery !== null && suggestions?.query === mentionQuery
-    ? suggestions.profiles
-    : [];
+  const visibleSuggestions =
+    mentionQuery !== null && suggestions?.query === mentionQuery
+      ? suggestions.profiles
+      : [];
   /**
    * Inserts the chosen username.
    * @param {Object} profile
@@ -101,10 +111,13 @@ export default function MentionTextarea({ value, onChange, ...props }) {
     if (visibleSuggestions.length && activeMention) {
       if (event.key === 'ArrowDown') {
         event.preventDefault();
-        setActiveIndex(index => (index + 1) % visibleSuggestions.length);
+        setActiveIndex((index) => (index + 1) % visibleSuggestions.length);
       } else if (event.key === 'ArrowUp') {
         event.preventDefault();
-        setActiveIndex(index => (index + visibleSuggestions.length - 1) % visibleSuggestions.length);
+        setActiveIndex(
+          (index) =>
+            (index + visibleSuggestions.length - 1) % visibleSuggestions.length,
+        );
       } else if (event.key === 'Enter' || event.key === 'Tab') {
         event.preventDefault();
         chooseSuggestion(visibleSuggestions[activeIndex]);
@@ -121,23 +134,31 @@ export default function MentionTextarea({ value, onChange, ...props }) {
         {...props}
         ref={textareaRef}
         value={value}
-        onChange={event => {
+        onChange={(event) => {
           onChange(event.target.value);
           setCursor(event.target.selectionStart);
         }}
-        onClick={event => setCursor(event.target.selectionStart)}
+        onClick={(event) => setCursor(event.target.selectionStart)}
         onKeyDown={handleKeyDown}
-        onKeyUp={event => setCursor(event.target.selectionStart)}
+        onKeyUp={(event) => setCursor(event.target.selectionStart)}
       />
-      {lookupError && activeMention && <p className="mention-error" role="alert">Couldn’t load username suggestions: {lookupError}</p>}
+      {lookupError && activeMention && (
+        <p className="mention-error" role="alert">
+          Couldn’t load username suggestions: {lookupError}
+        </p>
+      )}
       {visibleSuggestions.length > 0 && activeMention && (
-        <div className="mention-suggestions" role="listbox" aria-label="Username suggestions">
+        <div
+          className="mention-suggestions"
+          role="listbox"
+          aria-label="Username suggestions"
+        >
           {visibleSuggestions.map((profile, index) => (
             <button
               aria-selected={index === activeIndex}
               className={`mention-suggestion${index === activeIndex ? ' is-active' : ''}`}
               key={profile.id}
-              onMouseDown={event => event.preventDefault()}
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => chooseSuggestion(profile)}
               role="option"
               type="button"

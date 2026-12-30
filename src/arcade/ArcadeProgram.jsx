@@ -9,8 +9,11 @@ export default function ArcadeProgram({ game }) {
   useEffect(() => {
     if (!game.projectId) return;
     const controller = new AbortController();
-    supabase.from('projects')
-      .select('id,title,author_id,is_published,created_at,updated_at,profiles(username,avatar_url,project_moderators(role))')
+    supabase
+      .from('projects')
+      .select(
+        'id,title,author_id,is_published,created_at,updated_at,profiles(username,avatar_url,project_moderators(role))',
+      )
       .eq('id', game.projectId)
       .eq('is_published', true)
       .abortSignal(controller.signal)
@@ -26,14 +29,31 @@ export default function ArcadeProgram({ game }) {
 
 export function ProgramBar({ game, project }) {
   const [error, setError] = useState('');
-  if (!project?.is_published || !project.author_id || project.id !== game.projectId) {
-    return <header><h1>{game.title}</h1><span>by {game.author}</span></header>;
+  if (
+    !project?.is_published ||
+    !project.author_id ||
+    project.id !== game.projectId
+  ) {
+    return (
+      <header>
+        <h1>{game.title}</h1>
+        <span>by {game.author}</span>
+      </header>
+    );
   }
 
   return (
     <>
-      <Heading project={project} titleTo={`/project/${project.id}`} setProjectActionError={setError} />
-      {error && <p role="alert" className="project-settings-error">{error}</p>}
+      <Heading
+        project={project}
+        titleTo={`/project/${project.id}`}
+        setProjectActionError={setError}
+      />
+      {error && (
+        <p role="alert" className="project-settings-error">
+          {error}
+        </p>
+      )}
     </>
   );
 }

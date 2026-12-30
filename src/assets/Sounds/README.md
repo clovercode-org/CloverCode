@@ -21,8 +21,8 @@ reproduce the bundled mono, 16-bit, 22,050 Hz WAV files.
 Use the extensionless name in ProcessingJS, for example:
 
 ```js
-mouseClicked = function() {
-    playSound(getSound("retro/coin"));
+mouseClicked = function () {
+  playSound(getSound('retro/coin'));
 };
 ```
 

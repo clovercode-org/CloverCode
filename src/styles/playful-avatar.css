@@ -33,16 +33,19 @@
   border: 0;
   background: transparent;
   border-radius: 35%;
-  transition: transform .35s cubic-bezier(.2, 1.7, .5, 1);
+  transition: transform 0.35s cubic-bezier(0.2, 1.7, 0.5, 1);
 }
 
-.avatar-hello:hover, .avatar-hello:focus-visible, .is-greeting .avatar-hello {
+.avatar-hello:hover,
+.avatar-hello:focus-visible,
+.is-greeting .avatar-hello {
   transform: rotate(10deg) scale(1.12);
 }
 
-.avatar-hello:hover .avatar-eye:last-of-type, .is-greeting .avatar-eye:last-of-type {
+.avatar-hello:hover .avatar-eye:last-of-type,
+.is-greeting .avatar-eye:last-of-type {
   animation: none;
-  transform: scaleY(.15);
+  transform: scaleY(0.15);
 }
 
 .avatar-speech {
@@ -66,7 +69,8 @@
 }
 
 @keyframes avatar-float {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) rotate(-3deg);
   }
   50% {
@@ -75,17 +79,27 @@
 }
 
 @keyframes avatar-blink {
-  0%, 41%, 45%, 100% {
+  0%,
+  41%,
+  45%,
+  100% {
     transform: scaleY(1);
   }
   43% {
-    transform: scaleY(.08);
+    transform: scaleY(0.08);
   }
 }
 
-
 @media (prefers-reduced-motion: reduce) {
-  .playful-avatar .avatar-art, .playful-avatar .avatar-eye { animation: none; }
-  .playful-avatar .avatar-hello { transition: none; }
-  .playful-avatar .avatar-hello:hover, .playful-avatar.is-greeting .avatar-hello { transform: none; }
+  .playful-avatar .avatar-art,
+  .playful-avatar .avatar-eye {
+    animation: none;
+  }
+  .playful-avatar .avatar-hello {
+    transition: none;
+  }
+  .playful-avatar .avatar-hello:hover,
+  .playful-avatar.is-greeting .avatar-hello {
+    transform: none;
+  }
 }

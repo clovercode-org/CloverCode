@@ -1,7 +1,5 @@
 @import './theme-tokens.css';
 
-
-
 /* 
 
 Arrow needs to go through and organize these + delete some. 
@@ -9,18 +7,16 @@ Don't add new ones if you can't help it
 
 */
 
-
-
 * {
   box-sizing: border-box;
 }
 *:not(.cm-editor, .cm-editor *) {
   /* transition for light/dark mode */
   transition:
-    background-color .4s ease-in-out,
-    color            .2s ease,
-    border-color     .4s cubic-bezier(.4, 0, .2, 1),
-    box-shadow       .2s ease;
+    background-color 0.4s ease-in-out,
+    color 0.2s ease,
+    border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.2s ease;
 }
 
 body {
@@ -33,14 +29,22 @@ body {
 
 :root:has(.auth-page) body {
   background:
-    radial-gradient(ellipse at 82% 0%, rgba(139, 187, 146, .2), transparent 34rem),
+    radial-gradient(
+      ellipse at 82% 0%,
+      rgba(139, 187, 146, 0.2),
+      transparent 34rem
+    ),
     #f4f8f5;
 }
 
 :root.dark:has(.auth-page) body {
   color: var(--dark-ink);
   background:
-    radial-gradient(ellipse at 82% 0%, rgba(99, 196, 138, .09), transparent 34rem),
+    radial-gradient(
+      ellipse at 82% 0%,
+      rgba(99, 196, 138, 0.09),
+      transparent 34rem
+    ),
     var(--dark-bg);
 }
 
@@ -52,36 +56,36 @@ body {
 
 /* Arrow's custom links */
 .link {
-    display: inline-block;
-    position: relative;
-    color: var(--primary);
-    text-decoration: none;
-    transition: all 400ms ease;
+  display: inline-block;
+  position: relative;
+  color: var(--primary);
+  text-decoration: none;
+  transition: all 400ms ease;
 }
 .link::before {
-    content: "";
-    position: absolute;
-    width: 100%;
-    height: 2px;
-    bottom: 0;
-    left: 0;
-    background-color: var(--primary);
-    visibility: hidden;
-    transform: scaleX(0);
-    transition: all 0.3s ease-in-out 0s;
-    cursor: pointer;
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 2px;
+  bottom: 0;
+  left: 0;
+  background-color: var(--primary);
+  visibility: hidden;
+  transform: scaleX(0);
+  transition: all 0.3s ease-in-out 0s;
+  cursor: pointer;
 }
 .link:hover::before {
-    visibility: visible;
-    transform: scaleX(1);
+  visibility: visible;
+  transform: scaleX(1);
 }
 .link:hover {
-    color: var(--primary-hover);
+  color: var(--primary-hover);
 }
 
 /* Selection color i.e. color of highlights */
 ::selection {
-    background: color-mix(in srgb, var(--primary), transparent 82%);
+  background: color-mix(in srgb, var(--primary), transparent 82%);
 }
 
 button {
@@ -109,7 +113,7 @@ button {
   gap: var(--header-gap);
   padding: 0 var(--header-gap);
   border-bottom: 1px solid var(--border);
-  background: rgba(255, 255, 255, .8);
+  background: rgba(255, 255, 255, 0.8);
 }
 
 .site-header a {
@@ -178,7 +182,7 @@ button {
   color: var(--primary);
 }
 
-.site-header .site-nav > a[aria-current="page"] {
+.site-header .site-nav > a[aria-current='page'] {
   color: var(--primary);
   font-weight: 700;
   text-decoration: underline;
@@ -207,7 +211,9 @@ button {
   color: var(--muted);
   cursor: pointer;
   list-style: none;
-  transition: background-color .16s ease, color .16s ease;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
 }
 
 .nav-account summary:hover,
@@ -236,7 +242,7 @@ button {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
-  transition: transform .16s ease;
+  transition: transform 0.16s ease;
 }
 
 .nav-account[open] .nav-account-chevron {
@@ -271,13 +277,13 @@ button {
 }
 
 .nav-account[open] .nav-account-menu {
-  animation: account-menu-in .16s ease-out both;
+  animation: account-menu-in 0.16s ease-out both;
 }
 
 @keyframes account-menu-in {
   from {
     opacity: 0;
-    transform: translateY(-5px) scale(.98);
+    transform: translateY(-5px) scale(0.98);
   }
 
   to {
@@ -302,7 +308,9 @@ button {
   font-weight: 600;
   text-align: left;
   text-decoration: none;
-  transition: background-color .14s ease, color .14s ease;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .nav-account-menu > a:hover,
@@ -592,7 +600,7 @@ button {
 .button-primary:disabled {
   background: var(--primary-hover);
   color: #fff;
-  cursor : not-allowed;
+  cursor: not-allowed;
 }
 
 .nav-auth {
@@ -613,9 +621,8 @@ button {
 }
 
 .nav-auth.dark-mode:hover {
-  color: var(--primary)
+  color: var(--primary);
 }
-
 
 .home-page,
 .project-page,
@@ -626,6 +633,7 @@ button {
 }
 
 .home-page {
+  width: min(1440px, calc(100% - 64px));
   padding: 32px 0 72px;
 }
 
@@ -644,11 +652,11 @@ button {
 .loading {
   position: relative;
   overflow: hidden;
-  background-color:var(--ink);
+  background-color: var(--ink);
 }
 
 .loading::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
@@ -674,10 +682,10 @@ button {
 }
 
 .loading-text {
-    border: none;
-    height: 1em;
-    background: none;
-    border-radius: 5px;
+  border: none;
+  height: 1em;
+  background: none;
+  border-radius: 5px;
 }
 
 .page-content {
@@ -714,7 +722,8 @@ button {
 
   max-width: 40%;
 }
-.popup i, .popup-subtle {
+.popup i,
+.popup-subtle {
   color: var(--subtle);
 }
 .popup-close {
@@ -750,7 +759,7 @@ button {
 }
 :root.dark .popup {
   background-color: var(--dark-bg);
-  
+
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
 }
 :root.dark .popup i,

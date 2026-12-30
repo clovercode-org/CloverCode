@@ -13,7 +13,6 @@ import { useState } from 'react';
  * @returns {JSX.Element}
  */
 export default function RestartButton({ restartProgram }) {
-
   const [spinning, setSpinning] = useState(false);
 
   /**
@@ -22,7 +21,6 @@ export default function RestartButton({ restartProgram }) {
    * @memberof module:components/CodeEditor/RestartButton~
    */
   function handleRestart() {
-
     restartProgram();
 
     setSpinning(true);
@@ -30,7 +28,11 @@ export default function RestartButton({ restartProgram }) {
   }
 
   return (
-    <button className="project-reload-action" type="button" onClick={handleRestart}>
+    <button
+      className="project-reload-action"
+      type="button"
+      onClick={handleRestart}
+    >
       <svg
         className={`restart-icon${spinning ? ' spinning' : ''}`} // If it's spinning make it part of the class so the animation applies
         aria-hidden="true"
