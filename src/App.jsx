@@ -25,6 +25,7 @@ const Editor = lazy(() => import('./pages/Editor'));
 const EditorJS = lazy(() => import('./pages/EditorJS'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const PasswordPage = lazy(() => import('./pages/PasswordPage'));
+const Status = lazy(() => import('./pages/Status'));
 const EditorShader = lazy(() => import('./pages/EditorShader'));
 const EditorWat = lazy(() => import('./pages/EditorWat'));
 const Subscriptions = lazy(() => import('./pages/Subscriptions'));
@@ -550,6 +551,7 @@ function AppContent() {
           <Route path="/profile/:id" element={<ProfileRoute />} />
           <Route path="/subscriptions/:id" element={<Subscriptions />} />
           <Route path="/mod-center" element={<ModCenter />} />
+          <Route path="/status" element={<Status />} />
           <Route path="/docs" element={<Documentation />} />
           <Route path="/docs/:sectionId" element={<Documentation />} />
           <Route path="/docs/:sectionId/:entryId" element={<Documentation />} />

@@ -1,0 +1,24 @@
+.status-page { width: min(720px, calc(100% - 32px)); min-height: 60vh; margin: 0 auto; padding: 48px 0; color: var(--ink); }
+.status-page .is-up { --tone: #2e9e5b; }
+.status-page .is-slow { --tone: #c98a00; }
+.status-page .is-down { --tone: #d1342b; }
+.status-page .is-checking { --tone: var(--muted); }
+.status-eyebrow { margin: 0 0 12px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.status-hero { display: flex; align-items: center; gap: 16px; padding: 24px; border: 1px solid var(--tone); border-radius: var(--bigger-radius); background: color-mix(in srgb, var(--tone) 12%, var(--surface)); }
+.status-hero h1 { margin: 0; font-size: clamp(20px, 4vw, 28px); }
+.status-hero p { margin: 4px 0 0; color: var(--muted); }
+.status-icon { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--tone); color: #fff; font-size: 22px; font-weight: 700; }
+.status-list { margin: 24px 0; padding: 0; overflow: hidden; list-style: none; border: 1px solid var(--border); border-radius: var(--bigger-radius); background: var(--surface); }
+.status-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; }
+.status-list li + li { border-top: 1px solid var(--border); }
+.status-list h2 { margin: 0; font-size: 16px; }
+.status-list p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.status-result { display: grid; flex: none; justify-items: end; gap: 4px; }
+.status-pill { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.status-pill::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--tone); }
+.status-result small { color: var(--muted); }
+.status-page footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; }
+.status-maintenance { margin: 16px 0 0; padding: 16px 20px; border: 1px solid #c98a00; border-radius: var(--bigger-radius); background: color-mix(in srgb, #c98a00 12%, var(--surface)); }
+.status-admin { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding: 16px 20px; border: 1px dashed var(--border); border-radius: var(--bigger-radius); }
+.status-admin label, .status-admin input, .status-admin p { width: 100%; margin: 0; }
+.status-admin input { box-sizing: border-box; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--ink); font: inherit; }
