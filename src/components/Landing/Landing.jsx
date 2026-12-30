@@ -11,14 +11,14 @@ import useLandingAccount from './useLandingAccount';
 import { siteRouteUrl } from '../../lib/siteRouteUrl';
 
 const LiveEditor = lazy(() => import('./LiveEditor'));
-const repository = 'https://github.com/Arrow-programming/KACP-Alternative-WIP';
+const repository = 'https://github.com/clovercode-org/CloverCode';
 
 function Contributors() {
   const [contributors, setContributors] = useState([]);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    fetch('https://api.github.com/repos/Arrow-programming/KACP-Alternative-WIP/contributors', { signal: controller.signal })
+    fetch('https://api.github.com/repos/clovercode-org/CloverCode/contributors', { signal: controller.signal })
       .then(response => response.ok ? response.json() : [])
       .then(list => {
         if (active) setContributors(list.filter(person => person.type === 'User'));

@@ -42,7 +42,7 @@ function cleanUrls() {
 
 export default defineConfig({
   // GitHub Pages uses a subpath; CloverCode hosting sets the domain root.
-  base: process.env.DEPLOY_BASE_PATH || '/KACP-Alternative-WIP/',
+  base: process.env.DEPLOY_BASE_PATH || '/',
   devtools: {
     apply: 'serve',
   },

@@ -470,7 +470,7 @@ function Footer() {
             MIT License
           </a>
           <a
-            href="https://github.com/Arrow-programming/KACP-Alternative-WIP"
+            href="https://github.com/clovercode-org/CloverCode"
             target="_blank"
             rel="noopener noreferrer"
             className="footer-link"
