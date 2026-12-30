@@ -1,5 +1,6 @@
 # Clean URLs for CloverCode. Uploaded to public_html with each deploy.
 DirectoryIndex index.html
+Options -MultiViews
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
@@ -11,9 +12,14 @@ DirectoryIndex index.html
   RewriteRule ^privacy\.html$ /privacy [R=301,L]
   RewriteRule ^privacy/?$ privacy.html [L]
 
+  # BrowserRouter routes must serve the app document directly, without a
+  # redirect or hash URL. Match before directory checks so a hosting-created
+  # folder named "login", "profile", etc. cannot intercept these routes.
+  RewriteRule ^(?:browse|login|register|forgot-password|reset-password|notifications|contests(?:/.*)?|arcade(?:/.*)?|new/.*|project/.*|profile/.*|subscriptions/.*|mod-center|docs(?:/.*)?)/?$ app/index.html [L]
+
   # Anything that isn't a real file or folder is a page inside the app.
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteCond %{REQUEST_URI} !^/assets/
+  RewriteCond %{REQUEST_URI} !/(?:assets|src|node_modules)/
   RewriteRule ^ app/index.html [L]
 </IfModule>

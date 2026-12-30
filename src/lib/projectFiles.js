@@ -53,6 +53,7 @@ const MIME_BY_EXT = {
   md: 'text/markdown',
   csv: 'text/csv',
   txt: 'text/plain',
+  wat: 'text/plain',
 };
 
 const LABEL_BY_EXT = {
@@ -64,6 +65,7 @@ const LABEL_BY_EXT = {
   cjs: 'JS',
   json: 'JSON',
   glsl: 'GLSL',
+  wat: 'WAT',
   svg: 'SVG',
   xml: 'XML',
   md: 'MD',
@@ -160,6 +162,13 @@ export function getStarterContent(name) {
   }
   if (ext === 'css') return `/* Styles for ${name} */\n`;
   if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return `// Script for ${name}\n`;
+  if (ext === 'wat') { //mod adds
+    return `(module
+  (func (export "value") (result i32)
+    i32.const 0)
+)
+`;
+  }
   if (ext === 'json') return `{\n  \n}\n`;
   if (ext === 'svg') {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">\n  <circle cx="50" cy="50" r="40" fill="#2A835F" />\n</svg>\n`;

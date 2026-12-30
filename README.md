@@ -2,7 +2,7 @@
 
 A community coding project built with React, JavaScript, and Vite.
 
-The project editor supports separate HTML, CSS, and JavaScript panes or a single HTML file containing all three.
+The project editor supports separate HTML, CSS, and JavaScript panes or a single HTML file containing all three. WebAssembly projects use one JavaScript entry file with multiple WAT modules.
 
 ## Development
 

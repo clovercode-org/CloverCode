@@ -104,28 +104,71 @@ function HtmlDemo({ active }) {
 }
 
 const sketches = {
-  pjs: `// Paddle garden: move your mouse to bounce the ball.
-var x = 210, y = 100, vx = 3, vy = 3, score = 0;
-draw = function () {
-  background(24, 39, 48);
-  noStroke();
-  fill(152, 211, 157);
-  rect(mouseX - 45, 365, 90, 12, 6);
-  x += vx; y += vy;
-  if (x < 12 || x > 408) { vx = -vx; }
-  if (y < 12) { vy = -vy; }
-  if (vy > 0 && y > 353 && y < 373 && abs(x - mouseX) < 55) {
-    vy = -abs(vy); score++;
-  }
-  if (y > 430) { y = 60; score = 0; }
-  fill(248, 197, 112);
-  ellipse(x, y, 24, 24);
-  fill(225, 238, 229);
-  textSize(18);
-  text("Bounces: " + score, 20, 30);
-  textSize(12);
-  text("Move your mouse to catch the ball", 20, 405);
-};`,
+  pjs: `// Feel free to tweak any of the numbers to see what they do.
+// Please be aware that Processing.js is outdated and only kept for backwards compatibility with Khan Academy programs.
+// Made by cwalsh1223 (https://clovercode.org/profile/cwalsh1223)
+var ballRadius = 10;
+var ballX = 200,
+    ballY = 400-ballRadius;
+var xVelocity = -5,
+    yVelocity = -5;
+var paddleWidth = 100;
+var paddleY = height-20;
+var score = 0;
+var topScore = 0;
+var going = false;
+noStroke(); // Remove outlines from shapes.
+draw = function() {
+    background(0, 128, 0);
+    fill(255, 255, 0);
+    rect(mouseX-paddleWidth/2, paddleY, paddleWidth, 10);
+    fill(255); // same as: fill(255, 255, 255);
+    textAlign(LEFT);
+    text("Score:", 20, 20);
+    text("High score:", 20, 32);
+    text(score, 90, 20);
+    text(topScore, 90, 32);
+    if(!going) {
+        ballX = mouseX;
+        ballY = 400-ballRadius;
+        textAlign(CENTER, CENTER); // Center the text
+        textSize(24);
+        text("Click to start the game", width/2, height/2-12);
+        textSize(12);
+        text("Move your mouse to control the paddle.", width/2, height/2+12);
+    } else {
+        ballX += xVelocity; // same as: ballX = ballX + ballVelocity;
+        ballY += yVelocity;
+        // Now, we check for collision with the left, right and top sides.
+        if(ballX <= ballRadius || ballX >= width-ballRadius) {
+            xVelocity = -xVelocity; // bounce
+            score++; // same as: score = score + 1;
+        }
+        if(ballY <= ballRadius) {
+            yVelocity = -yVelocity;
+            score++;
+        }
+        // Collide with paddle
+        if(ballY >= paddleY-ballRadius && ballX >= mouseX-paddleWidth/2 && ballX <= mouseX+paddleWidth/2) {
+            yVelocity = -yVelocity;
+            ballY = paddleY-ballRadius; // Prevent "paddle skating"
+            score++;
+        }
+        if(score > topScore) {
+            topScore = score;
+        }
+        if(ballY > height) {
+            going = false;
+            score = 0;
+        }
+    }
+    fill(255);
+    ellipse(ballX, ballY, ballRadius*2, ballRadius*2);
+};
+mouseClicked = function() {
+    going = true; // start the game
+};
+`,
   p5: `// Click to plant flowers. Try changing petal size or colors.
 const flowers = [{x: 210, y: 190, color: 180}];
 function setup() { createCanvas(420, 420); }
@@ -184,7 +227,7 @@ function SketchDemo({ initialRenderer, active }) {
   const [previewVersion, setPreviewVersion] = useState(0);
   const [renderer, setRenderer] = useState(initialRenderer);
   const [source, setSource] = useState(sketches[initialRenderer]);
-  const [title, setTitle] = useState({ pjs: 'Paddle garden', p5: 'Plant a little garden', ctx2d: 'Neon mountain drive' }[initialRenderer]);
+  const [title, setTitle] = useState({ pjs: 'Paddle ball', p5: 'Plant a little garden', ctx2d: 'Neon mountain drive' }[initialRenderer]);
   const [notice, setNotice] = useState('Play in the preview, or change the code to make it yours.');
   const previewRef = useRef(null);
   const input = useMemo(() => ({

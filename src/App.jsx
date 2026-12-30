@@ -26,6 +26,7 @@ const EditorJS = lazy(() => import('./pages/EditorJS'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const PasswordPage = lazy(() => import('./pages/PasswordPage'));
 const EditorShader = lazy(() => import('./pages/EditorShader'));
+const EditorWat = lazy(() => import('./pages/EditorWat'));
 const Subscriptions = lazy(() => import('./pages/Subscriptions'));
 const Project = lazy(() => import('./pages/Project'));
 const ProfileRoute = lazy(() => import('./pages/profile/ProfileRoute'));
@@ -437,6 +438,16 @@ function Nav() {
                 <strong>GLSL / Shaders</strong>
                 <span>Multipass shader workspace</span>
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewMenuOpen(false);
+                  nav('/new/wat');
+                }}
+              >
+                <strong>WebAssembly / WAT</strong>
+                <span>Compile WAT modules and run them from JavaScript</span>
+              </button>
             </div>
           </section>
         </div>
@@ -533,6 +544,7 @@ function AppContent() {
           <Route path="/new/pjs" element={newProgram(<EditorJS key="pjs" renderer="pjs" />)} />
           <Route path="/new/ctx2d" element={newProgram(<EditorJS key="ctx2d" renderer="ctx2d" />)} />
           <Route path="/new/shader" element={newProgram(<EditorShader />)} />
+          <Route path="/new/wat" element={newProgram(<EditorWat />)} />
           <Route path="/project/:id" element={<Project />} />
           <Route path="/profile/edit" element={<EditProfile />} />
           <Route path="/profile/:id" element={<ProfileRoute />} />

@@ -15,7 +15,9 @@ const BUDDY_IMAGE = null;
  * @function ConsolePanel
  * @memberof module:components/CodeEditor/ConsolePanel~
  */
-const ConsolePanel = forwardRef(function ConsolePanel({ lintSource, onJump, onCommand }, ref) {
+const ConsolePanel = forwardRef(function ConsolePanel({
+  lintSource, onJump, onCommand, showProblems = true, showHelp = true,
+}, ref) {
   const [command, setCommand] = useState('');
   const history = useRef({ items: [], index: 0 });
   const [tab, setTab] = useState('console');
@@ -61,6 +63,7 @@ const ConsolePanel = forwardRef(function ConsolePanel({ lintSource, onJump, onCo
 
   // Keep parsing and help scans off the UI thread. New edits cancel stale work.
   useEffect(() => {
+    if (!showProblems && !showHelp) return undefined;
     let worker;
     const timer = window.setTimeout(() => {
       try {
@@ -74,7 +77,7 @@ const ConsolePanel = forwardRef(function ConsolePanel({ lintSource, onJump, onCo
           worker.terminate();
         };
         worker.postMessage({
-          source: lintSource,
+          source: showProblems ? lintSource : null,
           runtime: firstError ? [{ level: 'error', text: firstError, line: errorLine }] : [],
         });
       } catch {
@@ -85,11 +88,15 @@ const ConsolePanel = forwardRef(function ConsolePanel({ lintSource, onJump, onCo
       window.clearTimeout(timer);
       worker?.terminate();
     };
-  }, [lintSource, firstError, errorLine]);
+  }, [lintSource, firstError, errorLine, showProblems, showHelp]);
 
-  const problems = useMemo(() => (lintSource === null ? [] : lint?.errors ?? []), [lint, lintSource]);
+  const problems = useMemo(
+    () => (!showProblems || lintSource === null ? [] : lint?.errors ?? []),
+    [lint, lintSource, showProblems],
+  );
   let lintRows;
-  if (lintSource === null) lintRows = <li>Open a .js file to check it.</li>;
+  if (!showProblems) lintRows = null;
+  else if (lintSource === null) lintRows = <li>Open a .js file to check it.</li>;
   else if (!lint) lintRows = <li>Checking…</li>;
   else if (lint.failed) lintRows = <li>JSHint could not be loaded.</li>;
   else if (!problems.length) lintRows = <li>{lint.syntaxOnly ? 'Syntax checked. JSHint style checks are unavailable for class fields and static blocks.' : 'No problems found.'}</li>;
@@ -155,11 +162,11 @@ const ConsolePanel = forwardRef(function ConsolePanel({ lintSource, onJump, onCo
           {errors > 0 && <span className="console-badge is-error" title="Errors">✕ {errors}</span>}
           {warnings > 0 && <span className="console-badge is-warn" title="Warnings">⚠ {warnings}</span>}
         </button>
-        <button type="button" className="console-tab" aria-expanded={open && tab === 'lint'} onClick={() => toggle('lint')}>
+        {showProblems && <button type="button" className="console-tab" aria-expanded={open && tab === 'lint'} onClick={() => toggle('lint')}>
           Problems
           {problems.length > 0 && <span className="console-badge">{problems.length}</span>}
-        </button>
-        {tip && (
+        </button>}
+        {showHelp && tip && (
           <button type="button" className="console-tab buddy-button" aria-expanded={open && tab === 'buddy'} onClick={() => toggle('buddy')}>
             {face}Need help?
           </button>

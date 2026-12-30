@@ -12,6 +12,7 @@ export const documentationSections = [
   { id: 'css', label: 'CSS' },
   { id: 'javascript', label: 'JavaScript' },
   { id: 'glsl', label: 'GLSL / Shaders' },
+  { id: 'wat', label: 'WebAssembly / WAT' }, //You have documentation on wat!???
 ];
 
 const SECTION_STORAGE_KEY = 'clovercode:documentation-section';
@@ -53,6 +54,9 @@ export function getDocumentationSection(project, { renderer, activeFileName } = 
   const code = project?.code;
   const type = String(project?.type ?? project?.language ?? '').toLowerCase();
   if (type === 'shader' || type === 'glsl' || code?.kind === 'shader') return 'glsl';
+  if (type === 'wat' || code?.kind === 'wat') {
+    return /\.wat$/i.test(activeFileName ?? '') ? 'wat' : 'javascript';
+  }
   const source = typeof code === 'string' ? code : code?.source ?? '';
   const isWrapped = code?.format === 'single' && /processing\.js|runPJS\(Program\)/.test(source);
   const isJs = ['js', 'pjs', 'processingjs', 'p5', 'p5js', 'ctx2d'].includes(type)

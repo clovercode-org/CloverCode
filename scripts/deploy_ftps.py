@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import ssl
 import sys
+from io import BytesIO
 
 
 HOST = "server210-2.web-hosting.com"
@@ -41,6 +42,8 @@ def main():
         raise SystemExit("build directory is missing")
     if not (build / "index.html").is_file() or not (build / "app/index.html").is_file():
         raise SystemExit("production build must include both site pages")
+    if not (build / ".htaccess").is_file():
+        raise SystemExit("production build must include .htaccess for clean routes")
     password = os.environ.get("CLOVERCODE_FTPS_PASSWORD")
     if not password:
         raise SystemExit("CLOVERCODE_FTPS_PASSWORD is not set")
@@ -65,6 +68,13 @@ def main():
         assets = [path for path in assets if path not in rules]
         for path in assets + pages + rules:
             upload(ftp, root, build, path)
+        # A successful HTML upload is not sufficient: all direct app URLs depend
+        # on the actual rewrite file in the document root, including its dot name.
+        ftp.cwd(root)
+        uploaded_rules = BytesIO()
+        ftp.retrbinary("RETR .htaccess", uploaded_rules.write)
+        if uploaded_rules.getvalue() != (build / ".htaccess").read_bytes():
+            raise RuntimeError("deployed .htaccess does not match the clean-route rules")
     print(f"Uploaded {len(files)} files ({sum(p.stat().st_size for p in files)} bytes) to the hosted site")
 
 

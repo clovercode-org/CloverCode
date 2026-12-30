@@ -24,6 +24,7 @@ import { editorFoldMemory } from '../../lib/editorFoldMemory';
 import { editorUnfoldScroll } from '../../lib/editorUnfoldScroll';
 import { editorTabKey } from '../../lib/editorTabKey';
 import { editorLineScroll } from '../../lib/editorLineScroll';
+import { watLanguage } from '../../lib/watLanguage';
 import { foldAll, foldGutter, indentUnit } from '@codemirror/language';
 import { EditorState, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
@@ -83,13 +84,16 @@ function getExtensionsForFile(fileName, isJsMode) {
     case 'vert':
     case 'frag':
       return [glslLang()];
+    case 'wat':
+      return [watLanguage];
     default:
       return [];
   }
 }
 
+//Bearkirb note,  this needs refactor if more languages are to be added.
 /**
- * @param {Object} props `type` ('js', 'html' or 'shader') and `data` from CodeEditor.
+ * @param {Object} props `type` ('js', 'html', 'shader' or 'wat') and `data` from CodeEditor.
  * @function Workspace
  * @memberof module:components/CodeEditor/Workspace~
  */
@@ -161,6 +165,7 @@ export default function Workspace({ type, data, children }) {
   }, []);
   const handleConsole = useCallback((entries, reset) => consoleRef.current?.push(entries, reset), []);
   const isJsMode = type === 'js';
+  const isWatMode = type === 'wat';
   const hiddenFileNames = new Set((data.hiddenFileNames ?? []).map(name => name.toLowerCase()));
   const lockedFileNames = new Set((data.lockedFileNames ?? []).map(name => name.toLowerCase()));
   const visibleFiles = files.filter(file => !hiddenFileNames.has(file.name.toLowerCase()));
@@ -405,7 +410,8 @@ export default function Workspace({ type, data, children }) {
   );
 
   const hasConsole = type !== 'shader';
-  const lintSource = isJsMode || /\.(js|mjs|cjs)$/i.test(activeName ?? '') ? editorValue ?? '' : null;
+  const lintSource = !isWatMode && (isJsMode || /\.(js|mjs|cjs)$/i.test(activeName ?? ''))
+    ? editorValue ?? '' : null;
 
   /**
    * Moves the cursor to a line and column.
@@ -534,12 +540,12 @@ export default function Workspace({ type, data, children }) {
         role={isMobile ? 'tabpanel' : undefined}
         aria-labelledby={isMobile ? `${workspaceId}-code-tab` : undefined}
         className="workspace-panel project-editor-panel"
-        aria-label={isJsMode ? 'JavaScript editor' : type === 'shader' ? 'Shader editor' : 'HTML project editor'}
+        aria-label={isJsMode ? 'JavaScript editor' : isWatMode ? 'WebAssembly and JavaScript editor' : type === 'shader' ? 'Shader editor' : 'HTML project editor'}
       >
         <div className="panel-heading">
           <div className="panel-heading-left">
             <label className="panel-title" htmlFor={titleId}>
-              {data.editorLabel ?? (isJsMode ? 'JS' : type === 'shader' ? 'GLSL ES 3' : 'HTML')}
+              {data.editorLabel ?? (isJsMode ? 'JS' : isWatMode ? (/\.wat$/i.test(activeName ?? '') ? 'WAT' : 'JS') : type === 'shader' ? 'GLSL ES 3' : 'HTML')}
             </label>
             {isJsMode && (
               <select
@@ -586,7 +592,7 @@ export default function Workspace({ type, data, children }) {
 
         {!isJsMode && (
           <div className="file-tabs-wrapper">
-            <div className="file-tabs-bar" role="tablist" aria-label={type === 'shader' ? 'Shader passes' : 'Project files'}>
+            <div className="file-tabs-bar" role="tablist" aria-label={type === 'shader' ? 'Shader passes' : isWatMode ? 'JavaScript entry and WAT modules' : 'Project files'}>
               {visibleFiles.map((file, tabIndex) => {
                 const isActive = file.name === activeFile?.name;
                 const isEntry = file.name.toLowerCase() === entryFile.toLowerCase();
@@ -1122,7 +1128,7 @@ export default function Workspace({ type, data, children }) {
         id={`${workspaceId}-preview`} hidden={isMobile && mobilePanel !== 'preview'}
         role={isMobile ? 'tabpanel' : undefined} aria-labelledby={isMobile ? `${workspaceId}-preview-tab` : undefined}>
         <div className="panel-heading">
-          <div className="panel-title">{type === 'shader' ? 'Shader preview' : 'Preview'}</div>
+          <div className="panel-title">{type === 'shader' ? 'Shader preview' : isWatMode ? 'WebAssembly preview' : 'Preview'}</div>
           {type === 'shader' && (
             <div className="shader-playback-controls">
               <button
@@ -1198,7 +1204,14 @@ export default function Workspace({ type, data, children }) {
         </div>
       </section>
     </section>
-    {hasConsole && <ConsolePanel ref={consoleRef} lintSource={lintSource} onJump={jumpToProblem} onCommand={code => previewRef.current?.runCommand(code)} />}
+    {hasConsole && <ConsolePanel
+      ref={consoleRef}
+      lintSource={lintSource}
+      showProblems={!isWatMode}
+      showHelp={!isWatMode}
+      onJump={jumpToProblem}
+      onCommand={code => previewRef.current?.runCommand(code)}
+    />}
     {children}
     </div>
   );

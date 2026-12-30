@@ -5,12 +5,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProcessingDocumentation from './ProcessingDocumentation';
+import WATDocumentation from './WATDocumentation';
 import { documentationSections, readDocumentationSection, rememberDocumentationSection } from '../lib/documentationSections';
 import '../styles/documentation.css';
 
 // each library owns its reference and example rendering
 const sectionComponents = {
   processingjs: ProcessingDocumentation,
+  wat: WATDocumentation,
 };
 
 /**
@@ -48,8 +50,9 @@ export default function DocumentationSections({ initialSection, sectionId, entry
           }}>{item.label}</button>
       ))}
     </nav>}
+
     {SectionDocumentation ? <SectionDocumentation entryId={entryId} /> : (
-      <section className="processing-docs" aria-label={`${section.label} documentation`}>
+    <section className="processing-docs" aria-label={`${section.label} documentation`}>
         <h2>{section.label}</h2>
         <p className="docs-callout">In development</p>
         <p>{section.label} documentation and interactive examples are in development right now.</p>

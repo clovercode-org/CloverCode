@@ -76,7 +76,8 @@ export default function useLivePreview(input, previewRef) {
       .every(key => input[key] === settled[key]);
     if (input.projectType !== 'js' && sameEnvironment && input.editedSource === settled.editedSource
       && input.files === settled.files && input.safePreviewEntry === settled.safePreviewEntry
-      && input.liveShaderProjectFiles === settled.liveShaderProjectFiles) return;
+      && input.liveShaderProjectFiles === settled.liveShaderProjectFiles
+      && input.watCompilation === settled.watCompilation) return;
     const restart = plan => {
       restartTimer = window.setTimeout(() => {
         if (active) setSettled({ ...input, livePlan: plan });
