@@ -9,7 +9,7 @@
 		{
 			"id": "profile",
 			"name": "Profile",
-			"children": ["username"]
+			"children": ["username", "avatar", "bio"]
 		},
 		{
 			"id": "account",
@@ -42,7 +42,22 @@
 			"allowedValues": [],
 			"default": "Default Username"
 		},
-
+		{
+			"id": "avatar",
+			"name": "Avatar",
+			"description": "Choose an avatar for your profile picture",
+			"type": "multiImageSelect",
+			"allowedValues": [],
+			"default": null,
+		},
+		{
+			"id": "bio",
+			"name": "Bio",
+			"description": "Describe yourself",
+			"type": "shortText",
+			"allowedValues": [],
+			"default": "Default Username"
+		},
 		{
 			"id": "darkmode",
 			"name": "Dark Mode",
@@ -85,6 +100,6 @@
 		}
 	],
 	"checks": {
-		"allowedTypes": ["selectInline", "shortText"]
+		"allowedTypes": ["selectInline", "shortText", "multiImageSelect"]
 	}
 }

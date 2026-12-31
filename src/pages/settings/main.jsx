@@ -100,7 +100,7 @@ export default function Settings () {
 	const [status, setStatus] = useState("loading");
 	const [error, setError] = useState("");
 
-	const [currentTab, setCurrentTab] = useState("all");
+	const [currentTab, setCurrentTab] = useState("profile");
 	const [settingsData, setSettingsData] = useState(null);
 
 	// Array of ["id", "value"] for settings

@@ -278,6 +278,8 @@ export default function EditProfile() {
           contentRequest(`/api/v2/profiles/${contentId(session.user.id)}/content`, { session }),
         ]);
 
+        console.log(defaultAvatar);
+
         if (!active) return;
         if (queryError) {
           setError(queryError.message);

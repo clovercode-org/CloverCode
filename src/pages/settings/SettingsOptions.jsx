@@ -1,5 +1,6 @@
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import ProfileAvatar from '../../components/ProfileAvatar'
 
 function getDisplayedSettings (settings, tab) {
 	if (tab === "all") return settings;
@@ -13,6 +14,23 @@ function ErrorMessage ({ message, onAnimationEnd }) {
 
 function Description ({ setting }) {
 	return (<p className="settings-description"> {setting.description} </p>);
+}
+
+function Popup({ open, onClose, children }) {
+	const ref = useRef(null);
+
+	useEffect(() => {
+		const dialog = ref.current;
+		if (open && !dialog.open) dialog.showModal();
+		if (!open && dialog.open) dialog.close();
+	}, [open]);
+
+	return (
+		<dialog ref={ref} onClose={onClose}>
+			{children}
+			<button onClick={onClose}>Close</button>
+		</dialog>
+	);
 }
 
 const optionSwitchers = (() => {
@@ -88,6 +106,54 @@ const optionSwitchers = (() => {
 					/>
 					<button type="submit" className="settings-button settings-input-button">Ok</button>
 				</form>
+			);
+		},
+		multiImageSelect (data) {
+
+			const { setting, settingData, changeThisSetting, setError } = data;
+
+			const [pickerOpen, setPickerOpen] = useState(false);
+			const [pickerSubtab, setPickerSubtab] = useState("");
+
+			
+			return (
+				<div>
+					{!pickerOpen && 
+						(<button
+							onClick={() => setPickerOpen(true)}
+						>
+							Edit
+						</button>)
+					}
+					{pickerOpen && !pickerSubtab && (
+						<Popup open={pickerOpen} onClose={_ => setPickerOpen(false)} children={
+							setting.structure.map(x => (
+								<button
+									key={x.id}
+									className="settings-image-multi-select-button"
+									onClick={() => setPickerSubtab(x.id)}
+								>
+									<ProfileAvatar avatarUrl={x.image}/>
+								</button>
+							))
+						}/>
+					)}
+					{pickerOpen && pickerSubtab && (
+						<Popup open={Boolean(pickerSubtab)} onClose={_ => setPickerSubtab("")} children={
+							setting.allowedValues
+								.filter(x => x.id.startsWith(pickerSubtab))
+								.map(x => (
+									<button
+										key={x.id}
+										className="settings-image-multi-select-button"
+										onClick={() => console.log(x.value)}
+									>
+										<ProfileAvatar key={x.id} avatarUrl={x.value}/>
+									</button>
+								))
+						}/>
+					)}
+				</div>
 			);
 		},
 	}

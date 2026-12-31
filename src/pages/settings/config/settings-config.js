@@ -1,6 +1,7 @@
 
 import { parse } from "jsonc-parser";
 import text from "./settings-config.jsonc?raw";
+import { avatarOptions, avatarUnlocks, isAvatarUnlocked, unlockHint } from '../../../lib/avatars'
 
 const settingsConfig = parse(text);
 
@@ -24,7 +25,7 @@ const settingsConfig = parse(text);
 		if (typeof i.description !== "string") throw ("invalid description" + i.description);
 		if (!i.type || !settingsConfig.checks.allowedTypes.includes(i.type)) throw ("invalid type " + i.type);
 		if (!i.allowedValues) throw ("invalid allowed values " + i.allowedValues);
-		if (i.default == null || (i.allowedValues.length > 0 && !i.allowedValues.includes(i.default))) throw ("invalid default" + i.default);
+		if (i.default != null && (i.allowedValues.length > 0 && !i.allowedValues.includes(i.default))) throw ("invalid default" + i.default);
 	}
 
 	// Duplicate ids
@@ -62,11 +63,52 @@ const settingsConfig = parse(text);
 	settingsConfig.defaults = defaults;
 })();
 
+// Go through and add allowed values for some things
+(() => {
+
+	let avatarSetting;
+
+	for (const i of settingsConfig.settings) if (i.id === "avatar") avatarSetting = i;
+
+	avatarSetting.allowedValues = avatarOptions;
+	
+	const shapeBases = ["leaf", "clover", "dino", "planet", "bird"];
+	const colors = ['Blue', 'Red', 'Yellow', 'Green', 'Purple', 'Orange'];
+
+	const structure = shapeBases.map((shape, i) => {
+		return {
+			id: shape,
+			label: shape[0].toUpperCase() + shape.slice(1),
+			image: "image:" + shape + colors[i],
+			children: colors.map(color => shape + color),
+		}
+	})
+
+	const evolutionFamilies = [
+		{ base: 'hivemind', label: 'Hivemind', ids: ['buzzlet', 'bumblet', 'hivemind'] },
+		{ base: 'tusker', label: 'Tusker', ids: ['grubling', 'grub', 'tusker'] },
+		{ base: 'beautifly', label: 'Beautifly', ids: ['catterflee', 'podapillar', 'beautifly'] },
+	];
+
+	for (const i of evolutionFamilies) {
+		structure.push({
+			id: i.base,
+			label: i.label,
+			image: "image:" + i.base,
+			children: i.ids,
+		})
+	}
+
+	avatarSetting.structure = structure;
+})();
+
 // assign tabs
 (() => {
 
 	function getById(id) {
-		return settingsConfig.settings.filter(x => x.id === id)[0];
+		const f = settingsConfig.settings.filter(x => x.id === id);
+		if (f.length < 1) throw "invalid id";
+		return f[0];
 	}
 
 	for (const tab of settingsConfig.tabs) {
