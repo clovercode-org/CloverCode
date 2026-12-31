@@ -110,9 +110,14 @@ export async function updateComment(
   supabase,
   contentRequest,
 ) {
-  await filterContent({
-    content: body,
-  });
+  await filterContent(
+    {
+      content: body,
+      source: 'user',
+      id: session?.user.id,
+    },
+    session,
+  );
 
   if (comment.source === 'v2') {
     await contentRequest(`/api/v2/comments/${encodeURIComponent(comment.id)}`, {
