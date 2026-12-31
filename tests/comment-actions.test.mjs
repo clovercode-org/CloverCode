@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, mock, beforeEach, afterEach } from 'node:test';
 import {
   createComment,
   removeComment,
@@ -8,6 +8,14 @@ import {
 } from '../src/lib/comment-actions.js';
 
 const session = { user: { id: 'author' } };
+
+let flagged = false;
+beforeEach(() => {
+  flagged = false;
+  mock.method(globalThis, 'fetch', async () => Response.json({ flagged }));
+});
+
+afterEach(() => mock.restoreAll());
 
 function clients() {
   const calls = [];
@@ -49,7 +57,25 @@ function clients() {
     },
   };
 }
+test('flagged comments are not written', async () => {
+  flagged = true;
+  const { calls, supabase, contentRequest } = clients();
 
+  await assert.rejects(
+    createComment({
+      projectId: 'project',
+      category: 'tips',
+      body: 'rude',
+      session,
+      supabase,
+      contentRequest,
+    }),
+  );
+  await assert.rejects(
+    updateComment({ id: 'old' }, 'rude', session, supabase, contentRequest),
+  );
+  assert.deepEqual(calls, []);
+});
 test('older comments retain edit, delete and pin actions', async () => {
   const { calls, supabase, contentRequest } = clients();
   const comment = { id: 'old', is_pinned: false };
