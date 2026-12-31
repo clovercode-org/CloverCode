@@ -20,10 +20,10 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { contentId, contentPages, contentRequest } from '../lib/content-api';
 import CategoryIcon from '@mui/icons-material/Category';
 import SearchIcon from '@mui/icons-material/Search';
-import HistoryIcon from '@mui/icons-material/History';
 import CloseIcon from '@mui/icons-material/Close';
 import timeAgo from '../lib/timeAgo';
 
+const baseURL = import.meta.env.BASE_URL;
 /**
  * Confirmation dialog for a moderator action.
  * @param {Object} props `actionName`, `action` and `setVerifyOpen`.
@@ -371,155 +371,6 @@ const ResolveForm = ({
           />
         )}
         {actionError && <p role="alert">{actionError}</p>}
-      </div>
-    </section>
-  );
-};
-
-/**
- *
- * @param {supabase.Session} - Supabase user session
- * @param {string} id - The UUID of the moderator
- * @param {'user' | 'post' | 'program'} target - The category of which is being counted (i.e how many users banned, programs hidden, posts deleted)
- * @param {'hidden' | 'deleted' | 'suspended' | 'banned'} method - How the report was resolved (hidden, deleted, suspended, or banned)
- *
- * @function modStatCount
- * @memberof module:pages/ModCenter~
- *
- * @returns {integer}
- */
-const modStatCount = async (session, id, target, method) => {
-  const { count: legacyCount, error } = await supabase
-    .from('reports')
-    .select('status', { count: 'exact' })
-    .eq('resolved_by', id)
-    .eq('target_type', target)
-    .eq('status', `resolved:${method}`)
-    .order('created_at', { ascending: false });
-  const rawFreshData = await contentRequest('/api/v2/mod/reports', {
-    session,
-    method: 'GET',
-  });
-  const freshDataCount = rawFreshData?.items.filter(
-    (row) =>
-      row.status === 'resolved' &&
-      row.targetType === target &&
-      row.resolution === method &&
-      row.resolvedBy === id,
-  ).length;
-  console.log('legacy', freshDataCount);
-  if (error) {
-    console.error(error);
-    return;
-  }
-  // console.log("Got mod count", data.count)
-  return legacyCount + freshDataCount;
-};
-
-const ModLookup = ({ input, setOpen, setUserLookupOpen }) => {
-  const [modData, setModData] = useState([]);
-  const [actionHistory, setActionHistory] = useState([]);
-  const [count, setCount] = useState({
-    suspended: 0,
-    banned: 0,
-    deleted: 0,
-    hidden: 0,
-  });
-  const [error, setError] = useState(null);
-
-  const { session } = useAuth();
-
-  const method = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(
-    input?.trim(),
-  )
-    ? 'id'
-    : 'username';
-
-  useEffect(() => {
-    (async () => {
-      const { data, error: err } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq(method, input)
-        .maybeSingle();
-      if (err) {
-        setError(err);
-        return;
-      }
-      console.log('successfully got mod data, ', data);
-      setModData(data[0] ? data[0] : data);
-    })();
-  }, [input, method]);
-  useEffect(() => {
-    if (!modData?.id || !session) return;
-
-    Promise.all([
-      modStatCount(session, modData.id, 'user', 'suspended'),
-      modStatCount(session, modData.id, 'user', 'banned'),
-      modStatCount(session, modData.id, 'post', 'deleted'),
-      modStatCount(session, modData.id, 'program', 'hidden'),
-    ])
-      .then(([suspended, banned, deleted, hidden]) =>
-        setCount({ suspended, banned, deleted, hidden }),
-      )
-      .catch((err) => setError(err));
-  }, [modData, session]);
-  console.log(Object.keys(count.suspended));
-  return (
-    <section className="popup-cover">
-      <div className="popup">
-        <button onClick={() => setOpen(false)} className="popup-close">
-          <CloseIcon />
-        </button>
-
-        <section>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
-            <ProfileAvatar avatarUrl={modData?.avatar_url} size="large" />
-            <div>
-              <h1>{modData?.username}</h1>
-              <p>
-                Joined on{' '}
-                {new Date(modData?.created_at)?.toLocaleDateString('en-US', {
-                  year: 'numeric',
-                  day: 'numeric',
-                  month: 'long',
-                })}
-              </p>
-            </div>
-          </div>
-          <p className="popup-subtle">
-            User ID: <span style={{ fontWeight: 'bold' }}>{modData?.id}</span>
-          </p>
-          <p className="popup-subtle">
-            Bio: <i>{modData?.bio}</i>
-          </p>
-
-          <div
-            style={{ display: 'flex', flexDirection: 'column', gap: '-0rem' }}
-          >
-            <p>Users Suspended: {count.suspended}</p>
-            <p>Users Banned: {count.banned}</p>
-            <p>Programs Hidden: {count.hidden}</p>
-            <p>Posts Deleted: {count.deleted}</p>
-          </div>
-
-          <div className="user-lookup-actions">
-            <button
-              onClick={() => {
-                setOpen(false);
-                setUserLookupOpen(true);
-              }}
-            >
-              View as User
-            </button>
-          </div>
-        </section>
-
-        {error && (
-          <p style={{ color: 'var(--dark-error)' }}>
-            {error?.message ? error.message : error}
-          </p>
-        )}
       </div>
     </section>
   );
