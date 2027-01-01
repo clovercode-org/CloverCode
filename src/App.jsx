@@ -52,6 +52,7 @@ const ModCenter = lazy(() => import('./pages/ModCenter'));
 const Documentation = lazy(() => import('./pages/Documentation'));
 const Contests = lazy(() => import('./pages/Contests'));
 const CreateContest = lazy(() => import('./pages/CreateContest'));
+const Collaboration = lazy(() => import('./teams/Teams'));
 const Arcade = lazy(() => import('./pages/Arcade'));
 const Help = lazy(() => import('./pages/Help'));
 const ArcadeGame = lazy(() => import('./pages/ArcadeGame'));
@@ -282,6 +283,11 @@ function Nav() {
             height="32"
           />
           CloverCode
+          {import.meta.env.MODE === 'pilot' && (
+            <span className="beta-tag" title="Private pilot data">
+              Pilot
+            </span>
+          )}
         </a>
         <nav
           id="primary-nav"
@@ -297,6 +303,7 @@ function Nav() {
           <NavLink to="/help">Help</NavLink>
           <NavLink to="/docs">Documentation</NavLink>
           <NavLink to="/contests">Contests</NavLink>
+          {session && <NavLink to="/collaboration">Collaboration</NavLink>}
           <NavLink to="/arcade">
             Arcade <span className="beta-tag">Beta</span>
           </NavLink>
@@ -689,6 +696,7 @@ function AppContent() {
                 <Route path="/browse" element={<Home />} />
                 <Route path="/help" element={<Help />} />
                 <Route path="/contests" element={<Contests />} />
+                <Route path="/collaboration/:id?" element={<Collaboration />} />
                 <Route path="/arcade" element={<Arcade />} />
                 <Route path="/arcade/:gameId" element={<ArcadeGame />} />
                 <Route path="/contests/new" element={<CreateContest />} />

@@ -4,6 +4,16 @@ A community coding project built with React, JavaScript, and Vite.
 
 The project editor supports separate HTML, CSS, and JavaScript panes or a single HTML file containing all three. WebAssembly projects use one JavaScript entry file with multiple WAT modules.
 
+## Testing on the private pilot
+
+Use **`npm run dev:pilot`** for the shared pilot. [Local pilot setup](docs/local-pilot.md) covers access, configuration, testing and the pilot-only code. The ordinary `npm run dev` command can reach live storage.
+
+## Project collaboration
+
+Sign in and open **Collaboration** or choose **Open collaboration** under Manage contributors. Owners can enable branches, reviews, issues and history for existing programs saved to project storage. Existing invitations and membership apply. Main is the program's saved code. Protecting main requires a pull request and independent approval, including for the owner.
+
+This uses the same V2 API and Supabase session as the rest of the site. The existing Vite storage proxy works locally. Set VITE_PROJECT_STORAGE_URL only to override the storage origin. No separate collaboration service is required.
+
 ## Development
 
 Install dependencies and start the local development server:

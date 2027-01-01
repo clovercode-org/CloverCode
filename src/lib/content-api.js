@@ -33,7 +33,7 @@ export async function contentRequest(
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (method === 'POST') headers['Idempotency-Key'] = crypto.randomUUID();
+  if (method === 'POST' || (method === 'PATCH' && path.endsWith('/collaboration'))) headers['Idempotency-Key'] = crypto.randomUUID();
   const response = await fetch(`${CONTENT_BASE}${path}`, {
     method,
     headers,

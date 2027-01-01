@@ -7,7 +7,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../../../lib/AuthContext';
 import CollabModal from '../Modals/CollabModal';
 import { supabase } from '../../../lib/supabase';
-import { contentId, contentRequest } from '../../../lib/content-api';
+import { inviteContributor } from '../../../lib/project-invitations';
 
 /**
  * @param {Object|Object[]} profiles
@@ -113,6 +113,7 @@ export default function Collab({ project, setProject, onApply }) {
       .from('project_contributors')
       .select('user_id,profiles(id,username,avatar_url)')
       .eq('project_id', project.id)
+      .eq('status', 'accepted')
       .order('created_at', { ascending: true });
 
     if (error) {
@@ -229,14 +230,7 @@ export default function Collab({ project, setProject, onApply }) {
       if (project.newly_made) {
         setContributors((current) => [...current, profile]);
       } else {
-        await contentRequest(
-          `/api/v2/projects/${contentId(project.id)}/invitations`,
-          {
-            method: 'POST',
-            session,
-            body: { recipientId: profile.id },
-          },
-        );
+        await inviteContributor(supabase, project.id, profile.id);
         setCollabStatus(`Invitation sent to @${profile.username}.`);
       }
       setContributorUsername('');

@@ -3,6 +3,7 @@
  * @module components/CodeEditor/Collab
  */
 
+import { Link } from 'react-router-dom';
 import ProfileAvatar from '../../ProfileAvatar';
 
 /**
@@ -62,6 +63,11 @@ export default function CollabModal({
         </div>
 
         <div className="project-settings-form">
+          {session && project?.id && !project.newly_made && (
+            <Link to={'/collaboration/' + project.id} onClick={closeCollab}>
+              Open collaboration
+            </Link>
+          )}
           {project?.newly_made && (
             <p>
               Choose contributors now. Invitations will be sent when you first

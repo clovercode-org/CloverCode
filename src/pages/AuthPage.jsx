@@ -8,6 +8,9 @@ import { supabase } from '../lib/supabase';
 import { signIn, useAuth } from '../lib/AuthContext';
 import PlayfulAvatar from '../components/Landing/PlayfulAvatar';
 
+// PILOT ONLY. Mail is captured locally and social providers are disabled.
+const pilot = import.meta.env.MODE === 'pilot';
+
 const GITHUB_ICON = 'https://cdn.simpleicons.org/github/000000';
 const GOOGLE_ICON =
   'https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fcommons%2Fthumb%2Fc%2Fc1%2FGoogle_%2522G%2522_logo.svg%2F3840px-Google_%2522G%2522_logo.svg.png&f=1&nofb=1&ipt=188cde6c3b2fdc642030d86f4f0b521faa4c9c4668fc939d18a7cc878efee324&ipo=images';
@@ -139,31 +142,37 @@ function AuthPanel({ signup, active, returnTo }) {
           {notice}
         </p>
       )}
-      <p className="line">Or</p>
-      <div className="btns">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void run(() => signIn('github'))}
-        >
-          <img className="github-icon" src={GITHUB_ICON} alt="" />
-          <span>{action} with GitHub</span>
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void run(() => signIn('google'))}
-        >
-          <img src={GOOGLE_ICON} alt="" />
-          <span>{action} with Google</span>
-        </button>
-      </div>
-      <p>
-        {signup ? 'Already have an account? ' : "Don't have an account? "}
-        <Link to={signup ? '/login' : '/register'} state={{ returnTo }}>
-          {signup ? 'Log in' : 'Sign up'}
-        </Link>
-      </p>
+      {pilot ? (
+        <p>Private pilot. Use your assigned test email and password.</p>
+      ) : (
+        <>
+          <p className="line">Or</p>
+          <div className="btns">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void run(() => signIn('github'))}
+            >
+              <img className="github-icon" src={GITHUB_ICON} alt="" />
+              <span>{action} with GitHub</span>
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void run(() => signIn('google'))}
+            >
+              <img src={GOOGLE_ICON} alt="" />
+              <span>{action} with Google</span>
+            </button>
+          </div>
+          <p>
+            {signup ? 'Already have an account? ' : "Don't have an account? "}
+            <Link to={signup ? '/login' : '/register'} state={{ returnTo }}>
+              {signup ? 'Log in' : 'Sign up'}
+            </Link>
+          </p>
+        </>
+      )}
     </section>
   );
 }
@@ -184,6 +193,8 @@ export default function AuthPage() {
     : '/browse';
 
   if (session) return <Navigate to={returnTo} replace />;
+  if (pilot && signup)
+    return <Navigate to="/login" state={{ returnTo }} replace />;
 
   return (
     <main className="auth-page">

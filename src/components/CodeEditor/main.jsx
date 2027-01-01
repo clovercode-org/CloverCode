@@ -199,6 +199,7 @@ function draw() {
  * @memberof module:components/CodeEditor/main~
  */
 export default function CodeEditor({
+  collaboration,
   project,
   setProject,
   projectTab,
@@ -470,7 +471,14 @@ export default function CodeEditor({
             file.name === savedSnapshot[2][index].name &&
             file.content === savedSnapshot[2][index].content,
         )));
-  useUnsavedWarning(savedSnapshot !== null && !isSaved);
+  const dirty = savedSnapshot !== null && !isSaved;
+  useUnsavedWarning(dirty && (!collaboration || collaboration.canWrite));
+  const [message, setMessage] = useState('');
+  const onDirty = collaboration?.onDirty;
+  useLayoutEffect(() => {
+    onDirty?.(dirty);
+    return () => onDirty?.(false);
+  }, [dirty, onDirty]);
 
   // Keep local editor state in step with the `project` prop. This runs during render
   // (React's "adjusting state when a prop changes" pattern) instead of in an effect, so
@@ -804,6 +812,43 @@ export default function CodeEditor({
     if (saveInProgress.current || savingProject || saveProjectStatus) return;
     saveInProgress.current = true;
     try {
+      if (collaboration) {
+        if (!collaboration.canWrite || collaboration.busy) return;
+        const code =
+          projectType === 'js'
+            ? {
+                format: 'pjs',
+                source: editedSource,
+                renderer: jsRenderer,
+                canvasWidth,
+                canvasHeight,
+              }
+            : {
+                format: 'multifile',
+                entry: entryFile,
+                canvasWidth,
+                canvasHeight,
+                files: (isShaderMode ? savedShaderProjectFiles : files).map(
+                  ({ name, content }) => ({ name, content }),
+                ),
+                ...(['shader', 'wat', 'cpp'].includes(projectType)
+                  ? { kind: projectType }
+                  : {}),
+                ...(isShaderMode ? { shaderBufferOptions } : {}),
+              };
+        setSavingProject(true);
+        try {
+          if (
+            await collaboration.save(code, message.trim() || 'Update project')
+          ) {
+            setSavedSnapshot(snapshot);
+            setMessage('');
+          }
+        } finally {
+          setSavingProject(false);
+        }
+        return;
+      }
       await saveProgram({
         session,
         project,
@@ -843,6 +888,11 @@ export default function CodeEditor({
 
   useLayoutEffect(() => {
     saveShortcutRef.current = () => {
+      if (collaboration) {
+        if (editorReady && collaboration.canWrite && !collaboration.busy)
+          void save();
+        return;
+      }
       const userId = session?.user?.id;
       const isOwner = Boolean(userId && userId === project?.author_id);
       const isContributor = Boolean(
@@ -893,18 +943,21 @@ export default function CodeEditor({
 
   return (
     <div>
-      <Heading
-        project={{ ...project, title: editorTitle }}
-        setProject={setProject}
-        currentUserId={currentUserId}
-        documentation={documentation}
-        setProjectActionError={setProjectActionError}
-        contestRules={contestRules}
-      />
+      {!collaboration && (
+        <Heading
+          project={{ ...project, title: editorTitle }}
+          setProject={setProject}
+          currentUserId={currentUserId}
+          documentation={documentation}
+          setProjectActionError={setProjectActionError}
+          contestRules={contestRules}
+        />
+      )}
       <Workspace
         type={projectType}
         data={{
           editorTitle,
+          readOnlyTitle: Boolean(collaboration),
           setEditorTitle,
           editorReady,
           saveFromShortcut,
@@ -970,27 +1023,63 @@ export default function CodeEditor({
           canvasHeight,
         }}
       >
-        <ActionBar
-          data={{
-            project,
-            currentUserId,
-            setProject,
-            projectTab,
-            setProjectTab,
-            onApply: (settings) => {
-              if (settings.title !== undefined) setEditorTitle(settings.title);
-              setProject((current) => ({ ...current, ...settings }));
-            },
-            helpRequestCallbackRef,
-            savingProject,
-            save,
-            editorReady,
-            documentation,
-            restartProgram: isCppMode ? undefined : restartProgram,
-            saveProjectError,
-            saveProjectStatus,
-          }}
-        />
+        {collaboration ? (
+          <div className="team-row team-actions">
+            {!isCppMode && (
+              <button type="button" onClick={restartProgram}>
+                Restart
+              </button>
+            )}
+            {collaboration.canWrite ? (
+              <>
+                {!collaboration.resolving && (
+                  <input
+                    aria-label="Commit message"
+                    placeholder="Describe your changes"
+                    maxLength={200}
+                    value={message}
+                    onChange={(event) => setMessage(event.target.value)}
+                  />
+                )}
+                <button
+                  type="button"
+                  className="button-primary"
+                  disabled={savingProject || collaboration.busy}
+                  onClick={() => save()}
+                >
+                  {collaboration.resolving
+                    ? 'Save resolution'
+                    : 'Commit changes'}
+                </button>
+              </>
+            ) : (
+              <span>Preview only · Changes here won’t be saved</span>
+            )}
+          </div>
+        ) : (
+          <ActionBar
+            data={{
+              project,
+              currentUserId,
+              setProject,
+              projectTab,
+              setProjectTab,
+              onApply: (settings) => {
+                if (settings.title !== undefined)
+                  setEditorTitle(settings.title);
+                setProject((current) => ({ ...current, ...settings }));
+              },
+              helpRequestCallbackRef,
+              savingProject,
+              save,
+              editorReady,
+              documentation,
+              restartProgram: isCppMode ? undefined : restartProgram,
+              saveProjectError,
+              saveProjectStatus,
+            }}
+          />
+        )}
         {saveSignInOpen && !session?.user?.id && (
           <SaveSignInPrompt onClose={closeSaveSignIn} />
         )}

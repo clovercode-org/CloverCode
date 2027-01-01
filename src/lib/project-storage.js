@@ -49,7 +49,7 @@ function objectPath(projectId) {
 async function storageError(response) {
   const detail = await response.json().catch(() => null);
   const error = new Error(
-    detail?.error || `Project storage request failed (${response.status}).`,
+    detail?.error?.message || detail?.error || `Project storage request failed (${response.status}).`,
   );
   error.status = response.status;
   return error;
@@ -95,7 +95,9 @@ export async function getProjectCode(project, session) {
     throw new Error('Sign in to open this project.');
   const path = isPublic
     ? `${STORAGE_BASE}/api/v1/storage/public/projects/${encodeURIComponent(project.id)}/code`
-    : objectPath(project.id);
+    : project.author_id && session?.user?.id && project.author_id !== session.user.id
+      ? `${STORAGE_BASE}/api/v2/projects/${encodeURIComponent(project.id)}/code`
+      : objectPath(project.id);
   const response = await fetch(path, {
     headers: isPublic
       ? {}

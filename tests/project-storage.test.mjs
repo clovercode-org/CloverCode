@@ -537,6 +537,19 @@ test('stored projects use authenticated and public read paths', async () => {
   assert.equal(calls[1][1].headers.Authorization, 'Bearer token');
 });
 
+test('private contributors read the owner project through the V2 permission check', async () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const project = { id, author_id:'owner', code:storage.storedCodeMetadata({}), is_published:false };
+  await withFetch(async (url, options) => {
+    assert.ok(url.endsWith('/api/v2/projects/' + id + '/code'));
+    assert.equal(options.headers.Authorization, 'Bearer member-token');
+    return { ok:true, json:async () => ({ source:'current main' }) };
+  }, async () => {
+    const code = await storage.getProjectCode(project,{ user:{ id:'member' }, access_token:'member-token' });
+    assert.equal(code.source,'current main');
+  });
+});
+
 test('legacy project reads use Supabase code without a storage request', async () => {
   const code = { format: 'single', source: 'legacy' };
   assert.equal(

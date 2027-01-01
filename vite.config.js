@@ -3,6 +3,7 @@ import svgr from 'vite-plugin-svgr';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, transformWithOxc } from 'vite';
+import { pilotConfig } from './scripts/pilot.mjs';
 
 const jsWithJsx = {
   name: 'vite:js-jsx',
@@ -54,7 +55,7 @@ function cleanUrls() {
   };
 }
 
-export default defineConfig({
+const defaults = {
   // GitHub Pages uses a subpath; CloverCode hosting sets the domain root.
   base: process.env.DEPLOY_BASE_PATH || '/KACP-Alternative-WIP/',
   devtools: {
@@ -110,4 +111,12 @@ export default defineConfig({
       },
     },
   },
+};
+
+export default defineConfig(({ mode, command, isPreview }) => {
+  if (mode !== 'pilot') return defaults;
+  if (command !== 'serve' || isPreview)
+    throw new Error('Pilot is development only. Use npm run dev:pilot.');
+  // PILOT ONLY. Replace the complete server block, including every live storage proxy.
+  return { ...defaults, ...pilotConfig(defaults.plugins) };
 });

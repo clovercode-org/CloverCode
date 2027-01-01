@@ -10,7 +10,7 @@ import {
 import { shareProjectCode } from '../../lib/sharedCode';
 import { cppThumbnail } from '../../lib/cppProject';
 import { getCanvasDimension } from '../../lib/canvasDimensions';
-import { contentId, contentRequest } from '../../lib/content-api';
+import { inviteContributor } from '../../lib/project-invitations';
 /**
  * Captures a thumbnail, uploads the code and updates Supabase. Creates a new project for a
  * spin-off or a first save. Errors are reported through the setters, not thrown.
@@ -217,14 +217,7 @@ export default async function saveProgram(data) {
         for (const profile of recipients.values()) {
           if (profile.id === session.user.id) continue;
           try {
-            await contentRequest(
-              `/api/v2/projects/${contentId(created.id)}/invitations`,
-              {
-                method: 'POST',
-                session,
-                body: { recipientId: profile.id },
-              },
-            );
+            await inviteContributor(supabase, created.id, profile.id);
           } catch (inviteError) {
             console.warn('Contributor invitation failed:', inviteError);
             failed.push(`@${profile.username}`);

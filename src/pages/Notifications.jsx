@@ -12,6 +12,7 @@ import {
   loadNotificationSources,
   markUnreadNotificationSources,
 } from '../lib/notification-compat';
+import { answerInvitation } from '../lib/project-invitations';
 import ModMessage from '../components/ModMessage';
 import timeAgo from '../lib/timeAgo';
 import { projectDiscussionLink } from '../lib/discussionLinks';
@@ -294,6 +295,7 @@ export default function Notifications() {
             .from('project_contributors')
             .select('project_id')
             .eq('user_id', userId)
+            .eq('status', 'accepted')
             .in('project_id', inviteProjectIds);
           if (membershipError) throw new Error(membershipError.message);
           acceptedIds = (memberships ?? []).map(
@@ -482,30 +484,7 @@ export default function Notifications() {
     setError('');
 
     try {
-      if (notification.source === 'v2') {
-        await contentRequest(
-          `/api/v2/me/invitations/${contentId(notification.id)}/respond`,
-          {
-            method: 'POST',
-            session,
-            body: { accept },
-          },
-        );
-      } else {
-        if (accept) {
-          const { error: insertError } = await supabase
-            .from('project_contributors')
-            .insert({ project_id: notification.project_id, user_id: userId });
-          if (insertError && insertError.code !== '23505')
-            throw new Error(insertError.message);
-        }
-        const { error: readError } = await supabase
-          .from('project_notifications')
-          .update({ read_at: new Date().toISOString() })
-          .eq('id', notification.id)
-          .eq('recipient_id', userId);
-        if (readError) throw new Error(readError.message);
-      }
+      await answerInvitation(supabase, contentRequest, notification, accept);
       if (accept)
         setAcceptedProjectIds((items) => [
           ...new Set([...items, notification.project_id]),
@@ -513,7 +492,9 @@ export default function Notifications() {
       const readAt = new Date().toISOString();
       setNotifications((items) =>
         items.map((item) =>
-          item.id === notification.id ? { ...item, read_at: readAt } : item,
+          item.source === notification.source && item.id === notification.id
+            ? { ...item, read_at: readAt }
+            : item,
         ),
       );
     } catch (responseError) {

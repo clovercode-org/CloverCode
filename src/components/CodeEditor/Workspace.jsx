@@ -850,6 +850,7 @@ export default function Workspace({ type, data, children }) {
               id={titleId}
               className="project-editor-title"
               aria-label="Saved program title"
+              readOnly={data.readOnlyTitle}
               value={editorTitle}
               disabled={!editorReady}
               onChange={(event) => setEditorTitle(event.target.value)}
