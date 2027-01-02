@@ -4,6 +4,52 @@
   gap: 10px;
   padding: 12px;
 }
+.cpp-preview-output {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+}
+.cpp-preview-output > .cpp-screen {
+  flex: 1 0 180px;
+}
+.cpp-preview-output > .cpp-output {
+  flex: 0 0 auto;
+}
+.cpp-preview-output textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.cpp-preview-output summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+}
+.cpp-preview-output details[open] > label {
+  margin-top: 8px;
+}
+.runtime-heading-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+}
+.runtime-heading-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+  color: var(--muted);
+  font-size: 11px;
+}
+@media (max-width: 600px) {
+  .runtime-heading-status {
+    max-width: 95px;
+  }
+}
 .cpp-controls {
   display: flex;
   align-items: center;

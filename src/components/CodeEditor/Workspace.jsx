@@ -646,10 +646,7 @@ export default function Workspace({ type, data, children }) {
   );
 
   const hasConsole = type !== 'cpp';
-  // C++ puts its compiler controls here, where other projects have the console.
-  const [cppDock, setCppDock] = useState(null);
-  const [pythonControls, setPythonControls] = useState(null);
-  const [rubyControls, setRubyControls] = useState(null);
+  const [runtimeStatusHost, setRuntimeStatusHost] = useState(null);
   const lintSource =
     !isWatMode && (isJsMode || /\.(js|mjs|cjs)$/i.test(activeName ?? ''))
       ? (editorValue ?? '')
@@ -1605,14 +1602,11 @@ export default function Workspace({ type, data, children }) {
                     ? 'Output'
                     : 'Preview'}
             </div>
-            {type === 'python' && (
+            {(type === 'cpp' || type === 'ruby' || type === 'python') && (
               <div
-                className="shader-playback-controls"
-                ref={setPythonControls}
+                className="runtime-heading-controls"
+                ref={setRuntimeStatusHost}
               />
-            )}
-            {type === 'ruby' && (
-              <div className="shader-playback-controls" ref={setRubyControls} />
             )}
             {type === 'shader' && (
               <div className="shader-playback-controls">
@@ -1684,7 +1678,8 @@ export default function Workspace({ type, data, children }) {
             <CppOutput
               ref={cppRef}
               files={data.files}
-              dock={cppDock}
+              controls={runtimeStatusHost}
+              autoRun={data.autoPreview}
               onDiagnostics={setCompilerOutput}
             />
           ) : (
@@ -1723,16 +1718,18 @@ export default function Workspace({ type, data, children }) {
                   {type === 'python' ? (
                     <PythonOutput
                       ref={data.pythonRef}
+                      controls={runtimeStatusHost}
                       files={data.files}
-                      controls={pythonControls}
+                      autoRun={data.autoPreview}
                       onConsole={handleConsole}
                       onDiagnostics={setCompilerOutput}
                     />
                   ) : type == 'ruby' ? (
                     <RubyOutput
                       ref={data.rubyRef}
+                      controls={runtimeStatusHost}
                       files={data.files}
-                      controls={rubyControls}
+                      autoRun={data.autoPreview}
                       onConsole={handleConsole}
                       onDiagnostics={setCompilerOutput}
                     />
@@ -1764,13 +1761,6 @@ export default function Workspace({ type, data, children }) {
           )}
         </section>
       </section>
-      {type === 'cpp' && (
-        <section
-          ref={setCppDock}
-          className="workspace-panel console-panel cpp-dock"
-          aria-label="Compiler"
-        />
-      )}
       {hasConsole && (
         <ConsolePanel
           ref={consoleRef}

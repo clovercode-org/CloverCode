@@ -9,6 +9,24 @@
   container-type: size;
   background: var(--surface);
 }
+.program-thumbnail .program-thumbnail-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--surface);
+  filter: blur(12px) saturate(1.5) brightness(1.1);
+  transform: scale(1.25);
+  opacity: 0.4;
+  pointer-events: none;
+}
+.program-thumbnail-backdrop > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .program-thumbnail-art {
   position: relative;
   display: block;

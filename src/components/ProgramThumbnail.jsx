@@ -85,6 +85,26 @@ export default function ProgramThumbnail({ src }) {
   if (!src) return <span className="program-thumbnail" aria-hidden="true" />;
   return (
     <span className="program-thumbnail" aria-hidden="true">
+      <span className="program-thumbnail-backdrop">
+        <img
+          src={imageSrc}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          style={
+            crop
+              ? {
+                  position: 'absolute',
+                  objectFit: 'fill',
+                  width: crop.width,
+                  height: crop.height,
+                  left: crop.left,
+                  top: crop.top,
+                }
+              : undefined
+          }
+        />
+      </span>
       <span
         className="program-thumbnail-art"
         style={

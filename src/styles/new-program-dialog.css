@@ -1,0 +1,189 @@
+.program-picker {
+  width: min(760px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 20px 80px rgb(0 0 0 / 30%);
+}
+.program-picker::backdrop {
+  background: rgb(8 12 18 / 65%);
+}
+.program-picker-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.program-picker-heading h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+.program-picker-heading p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.program-picker-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+.program-picker-close svg {
+  width: 22px;
+  height: 22px;
+}
+.program-picker-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 20px 24px 24px;
+  list-style: none;
+}
+.program-picker-options li {
+  min-width: 0;
+}
+.program-picker-option {
+  --program-color: #3b9e75;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 14px;
+  height: 100%;
+  min-height: 164px;
+  padding: 18px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--program-color) 30%, var(--border));
+  border-radius: 12px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--program-color) 10%, var(--surface)),
+    var(--surface)
+  );
+  color: var(--ink);
+  text-decoration: none;
+}
+.program-picker-option:hover {
+  border-color: var(--program-color);
+  background: color-mix(in srgb, var(--program-color) 14%, var(--surface));
+}
+.program-picker-orange {
+  --program-color: #df8644;
+}
+.program-picker-pink {
+  --program-color: #d96d9b;
+}
+.program-picker-blue {
+  --program-color: #629de0;
+}
+.program-picker-purple {
+  --program-color: #a57ad8;
+}
+.program-picker-violet {
+  --program-color: #8e89eb;
+}
+.program-picker-cyan {
+  --program-color: #49a9bc;
+}
+.program-picker-yellow {
+  --program-color: #bd9a37;
+}
+.program-picker-red {
+  --program-color: #d76c73;
+}
+.program-picker-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border: 1px solid color-mix(in srgb, var(--program-color) 35%, var(--border));
+  border-radius: 11px;
+  color: var(--program-color);
+  background: color-mix(in srgb, var(--program-color) 12%, var(--surface));
+}
+.program-picker-icon svg {
+  width: 30px;
+  height: 30px;
+}
+.program-picker-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.program-picker-copy strong {
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.program-picker-copy > span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.program-picker :is(a, button):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+@media (max-width: 650px) {
+  .program-picker {
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 14px;
+  }
+  .program-picker-heading {
+    padding: 16px;
+  }
+  .program-picker-heading h2 {
+    font-size: 20px;
+  }
+  .program-picker-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px 16px 16px;
+  }
+  .program-picker-option {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    min-height: 76px;
+    padding: 12px;
+  }
+}
+@media (max-height: 500px) and (min-width: 651px) {
+  .program-picker-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .program-picker-option {
+    flex-direction: row;
+    align-items: center;
+    min-height: 88px;
+    padding: 12px;
+  }
+}

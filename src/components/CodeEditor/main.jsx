@@ -715,6 +715,7 @@ export default function CodeEditor({
    * @memberof module:components/CodeEditor/main~
    */
   function restartProgram() {
+    if (isCppMode) return void cppRef.current?.run();
     if (isPythonMode) return void pythonRef.current?.run();
     if (isRubyMode) return void rubyRef.current?.run();
     flushPreview(previewInput);
@@ -843,10 +844,7 @@ export default function CodeEditor({
           editorReady,
           saveFromShortcut,
           autoPreview,
-          setAutoPreview:
-            isCppMode || isPythonMode || isRubyMode
-              ? undefined
-              : setAutoPreview,
+          setAutoPreview,
           allowFullscreen: !isCppMode,
           editedSource,
           setEditedSource,
@@ -929,7 +927,7 @@ export default function CodeEditor({
             save,
             editorReady,
             documentation,
-            restartProgram: isCppMode ? undefined : restartProgram,
+            restartProgram,
             saveProjectError,
             saveProjectStatus,
           }}

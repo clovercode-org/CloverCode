@@ -10,13 +10,13 @@ import {
   Link,
   NavLink,
   useLocation,
-  useNavigate,
   Navigate,
 } from 'react-router-dom';
 import { redirectLegacyUrl } from './lib/legacyUrl';
 import { AuthProvider, useAuth, signOut } from './lib/AuthContext';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import RouteScrollReset from './components/RouteScrollReset';
+import RouteDocumentTitle from './components/RouteDocumentTitle';
 import RecoverableBoundary from './components/RecoverableBoundary';
 import { supabase } from './lib/supabase';
 import { allUnreadCount } from './lib/content-api';
@@ -28,6 +28,7 @@ import CloverLoading from './components/CloverLoading';
 import NotificationsLoading from './components/NotificationsLoading';
 import DarkModeBtn from './components/DarkModeButton';
 import HamburgerMenu from './components/HamburgerMenu';
+import NewProgramDialog from './components/NewProgramDialog';
 import { useMaintenance } from './lib/useMaintenance';
 import { authLocationToReturnTo } from './lib/authReturnTo';
 import './styles/status.css';
@@ -127,7 +128,6 @@ export function useProfileStatus(userId) {
  */
 function Nav() {
   const { session } = useAuth();
-  const nav = useNavigate();
   const userId = session?.user.id;
   const location = useLocation();
   const [newMenuOpen, setNewMenuOpen] = useState(false);
@@ -230,22 +230,6 @@ function Nav() {
       window.clearInterval(intervalId);
     };
   }, [userId, session, location.key]);
-
-  useEffect(() => {
-    if (!newMenuOpen) return undefined;
-
-    /**
-     * @param {KeyboardEvent} event
-     * @function closeOnEscape
-     * @memberof module:App~
-     */
-    function closeOnEscape(event) {
-      if (event.key === 'Escape') setNewMenuOpen(false);
-    }
-
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [newMenuOpen]);
 
   useEffect(() => {
     /**
@@ -485,127 +469,7 @@ function Nav() {
       </header>
 
       {newMenuOpen && (
-        <div
-          className="new-project-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setNewMenuOpen(false);
-          }}
-        >
-          <section
-            className="new-project-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="new-project-title"
-          >
-            <div className="new-project-heading">
-              <h2 id="new-project-title">Create a new project</h2>
-              <button
-                className="discrete-btn new-project-close"
-                type="button"
-                aria-label="Close"
-                onClick={() => setNewMenuOpen(false)}
-              >
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            </div>
-            <p>Choose a program type.</p>
-            <div className="new-project-options">
-              <button
-                type="button"
-                onClick={() => {
-                  setNewMenuOpen(false);
-                  nav('/new/html');
-                }}
-              >
-                <strong>HTML</strong>
-                <span>HTML, CSS, and JavaScript</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewMenuOpen(false);
-                  nav('/new/js');
-                }}
-              >
-                <strong>p5.js</strong>
-                <span>JavaScript canvas</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewMenuOpen(false);
-                  nav('/new/pjs');
-                }}
-              >
-                <strong>ProcessingJS</strong>
-                <span>Drawing and animation, like the Khan Academy canvas</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewMenuOpen(false);
-                  nav('/new/ctx2d');
-                }}
-              >
-                <strong>Canvas 2D</strong>
-                <span>Standard Canvas API</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewMenuOpen(false);
-                  nav('/new/shader');
-                }}
-              >
-                <strong>GLSL / Shaders</strong>
-                <span>Multipass shader workspace</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewMenuOpen(false);
-                  nav('/new/wat');
-                }}
-              >
-                <strong>WebAssembly / WAT</strong>
-                <span>Compile WAT modules and run them from JavaScript</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewMenuOpen(false);
-                  nav('/new/cpp');
-                }}
-              >
-                <strong>C++</strong>
-                <span>Console programs, compiled in your browser</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewMenuOpen(false);
-                  nav('/new/python');
-                }}
-              >
-                <strong>Python</strong>
-                <span>NumPy, Matplotlib and more, run in your browser</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewMenuOpen(false);
-                  nav('/new/ruby');
-                }}
-              >
-                <strong>Ruby</strong>
-                <span>Drawings, animations, and games in Ruby</span>
-              </button>
-            </div>
-          </section>
-        </div>
+        <NewProgramDialog onClose={() => setNewMenuOpen(false)} />
       )}
     </>
   );
@@ -697,6 +561,7 @@ function AppContent() {
   return (
     <>
       <Nav />
+      <RouteDocumentTitle />
       <RouteScrollReset pathname={(backgroundLocation || location).pathname} />
       <div className="page-content">
         <RecoverableBoundary

@@ -53,18 +53,19 @@ export default function PythonDocumentation() {
       <section className="docs-category">
         <h3>CloverCode features</h3>
         <details className="docs-custom-entry" open>
-          <summary>Run, Stop, and the console</summary>
+          <summary>Auto-run, Restart, and the console</summary>
           <p>
-            Press Run in the preview toolbar. The first run downloads the
+            Auto-run starts your program when it opens and after you stop
+            typing. Turn it off in the preview header to run changes manually
+            with Restart below the editor. The first run downloads the
             interpreter, and imports may download additional packages. Printed
             text and tracebacks appear in the console; graphics appear in the
             preview. Errors in main.py can also be highlighted in the editor.
           </p>
           <p>
-            Press Stop to end a program, including an endless loop. Stop
-            destroys the running sandbox; ordinary runs can reuse the
-            interpreter. Don’t rely on in-memory files or variables surviving
-            Stop.
+            Restart replaces an active run, including an endless loop. Turning
+            off Auto-run also ends its active run. Don’t rely on in-memory files
+            or variables surviving an interrupted run.
           </p>
         </details>
 
@@ -75,7 +76,7 @@ export default function PythonDocumentation() {
             input() call before running. When those lines run out, browsers
             supporting JavaScript Promise Integration can show a live answer
             field: type a response and press Enter. Without that browser
-            capability, provide all input before Run.
+            capability, provide all input before using Restart.
           </p>
           <Code>{'name = input("Name? ")\nprint("Hello,", name)'}</Code>
         </details>

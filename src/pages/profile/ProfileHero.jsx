@@ -63,7 +63,7 @@ export default function ProfileHero({ data }) {
 
       <div className="profile-details">
         <div className="profile-heading-row">
-          <h1>
+          <h1 data-page-title={profile.username || 'New creator'}>
             {profile.username || 'New creator'}
             <RoleBadges roles={profile.project_moderators} />
           </h1>

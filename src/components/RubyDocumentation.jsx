@@ -71,12 +71,15 @@ export default function RubyDocumentation() {
         <h3>CloverCode features</h3>
 
         <details className="docs-custom-entry" open>
-          <summary>Run, Stop, and the console</summary>
+          <summary>Auto-run, Restart, and the console</summary>
           <p>
-            Press Run to start <code>main.rb</code>. The first run downloads
-            Ruby, so it takes a little longer. Text from <code>puts</code> and
-            any errors appear in the console. Stop ends any program, even an
-            endless loop.
+            Auto-run starts <code>main.rb</code> when it opens and after you
+            stop typing. Turn it off in the preview header to edit without
+            restarting; use Restart below the editor to run manually. The first
+            run downloads Ruby, so it takes a little longer. Text from{' '}
+            <code>puts</code> and any errors appear in the console. Restart
+            replaces the active run; turning off Auto-run also ends its active
+            run.
           </p>
           <p>
             Typing input with <code>gets</code> isn’t supported yet.

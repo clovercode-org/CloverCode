@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import useRuntimeAutoRun from '../../lib/useRuntimeAutoRun';
 import { createPythonRunner } from '../../lib/pythonRunner';
 import { cleanTraceback, errorLine } from '../../lib/pythonDiagnostics';
 import '../../styles/python-output.css';
@@ -24,20 +25,19 @@ const STATUS = {
 };
 
 /**
- * @param {Object} props `files`, `controls` (heading element for Run and Stop)
- * and `onConsole(entries, reset)`. The ref exposes `run()`.
+ * @param {Object} props `files`, `autoRun`, and `onConsole(entries, reset)`. The ref exposes `run()`.
  * @function PythonOutput
  * @memberof module:components/CodeEditor/PythonOutput~
  */
 const PythonOutput = forwardRef(function PythonOutput(
-  { files, controls, onConsole, onDiagnostics },
+  { files, controls, onConsole, onDiagnostics, autoRun = true },
   ref,
 ) {
   const runner = useRef(null);
   const latest = useRef(0);
   const figures = useRef(null);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('Press Run to start your program.');
+  const [status, setStatus] = useState('Ready.');
   const [images, setImages] = useState([]);
   const [pages, setPages] = useState([]);
   const [asking, setAsking] = useState(false);
@@ -45,6 +45,12 @@ const PythonOutput = forwardRef(function PythonOutput(
   const [stdin, setStdin] = useState('');
 
   useEffect(() => () => runner.current?.dispose(), []);
+  useRuntimeAutoRun({
+    files,
+    autoRun,
+    run,
+    stop: () => runner.current?.stop(),
+  });
 
   async function run() {
     const id = ++latest.current;
@@ -146,16 +152,11 @@ const PythonOutput = forwardRef(function PythonOutput(
     <div className="python-output">
       {controls &&
         createPortal(
-          <button
-            type="button"
-            className="shader-control-button"
-            onClick={busy ? () => runner.current.stop() : run}
-          >
-            {busy ? 'Stop' : 'Run'}
-          </button>,
+          <span className="runtime-heading-status" role="status" title={status}>
+            {status}
+          </span>,
           controls,
         )}
-      <p role="status">{status}</p>
       <div
         className="python-figures"
         ref={figures}

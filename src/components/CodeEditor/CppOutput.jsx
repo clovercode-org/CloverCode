@@ -1,5 +1,5 @@
 /**
- * Run and Stop, program input, and output for C++ projects.
+ * Program graphics, input, and output for C++ projects.
  * @module components/CodeEditor/CppOutput
  */
 import {
@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { createCppRunner } from '../../lib/cppRunner';
+import useRuntimeAutoRun from '../../lib/useRuntimeAutoRun';
 import { CANVAS_SIZE } from '../../lib/cppGraphics';
 import { createCppMedia } from '../../lib/cppMedia';
 import '../../styles/cpp-output.css';
@@ -27,24 +28,30 @@ const RESOLUTION = 2;
 
 /**
  * @param {Object} props `files` of the project, as `{ name, content }`, and
- * `dock`, the element under the workspace that holds the controls. The ref
- * exposes `captureThumbnail()`.
+ * `controls`, the preview heading element for compiler status. The ref
+ * exposes `run()` and `captureThumbnail()`.
  * @function CppOutput
  * @memberof module:components/CodeEditor/CppOutput~
  */
 const CppOutput = forwardRef(function CppOutput(
-  { files, dock, onDiagnostics },
+  { files, controls: heading, onDiagnostics, autoRun = true },
   ref,
 ) {
   const runner = useRef(null);
+  const latest = useRef(0);
   const canvas = useRef(null);
   const drawn = useRef(false);
   const media = useRef(null);
   const [stdin, setStdin] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('Press Run to compile your program.');
+  const [status, setStatus] = useState('Ready.');
   const [diagnostics, setDiagnostics] = useState('');
   const [output, setOutput] = useState('');
+  useRuntimeAutoRun({ files, autoRun, run, stop });
+
+  function stop() {
+    media.current?.stop();
+    runner.current?.stop();
+  }
 
   useEffect(
     () => () => {
@@ -54,22 +61,19 @@ const CppOutput = forwardRef(function CppOutput(
     [],
   );
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      // Null until the program draws, so saving falls back to the code.
-      captureThumbnail() {
-        if (!drawn.current) return null;
-        const copy = document.createElement('canvas');
-        copy.width = copy.height = CANVAS_SIZE;
-        copy
-          .getContext('2d')
-          .drawImage(canvas.current, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
-        return copy.toDataURL('image/png');
-      },
-    }),
-    [],
-  );
+  useImperativeHandle(ref, () => ({
+    run,
+    // Null until the program draws, so saving falls back to the code.
+    captureThumbnail() {
+      if (!drawn.current) return null;
+      const copy = document.createElement('canvas');
+      copy.width = copy.height = CANVAS_SIZE;
+      copy
+        .getContext('2d')
+        .drawImage(canvas.current, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      return copy.toDataURL('image/png');
+    },
+  }));
 
   function sendMouse(event, down) {
     const box = event.currentTarget.getBoundingClientRect();
@@ -94,9 +98,9 @@ const CppOutput = forwardRef(function CppOutput(
   }
 
   async function run() {
+    const id = ++latest.current;
     runner.current ??= createCppRunner();
     media.current?.dispose();
-    setBusy(true);
     setDiagnostics('');
     onDiagnostics?.('');
     setOutput('');
@@ -145,10 +149,13 @@ const CppOutput = forwardRef(function CppOutput(
       },
     });
 
+    if (id !== latest.current) {
+      clearTimeout(timer);
+      return;
+    }
     media.current?.stop();
     clearTimeout(timer);
     flush();
-    setBusy(false);
     setDiagnostics(
       [result.diagnostics, result.error].filter(Boolean).join('\n'),
     );
@@ -158,44 +165,21 @@ const CppOutput = forwardRef(function CppOutput(
     );
   }
 
-  const controls = (
-    <div className="cpp-output">
-      <div className="cpp-controls">
-        <button
-          type="button"
-          onClick={
-            busy
-              ? () => {
-                  media.current?.stop();
-                  runner.current.stop();
-                }
-              : run
-          }
-        >
-          {busy ? 'Stop' : 'Run'}
-        </button>
-        <span role="status">{status}</span>
-      </div>
-      <label>
-        Input for std::cin (enter it before you run)
-        <textarea
-          rows="2"
-          value={stdin}
-          spellCheck="false"
-          onChange={(event) => setStdin(event.target.value)}
-        />
-      </label>
-      {diagnostics && (
-        <pre className="cpp-diagnostics" aria-label="Compiler messages">
-          {diagnostics}
-        </pre>
-      )}
-      <pre aria-label="Program output">{output}</pre>
-    </div>
-  );
-
   return (
-    <>
+    <div className="cpp-preview-output">
+      {heading &&
+        createPortal(
+          <>
+            <span
+              className="runtime-heading-status"
+              role="status"
+              title={status}
+            >
+              {status}
+            </span>
+          </>,
+          heading,
+        )}
       <div className="cpp-screen">
         <canvas
           ref={canvas}
@@ -216,8 +200,29 @@ const CppOutput = forwardRef(function CppOutput(
           onPointerCancel={(event) => sendMouse(event, false)}
         />
       </div>
-      {dock && createPortal(controls, dock)}
-    </>
+      <div className="cpp-output">
+        {diagnostics && (
+          <pre className="cpp-diagnostics" aria-label="Compiler messages">
+            {diagnostics}
+          </pre>
+        )}
+        {output && <pre aria-label="Program output">{output}</pre>}
+        <details>
+          <summary>Program input</summary>
+          <label>
+            Input for std::cin
+            <textarea
+              rows={3}
+              aria-label="Input for std::cin"
+              placeholder="Enter input before restarting the program"
+              value={stdin}
+              spellCheck={false}
+              onChange={(event) => setStdin(event.target.value)}
+            />
+          </label>
+        </details>
+      </div>
+    </div>
   );
 });
 

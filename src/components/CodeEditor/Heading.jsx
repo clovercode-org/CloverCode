@@ -64,9 +64,8 @@ function VisibilityBadge({ project, currentUserId }) {
  */
 function Title({ project, to }) {
   const title = project?.title ?? 'New Project';
-  document.title = `${title} | CloverCode`;
   return (
-    <h1>
+    <h1 data-page-title={title}>
       {to ? (
         <Link to={to} title="View program">
           {title}

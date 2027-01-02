@@ -52,19 +52,24 @@ export default function CppDocumentation() {
       <section className="docs-category">
         <h3>Running a program</h3>
         <p>
-          Press Run, below the editor, to compile and start your program. Press
-          Stop to end it. Compile errors are listed under the input box and
-          underlined in the editor. The thumbnail of a saved project is what is
-          on the canvas when you save, so run it first. A program that has drawn
-          nothing shows its code instead.
+          Auto-run compiles and starts your program when it opens and after you
+          stop typing. Turn it off in the preview header to edit without
+          running. Use Restart below the editor to compile manually or restart a
+          running program. Compiler download progress and compilation status
+          stay in the preview header. Compile errors and program output appear
+          in the preview; errors are also underlined in the editor. The
+          thumbnail of a saved project is what is on the canvas when you save,
+          so run it first. A program that has drawn nothing shows its code
+          instead.
         </p>
       </section>
 
       <section className="docs-category">
         <h3>Input and output</h3>
         <p>
-          Type everything your program will read into the input box before you
-          press Run.
+          Expand Program input in the preview and type everything your program
+          will read before you use Restart. Changing the input does not
+          automatically restart your program.
         </p>
         {code(`#include <iostream>
 #include <string>
