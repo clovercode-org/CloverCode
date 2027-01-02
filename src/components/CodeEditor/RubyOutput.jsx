@@ -11,7 +11,8 @@ import {
   useState,
 } from 'react';
 
-import { CANVAS_SIZE, drawFrame, keyName } from '../../lib/cppGraphics';
+import { CANVAS_SIZE, keyName } from '../../lib/cppGraphics';
+import { createCppMedia } from '../../lib/cppMedia';
 
 import { cleanError, errorLine } from '../../lib/rubyDiagnostics';
 import { RUBY_ENTRY } from '../../lib/rubyProject';
@@ -41,7 +42,15 @@ const RubyOutput = forwardRef(function RubyOutput(
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Press Run to start your program.');
 
-  useEffect(() => () => runner.current?.dispose(), []);
+  const media = useRef(null);
+
+  useEffect(
+    () => () => {
+      runner.current?.dispose();
+      media.current?.dispose();
+    },
+    [],
+  );
 
   async function run() {
     const id = ++latest.current;
@@ -58,8 +67,22 @@ const RubyOutput = forwardRef(function RubyOutput(
     drawn.current = false;
 
     let partial = '';
+    let timer = null;
     const log = (lines, level = 'log') =>
       onConsole(lines.map((text) => ({ level, text })));
+
+    const flush = () => {
+      clearTimeout(timer);
+      timer = null;
+
+      if (partial) log([partial]);
+      partial = '';
+    };
+
+    media.current?.dispose();
+    media.current = createCppMedia((text) =>
+      onConsole([{ level: 'error', text }]),
+    );
 
     const result = await runner.current.run(files, {
       onStatus: (step) => setStatus(STATUS[step]),
@@ -71,18 +94,25 @@ const RubyOutput = forwardRef(function RubyOutput(
           canvas.current.focus({ preventScroll: true });
 
         drawn.current = true;
-        drawFrame(context, commands);
+        media.current.render(context, commands);
       },
+      onMedia: (command) => media.current?.command(command),
       onOutput: (chunk) => {
         const lines = (partial + chunk).split('\n');
         partial = lines.pop();
 
         if (lines.length) log(lines);
+
+        if (partial) timer ??= setTimeout(flush, 200);
       },
     });
 
-    if (id !== latest.current) return;
-    if (partial) log([partial]);
+    if (id !== latest.current) return clearTimeout(timer);
+
+    media.current?.stop();
+
+    flush();
+
     if (result.error) {
       const text = cleanError(result.error);
       const line = errorLine(text, RUBY_ENTRY);
@@ -156,6 +186,7 @@ const RubyOutput = forwardRef(function RubyOutput(
           }}
           onPointerMove={(event) => sendMouse(event, event.buttons > 0)}
           onPointerUp={(event) => sendMouse(event, false)}
+          onPointerCancel={(event) => sendMouse(event, false)}
           onKeyDown={(event) => sendKey(event, true)}
           onKeyUp={(event) => sendKey(event, false)}
           onBlur={() => runner.current?.send({ type: 'key', key: null })}

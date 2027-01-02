@@ -44,6 +44,27 @@ module Clover
     ensure
         flush
     end
+
+
+    def self.image(*command)
+        @commands << ["image", *command] if @commands.size < 10_000
+    end
+
+    def self.media(action, name = "", volume = 0, loop = false)
+        JS.global.sendMedia(JSON.generate({ action:, name:, volume:, loop: }))
+    end
+
+    # Applies a change to everything drawn in the block, then undoes it.
+    def self.wrap(*command)
+        return yield if @commands.size >= 10_000
+
+        @commands << ["save"] << command
+        begin
+            yield
+        ensure
+            @commands << ["restore"]
+        end
+    end
 end
 
 def mouse_x = JS.global[:mouse][:x].to_f
@@ -71,5 +92,29 @@ end
 def text(string, x, y, color = "#ffffff", size = 24)
     Clover.add("text", x, y, string, size, color)
 end
+
+def triangle(x1, y1, x2, y2, x3, y3, color = "#ffffff")
+    Clover.add("triangle", x1, y1, x2, y2, x3, y3, color)
+end
+
+def ellipse(x, y, rx, ry, color = "#ffffff")
+    Clover.add("ellipse", x, y, rx, ry, color)
+end
+
+def arc(x, y, radius, start, stop, color = "#ffffff", width = 1)
+    Clover.add("arc", x, y, radius, start, stop, width, color)
+end
+
+def rotate(angle, x, y, &block) = Clover.wrap("rotate", angle, x, y, &block)
+def opacity(amount, &block) = Clover.wrap("opacity", amount, &block)
+
+def image(name, x, y, w, h) = Clover.image(name, x, y, w, h)
+
+def play_sound(name, volume = 1) = Clover.media(0, name, volume)
+def play_music(name, volume = 0.4, loop = true) = Clover.media(1, name, volume, loop)
+def pause_music = Clover.media(2)
+def stop_music = Clover.media(3)
+
+def key_pressed?(key) = JS.global.keyPressed(key) == JS::True
 
 `;

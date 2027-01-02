@@ -10,6 +10,7 @@ import { cleanError, errorLine } from '../src/lib/rubyDiagnostics.js';
 import { rubyFolding } from '../src/lib/rubyFolding.js';
 import { createRubyRunner } from '../src/lib/rubyRunner.js';
 import { WORKER_SOURCE } from '../src/lib/rubyWorker.js';
+import { editorCommentFolding } from '../src/lib/editorCommentFolding.js';
 
 const program = `class Ball
   def move
@@ -131,4 +132,14 @@ test('Shift+click finds definitions', () => {
   assert.equal(jumpFrom(17, 'Ball'), 1);
   assert.equal(jumpFrom(18, 'move'), 2);
   assert.equal(jumpFrom(19, 'bounce'), null);
+});
+
+test('marked comment regions fold', () => {
+  const state = EditorState.create({
+    doc: '# setup {\nx = 1\n# }\n',
+    extensions: [StreamLanguage.define(ruby), editorCommentFolding],
+  });
+  const line = state.doc.line(1);
+  const range = foldable(state, line.from, line.to);
+  assert.equal(state.doc.lineAt(range.to).number, 3);
 });
