@@ -16,6 +16,10 @@ export default function ContestEntryModal({
   const [projectsError, setProjectsError] = useState('');
   const [actionError, setActionError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [competitors, setCompetitors] = useState([]);
+  const [competitorsLoaded, setCompetitorsLoaded] = useState(false);
+  const [competitorRestrictionError, setCompetitorRestrictionError] =
+    useState('');
 
   // Get the projects for submitting
   useEffect(() => {
@@ -23,6 +27,9 @@ export default function ContestEntryModal({
     setSearch('');
     setSelectedProjectId('');
     setActionError('');
+    setCompetitors([]);
+    setCompetitorsLoaded(false);
+    setCompetitorRestrictionError('');
 
     if (!session?.user.id) {
       setProjects([]);
@@ -33,27 +40,47 @@ export default function ContestEntryModal({
     let active = true;
     setLoadingProjects(true);
     setProjectsError('');
-    supabase
-      .from('projects')
-      .select('id,title,thumbnail:code->>thumbnail')
-      .eq('author_id', session.user.id)
-      .eq('is_published', true)
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (!active) return;
-        setLoadingProjects(false);
-        if (error) {
-          setProjects([]);
-          setProjectsError(error.message);
-        } else {
-          setProjects(data ?? []);
-        }
-      });
+    Promise.all([
+      supabase
+        .from('projects')
+        .select('id,title,thumbnail:code->>thumbnail')
+        .eq('author_id', session.user.id)
+        .eq('is_published', true)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('contest_competitors')
+        .select('profile_id')
+        .eq('contest_id', contest.id),
+    ]).then(([projectsResult, competitorsResult]) => {
+      if (!active) return;
+      setLoadingProjects(false);
+      if (projectsResult.error) {
+        setProjects([]);
+        setProjectsError(projectsResult.error.message);
+      } else {
+        setProjects(projectsResult.data ?? []);
+      }
+      setCompetitors(
+        competitorsResult.error ? [] : (competitorsResult.data ?? []),
+      );
+      setCompetitorsLoaded(!competitorsResult.error);
+      if (
+        !competitorsResult.error &&
+        competitorsResult.data?.length > 0 &&
+        !competitorsResult.data.some(
+          (competitor) => competitor.profile_id === session.user.id,
+        )
+      ) {
+        setCompetitorRestrictionError(
+          'You are not on this contest’s competitor list.',
+        );
+      }
+    });
 
     return () => {
       active = false;
     };
-  }, [open, session?.user.id]);
+  }, [open, session?.user.id, contest.id]);
 
   function closeModal() {
     if (submitting) return;
@@ -76,6 +103,20 @@ export default function ContestEntryModal({
     }
     if (!session?.user.id) {
       setActionError('Sign in to submit a project.');
+      return;
+    }
+    if (
+      competitorsLoaded &&
+      competitors.length > 0 &&
+      !competitors.some(
+        (competitor) => competitor.profile_id === session.user.id,
+      )
+    ) {
+      setActionError('You are not on this contest’s competitor list.');
+      return;
+    }
+    if (!competitorsLoaded) {
+      setActionError('The competitor list is still loading.');
       return;
     }
     if (!selectedProjectId) {
@@ -210,6 +251,11 @@ export default function ContestEntryModal({
               {actionError}
             </p>
           )}
+          {competitorRestrictionError && (
+            <p className="state-message state-error" role="alert">
+              {competitorRestrictionError}
+            </p>
+          )}
           {!search.trim() && projects.length > 9 && (
             <p className="state-message contest-message">
               Showing 9 most recent projects. Search to find older projects.
@@ -227,7 +273,12 @@ export default function ContestEntryModal({
             <button
               className="button-primary"
               type="submit"
-              disabled={submitting || !selectedProjectId}
+              disabled={
+                submitting ||
+                !selectedProjectId ||
+                !competitorsLoaded ||
+                Boolean(competitorRestrictionError)
+              }
             >
               {submitting ? 'Submitting...' : 'Submit entry'}
             </button>

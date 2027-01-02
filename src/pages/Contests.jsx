@@ -14,7 +14,6 @@ export default function Contests() {
   const [submittedEntries, setSubmittedEntries] = useState([]);
   const [entryRevision, setEntryRevision] = useState(0);
   const [contestTab, setContestTab] = useState('active');
-  const [isModerator, setIsModerator] = useState(false);
 
   // Fetch the contests
   useEffect(() => {
@@ -22,7 +21,7 @@ export default function Contests() {
     supabase
       .from('contests')
       .select(
-        'id,rules,status,description,project_id,start_date,end_date,created_at,projects(id,title,thumbnail:code->>thumbnail)',
+        'id,rules,status,description,official,project_id,start_date,end_date,created_at,projects(id,title,author_id,thumbnail:code->>thumbnail,profiles(id,username),project_contributors(user_id,profiles(id,username)))',
       )
       .order('created_at', { ascending: false })
       .then(({ data, error: loadError }) => {
@@ -40,23 +39,6 @@ export default function Contests() {
       active = false;
     };
   }, []);
-
-  // Determine if moderator
-  useEffect(() => {
-    let active = true;
-    if (!session?.user.id) {
-      setIsModerator(false);
-      return () => {
-        active = false;
-      };
-    }
-    supabase.rpc('is_project_moderator').then(({ data, error }) => {
-      if (active) setIsModerator(!error && data === true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [session?.user.id]);
 
   useEffect(() => {
     if (!session?.user.id) {
@@ -142,7 +124,7 @@ export default function Contests() {
               {visibleContests.length === 1 ? 'contest' : 'contests'}
             </span>
           </div>
-          {isModerator && (
+          {session && (
             <Link className="button-primary" to="/contests/new">
               Create contest
             </Link>
@@ -191,16 +173,51 @@ export default function Contests() {
           <p className="state-message">No {contestTab} contests.</p>
         )}
 
-        <div className="project-grid" aria-label="Contests">
-          {visibleContests.map((contest) => (
-            <ContestCard
-              key={contest.id}
-              contest={contest}
-              onSubmitEntry={setEntryContest}
-              canSubmit={getContestPhase(contest) === 'active'}
-            />
-          ))}
-        </div>
+        {visibleContests.length > 0 && (
+          <>
+            {[
+              ['official', 'Official contests'],
+              ['community', 'Community contests'],
+            ].map(([type, title]) => {
+              const contestsOfType = visibleContests.filter((contest) =>
+                type === 'official' ? contest.official : !contest.official,
+              );
+              if (contestsOfType.length === 0) return null;
+              return (
+                <section
+                  className="contest-section"
+                  key={type}
+                  aria-labelledby={`contest-${type}-heading`}
+                >
+                  <div className="section-heading contest-section-heading">
+                    <div className="program-results-heading">
+                      <h2
+                        className="contest-heading"
+                        id={`contest-${type}-heading`}
+                      >
+                        {title}
+                      </h2>
+                      <span>{contestsOfType.length}</span>
+                    </div>
+                  </div>
+                  <div
+                    className={`project-grid contest-grid ${type === 'official' ? 'official' : 'community'}-section`}
+                    aria-label={title}
+                  >
+                    {contestsOfType.map((contest) => (
+                      <ContestCard
+                        key={contest.id}
+                        contest={contest}
+                        onSubmitEntry={setEntryContest}
+                        canSubmit={getContestPhase(contest) === 'active'}
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </>
+        )}
 
         {entryContest && (
           <ContestEntryModal

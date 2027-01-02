@@ -441,9 +441,25 @@ export default function Heading({
   currentUserId,
   documentation,
   contestRules,
+  contestStartDate,
+  contestEndDate,
   setProjectActionError,
   titleTo,
 }) {
+  const formattedStartDate = contestStartDate
+    ? new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }).format(new Date(contestStartDate))
+    : '';
+  const formattedEndDate = contestEndDate
+    ? new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }).format(new Date(contestEndDate))
+    : '';
   return (
     <section className="project-heading">
       <div className="project-heading-content">
@@ -488,6 +504,15 @@ export default function Heading({
           <>
             <AuthorBar project={project} />
             <ContributorsBar project={project} />
+            {(formattedStartDate || formattedEndDate) && (
+              <div className="contest-program-dates" aria-label="Contest dates">
+                <strong>Contest dates: </strong>
+                <span>
+                  {formattedStartDate || 'No start date'} -{' '}
+                  {formattedEndDate || 'No end date'}
+                </span>
+              </div>
+            )}
             {contestRules && (
               <p className="contest-program-rules-text">{contestRules}</p>
             )}

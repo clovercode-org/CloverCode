@@ -20,6 +20,7 @@ export default function SettingsModal({
   saveSettings,
   closeSettings,
   deleteProject,
+  deleteContest,
   settingTitle,
   setSettingTitle,
   settingHidden,
@@ -32,6 +33,15 @@ export default function SettingsModal({
   setSettingPublished,
   settingTag,
   setSettingTag,
+  settingContest,
+  settingContestDescription,
+  setSettingContestDescription,
+  settingContestRules,
+  setSettingContestRules,
+  settingContestStartDate,
+  setSettingContestStartDate,
+  settingContestEndDate,
+  setSettingContestEndDate,
   settingSaving,
   settingDeleting,
   settingError,
@@ -183,6 +193,64 @@ export default function SettingsModal({
               </select>
             </label>
 
+            {settingContest && (
+              <div className="project-settings-contest">
+                <h3>Contest settings</h3>
+                <label htmlFor="contest-settings-description">
+                  Description
+                  <textarea
+                    id="contest-settings-description"
+                    value={settingContestDescription}
+                    onChange={(event) =>
+                      setSettingContestDescription(event.target.value)
+                    }
+                    maxLength={200}
+                    rows="4"
+                    disabled={settingSaving}
+                  />
+                </label>
+                <label htmlFor="contest-settings-rules">
+                  Rules
+                  <textarea
+                    id="contest-settings-rules"
+                    value={settingContestRules}
+                    onChange={(event) =>
+                      setSettingContestRules(event.target.value)
+                    }
+                    rows="4"
+                    disabled={settingSaving}
+                  />
+                </label>
+                <div className="project-settings-dimensions">
+                  <label htmlFor="contest-settings-start-date">
+                    Start date
+                    <input
+                      id="contest-settings-start-date"
+                      type="date"
+                      value={settingContestStartDate}
+                      onChange={(event) =>
+                        setSettingContestStartDate(event.target.value)
+                      }
+                      disabled={settingSaving}
+                    />
+                  </label>
+                  <label htmlFor="contest-settings-end-date">
+                    End date
+                    <input
+                      id="contest-settings-end-date"
+                      type="date"
+                      value={settingContestEndDate}
+                      min={settingContestStartDate}
+                      onChange={(event) =>
+                        setSettingContestEndDate(event.target.value)
+                      }
+                      disabled={settingSaving}
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
+
             {settingError && (
               <p className="project-settings-error" role="alert">
                 {settingError}
@@ -205,6 +273,17 @@ export default function SettingsModal({
                   {settingDeleting ? 'Deleting…' : 'Delete project'}
                 </button>
               )}
+              {settingContest && (
+                <button
+                  className="button-secondary contest-delete-button"
+                  type="button"
+                  onClick={deleteContest}
+                  disabled={settingSaving || settingDeleting}
+                >
+                  {settingDeleting ? 'Deleting…' : 'Delete as contest'}
+                </button>
+              )}
+
               <button
                 className="button-secondary"
                 type="button"

@@ -44,6 +44,12 @@ export default function Settings({
   const [settingSaving, setSettingSaving] = useState(false);
   const [settingDeleting, setSettingDeleting] = useState(false);
   const [settingError, setSettingError] = useState('');
+  const [settingContest, setSettingContest] = useState(null);
+  const [settingContestDescription, setSettingContestDescription] =
+    useState('');
+  const [settingContestRules, setSettingContestRules] = useState('');
+  const [settingContestStartDate, setSettingContestStartDate] = useState('');
+  const [settingContestEndDate, setSettingContestEndDate] = useState('');
 
   useEffect(() => {
     if (!settingOpen) return;
@@ -84,6 +90,27 @@ export default function Settings({
         getCanvasDimension(project.canvas_height ?? project.code?.canvasHeight),
       ),
     );
+    setSettingContest(null);
+    setSettingContestDescription('');
+    setSettingContestRules('');
+    setSettingContestStartDate('');
+    setSettingContestEndDate('');
+    const { data: contest } = await supabase
+      .from('contests')
+      .select('id,description,rules,start_date,end_date,official,project_id')
+      .eq('project_id', project.id)
+      .maybeSingle();
+    if (contest) {
+      setSettingContest(contest);
+      setSettingContestDescription(contest.description ?? '');
+      setSettingContestRules(contest.rules ?? '');
+      setSettingContestStartDate(
+        contest.start_date ? contest.start_date.slice(0, 10) : '',
+      );
+      setSettingContestEndDate(
+        contest.end_date ? contest.end_date.slice(0, 10) : '',
+      );
+    }
     setSettingError('');
     setSettingOpen(true);
   }
@@ -111,6 +138,16 @@ export default function Settings({
     const title = settingTitle.trim() || project.title;
     const canvasWidth = Number(settingCanvasWidth);
     const canvasHeight = Number(settingCanvasHeight);
+
+    if (
+      settingContest &&
+      settingContestStartDate &&
+      settingContestEndDate &&
+      settingContestEndDate < settingContestStartDate
+    ) {
+      setSettingError('The contest end date cannot be before the start date.');
+      return;
+    }
 
     if (
       !isValidCanvasDimension(settingCanvasWidth) ||
@@ -159,6 +196,24 @@ export default function Settings({
           tags: settingTag,
         },
       );
+
+      if (settingContest) {
+        const { error: contestError } = await supabase
+          .from('contests')
+          .update({
+            description: settingContestDescription.trim(),
+            rules: settingContestRules.trim() || null,
+            start_date: settingContestStartDate
+              ? `${settingContestStartDate}T00:00:00.000Z`
+              : null,
+            end_date: settingContestEndDate
+              ? `${settingContestEndDate}T23:59:59.999Z`
+              : null,
+          })
+          .eq('id', settingContest.id)
+          .eq('project_id', project.id);
+        if (contestError) throw new Error(contestError.message);
+      }
 
       setProject((current) => ({
         ...current,
@@ -224,6 +279,47 @@ export default function Settings({
     }
   }
 
+  async function deleteContest() {
+    if (!settingContest) return;
+    if (session?.user.id !== project.author_id) {
+      setSettingError('Only the project owner can remove a contest');
+      return;
+    }
+    if (
+      !window.confirm(
+        `Remove "${project.title}" as a contest? This does NOT remove it as a project or delete its contest entries.`,
+      )
+    )
+      return;
+
+    setSettingDeleting(true);
+    setSettingError('');
+
+    try {
+      const { data, error: deleteError } = await supabase
+        .from('contests')
+        .delete()
+        .eq('id', settingContest.id)
+        .eq('project_id', project.id)
+        .select('id')
+        .maybeSingle();
+
+      if (deleteError) throw new Error(deleteError.message);
+      if (!data) throw new Error('The contest could not be removed.');
+
+      setSettingContest(null);
+      setSettingOpen(false);
+    } catch (deleteError) {
+      setSettingError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : String(deleteError),
+      );
+    } finally {
+      setSettingDeleting(false);
+    }
+  }
+
   if (!project || !session) return null;
   const isOwner = session?.user.id === project.author_id;
   const isContributor = Boolean(
@@ -265,6 +361,7 @@ export default function Settings({
           saveSettings={saveSettings}
           closeSettings={closeSettings}
           deleteProject={deleteProject}
+          deleteContest={deleteContest}
           settingTitle={settingTitle}
           setSettingTitle={setSettingTitle}
           settingHidden={settingHidden}
@@ -277,6 +374,15 @@ export default function Settings({
           setSettingPublished={setSettingPublished}
           settingTag={settingTag}
           setSettingTag={setSettingTag}
+          settingContest={settingContest}
+          settingContestDescription={settingContestDescription}
+          setSettingContestDescription={setSettingContestDescription}
+          settingContestRules={settingContestRules}
+          setSettingContestRules={setSettingContestRules}
+          settingContestStartDate={settingContestStartDate}
+          setSettingContestStartDate={setSettingContestStartDate}
+          settingContestEndDate={settingContestEndDate}
+          setSettingContestEndDate={setSettingContestEndDate}
           settingSaving={settingSaving}
           settingDeleting={settingDeleting}
           settingError={settingError}

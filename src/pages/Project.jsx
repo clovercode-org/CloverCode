@@ -279,6 +279,8 @@ export default function Project() {
         helpRequestCallbackRef={helpRequestCallbackRef}
         setProjectActionError={setProjectActionError}
         contestRules={contestData.contest?.rules}
+        contestStartDate={contestData.contest?.start_date}
+        contestEndDate={contestData.contest?.end_date}
       />
       {projectActionError && (
         <p className="discussion-error" role="alert">

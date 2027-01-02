@@ -174,6 +174,7 @@ export default function Home() {
   const [term, setTerm] = useState(''); // search text after a short typing pause
   const [searchType, setSearchType] = useState('project');
   const [category, setCategory] = useState('all');
+  const [tagFilter, setTagFilter] = useState('all');
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [range, setRange] = useState('none');
   const [rangeStart, setRangeStart] = useState('');
@@ -184,6 +185,7 @@ export default function Home() {
     term,
     searchType,
     category,
+    tagFilter,
     sort,
     range,
     rangeStart,
@@ -373,6 +375,28 @@ export default function Home() {
                   <option value="all">All programs</option>
                   <option value="regular">Non-contest programs</option>
                   <option value="contests">Contest entries</option>
+                </select>
+              </label>
+              <label className="program-filter-field">
+                <span>Tag</span>
+                <select
+                  aria-label="Filter by tag"
+                  value={tagFilter}
+                  onChange={(event) => {
+                    const nextTag = event.target.value;
+                    setTagFilter(nextTag);
+                    setSearchType(nextTag === 'all' ? 'project' : 'tag');
+                    setSearch(nextTag === 'all' ? '' : nextTag);
+                    setRequest(null);
+                  }}
+                >
+                  <option value="all">All tags</option>
+                  <option value="game">Game</option>
+                  <option value="animation">Animation</option>
+                  <option value="graphic">Graphic</option>
+                  <option value="simulation">Simulation</option>
+                  <option value="mathematics">Mathematics</option>
+                  <option value="demo">Demo</option>
                 </select>
               </label>
               <label className="program-filter-field">

@@ -8,6 +8,7 @@ import ContestEntryModal from '../../components/ContestEntryModal';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../lib/AuthContext';
 import ProjectSectionSkeleton from '../../components/ProjectSectionSkeleton';
+import ProfileAvatar from '../../components/ProfileAvatar';
 import { supabase } from '../../lib/supabase';
 
 /**
@@ -32,6 +33,11 @@ export default function Entries({ project, contestData }) {
   const [entryModalOpen, setEntryModalOpen] = useState(false);
   const [removingEntryId, setRemovingEntryId] = useState('');
   const [entryActionError, setEntryActionError] = useState('');
+  const [competitors, setCompetitors] = useState([]);
+  const [competitorSearch, setCompetitorSearch] = useState('');
+  const [competitorSuggestions, setCompetitorSuggestions] = useState([]);
+  const [competitorLoading, setCompetitorLoading] = useState(false);
+  const [competitorError, setCompetitorError] = useState('');
 
   const entries = contestEntryData.hasLoaded ? contestEntryData.entries : [];
   const contestNow = Date.now();
@@ -41,6 +47,136 @@ export default function Entries({ project, contestData }) {
       contestNow >= new Date(contestData.contest.start_date).getTime()) &&
     (!contestData.contest.end_date ||
       contestNow <= new Date(contestData.contest.end_date).getTime());
+  const canRemoveEntries = project?.author_id === session?.user.id;
+
+  useEffect(() => {
+    const contestId = contestData.contest?.id;
+    if (!contestId || !canRemoveEntries) return;
+
+    // Load the competitors for this contest
+    let active = true;
+    setCompetitorLoading(true);
+    async function loadCompetitors() {
+      const { data, error } = await supabase
+        .from('contest_competitors')
+        .select('id,profile_id')
+        .eq('contest_id', contestId);
+      if (!active) return;
+      if (error) {
+        setCompetitorLoading(false);
+        setCompetitorError(error.message);
+        return;
+      }
+
+      // Get the profile details
+      const profileIds = (data ?? []).map((item) => item.profile_id);
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id,username,avatar_url')
+        .in('id', profileIds);
+      if (!active) return;
+      setCompetitorLoading(false);
+      if (profilesError) {
+        setCompetitorError(profilesError.message);
+        return;
+      }
+
+      // Create a map to make lookup easier
+      const profileById = new Map(
+        (profiles ?? []).map((profile) => [profile.id, profile]),
+      );
+      setCompetitors(
+        (data ?? []).map((item) => ({
+          ...item,
+          profiles: profileById.get(item.profile_id) ?? null,
+        })),
+      );
+    }
+
+    loadCompetitors();
+
+    return () => {
+      active = false;
+    };
+  }, [contestData.contest?.id, canRemoveEntries]);
+
+  useEffect(() => {
+    const query = competitorSearch.trim().replace(/^@/, '');
+    if (!query) {
+      setCompetitorSuggestions([]);
+      return;
+    }
+
+    // Find names that match the query
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setCompetitorError('');
+      const pattern = query.replace(/[\\%_]/g, '\\$&');
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id,username,avatar_url')
+        .ilike('username', `${pattern}%`)
+        .order('username')
+        .limit(8);
+      if (!active) return;
+      if (error) {
+        setCompetitorSuggestions([]);
+        setCompetitorError(error.message);
+        return;
+      }
+      const existingIds = new Set(competitors.map((item) => item.profile_id));
+      setCompetitorSuggestions(
+        (data ?? []).filter((profile) => !existingIds.has(profile.id)),
+      );
+    }, 120);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [competitorSearch, competitors]);
+
+  // Add a competitor
+  async function addCompetitor(profile) {
+    const contestId = contestData.contest?.id;
+    if (!contestId) return;
+
+    setCompetitorError('');
+    const { data, error } = await supabase
+      .from('contest_competitors')
+      .insert({
+        id: crypto.randomUUID(),
+        contest_id: contestId,
+        profile_id: profile.id,
+      })
+      .select('id,profile_id')
+      .maybeSingle();
+    if (error) {
+      setCompetitorError(error.message);
+      return;
+    }
+    if (data) {
+      setCompetitors((current) => [...current, { ...data, profiles: profile }]);
+    }
+    setCompetitorSuggestions((current) =>
+      current.filter((item) => item.id !== profile.id),
+    );
+  }
+
+  async function removeCompetitor(competitorId) {
+    setCompetitorError('');
+    const { error } = await supabase
+      .from('contest_competitors')
+      .delete()
+      .eq('id', competitorId);
+    if (error) {
+      setCompetitorError(error.message);
+      return;
+    }
+    setCompetitors((current) =>
+      current.filter((item) => item.id !== competitorId),
+    );
+  }
 
   /**
    * Removes the user's entry from the current contest.
@@ -73,6 +209,7 @@ export default function Entries({ project, contestData }) {
       return;
     }
 
+    // Load the contest entries
     let active = true;
     supabase
       .from('contest_entries')
@@ -108,6 +245,101 @@ export default function Entries({ project, contestData }) {
     <>
       <section className="project-spin-offs contest-entries-section">
         <div className="spin-offs-intro">
+          {canRemoveEntries && (
+            <div className="contest-competitor-manager">
+              <div>
+                <h2>Contest competitors</h2>
+                <p>
+                  Add competitors to restrict entry submissions. If there are no
+                  competitors, anyone can submit an entry.
+                </p>
+              </div>
+              {competitorError && (
+                <p className="state-message state-error" role="alert">
+                  {competitorError}
+                </p>
+              )}
+              {competitorLoading ? (
+                <p className="state-message">Loading competitors...</p>
+              ) : (
+                <>
+                  <div className="contest-competitor-search-wrap">
+                    <div className="contest-competitor-search">
+                      <input
+                        type="search"
+                        value={competitorSearch}
+                        onChange={(event) =>
+                          setCompetitorSearch(event.target.value)
+                        }
+                        placeholder="Search usernames"
+                        aria-label="Search usernames"
+                      />
+                    </div>
+                    {competitorSuggestions.length > 0 && (
+                      <div className="contest-competitor-suggestions">
+                        {competitorSuggestions.map((profile) => (
+                          <div key={profile.id}>
+                            {profile.avatar_url ? (
+                              <ProfileAvatar
+                                avatarUrl={profile.avatar_url}
+                                size="small"
+                              />
+                            ) : (
+                              <span
+                                className="contest-competitor-avatar"
+                                aria-hidden="true"
+                              >
+                                {(profile.username || 'M')[0]}
+                              </span>
+                            )}
+                            <span className="contest-competitor-username">
+                              {profile.username || 'Member'}
+                            </span>
+                            <button
+                              type="button"
+                              className="button-primary"
+                              onClick={() => addCompetitor(profile)}
+                            >
+                              Add
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {competitors.length > 0 && (
+                    <div className="contest-competitor-tags">
+                      {competitors.map((competitor) => (
+                        <span
+                          className="contest-competitor-tag"
+                          key={competitor.id}
+                        >
+                          <ProfileAvatar
+                            avatarUrl={
+                              getProfile(competitor.profiles)?.avatar_url
+                            }
+                            size="small"
+                          />
+                          <span>
+                            {getProfile(competitor.profiles)?.username ||
+                              'Member'}
+                          </span>
+                          <button
+                            type="button"
+                            className=""
+                            onClick={() => removeCompetitor(competitor.id)}
+                            aria-label={`Remove ${getProfile(competitor.profiles)?.username || 'competitor'}`}
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           <p>Programs submitted to this contest.</p>
           {session && contestIsActive ? (
             <button
@@ -134,6 +366,7 @@ export default function Entries({ project, contestData }) {
             {entryActionError}
           </p>
         )}
+
         {session && (
           <>
             <div className="spin-offs-heading">
@@ -248,6 +481,18 @@ export default function Entries({ project, contestData }) {
                       >
                         {author?.username || 'Member'}
                       </Link>
+                      {canRemoveEntries && (
+                        <button
+                          className="button-secondary contest-remove-entry"
+                          type="button"
+                          disabled={removingEntryId === entry.id}
+                          onClick={() => removeContestEntry(entry.id)}
+                        >
+                          {removingEntryId === entry.id
+                            ? 'Removing...'
+                            : 'Remove from contest'}
+                        </button>
+                      )}
                     </div>
                   </article>
                 );
