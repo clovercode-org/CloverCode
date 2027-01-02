@@ -13,6 +13,9 @@ import {
 } from '../src/lib/editorValueTools.js';
 import { readFile } from 'node:fs/promises';
 
+import { StreamLanguage } from '@codemirror/language';
+import { ruby } from '@codemirror/legacy-modes/mode/ruby';
+
 test('hex and HSV conversions preserve colors and reject incomplete hex input', () => {
   for (const rgb of [
     [0, 0, 0],
@@ -173,4 +176,14 @@ test('dragging supports integers, decimals, negative values and modifier sensiti
   assert.equal(scrubNumber('10', 3, 10), '20');
   assert.equal(scrubNumber('10', 3, 0.1), '10.1');
   assert.equal(scrubNumber('10', Infinity), '10');
+});
+
+test('quoted hex colors work in Ruby, but not in comments', () => {
+  const extensions = [StreamLanguage.define(ruby)];
+  const doc = 'circle 200, 200, 60, "#ffb347"';
+  const result = target(doc, '#ffb347', extensions);
+  assert.equal(result.kind, 'color');
+  assert.deepEqual(result.rgb, [255, 179, 71]);
+  assert.equal(doc.slice(result.from, result.to), '#ffb347');
+  assert.equal(target('# "#ffb347"', '#ffb347', extensions), null);
 });

@@ -130,8 +130,8 @@ export function valueToolTarget(state) {
     }
   }
 
-  //Quoted JS hex colors
-  if (node.name === 'String') {
+  //Quoted hex colors (ruby is weird and uses a lowercase name)
+  if (/^string$/i.test(node.name)) {
     const text = state.sliceDoc(node.from + 1, node.to - 1);
 
     if (/^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(text)) {
