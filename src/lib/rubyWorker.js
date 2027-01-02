@@ -20,6 +20,7 @@ let ready;
 const post = (type, value) => self.postMessage({ type, value });
 
 self.sendFrame = json => post('frame', JSON.parse(json))
+self.sendMedia = json => post('media', JSON.parse(json))
 
 function stream(){
     const decoder = new TextDecoder();
@@ -33,12 +34,20 @@ self.mouse = { x: 0, y: 0, down: false }
 const keys = new Set();
 self.keyDown = key => keys.has(key);
 
+const queued = new Set();
+let pressed = new Set();
+self.keyPressed = key => pressed.has(key)
+
 self.onmessage = async ({ data }) => {
     if(data.type === 'mouse') return void Object.assign(self.mouse, data.mouse);
 
     if(data.type === 'key'){
         if(data.key === null) keys.clear();
-        else if(data.down) keys.add(data.key)
+        else if(data.down){
+            if(!keys.has(data.key)) queued.add(data.key);
+
+            keys.add(data.key)
+        }
         else keys.delete(data.key);
 
         return;
@@ -78,6 +87,10 @@ self.onmessage = async ({ data }) => {
 
         while(animating()){
             const start = performance.now();
+
+            pressed = new Set(queued);
+            queued.clear();
+
             vm.eval('Clover.tick');
             const spent = performance.now() - start;
 

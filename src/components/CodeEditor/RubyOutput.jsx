@@ -11,7 +11,8 @@ import {
   useState,
 } from 'react';
 
-import { CANVAS_SIZE, drawFrame, keyName } from '../../lib/cppGraphics';
+import { CANVAS_SIZE, keyName } from '../../lib/cppGraphics';
+import { createCppMedia } from '../../lib/cppMedia';
 
 import { cleanError, errorLine } from '../../lib/rubyDiagnostics';
 import { RUBY_ENTRY } from '../../lib/rubyProject';
@@ -41,7 +42,15 @@ const RubyOutput = forwardRef(function RubyOutput(
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Press Run to start your program.');
 
-  useEffect(() => () => runner.current?.dispose(), []);
+  const media = useRef(null);
+
+  useEffect(
+    () => () => {
+      runner.current?.dispose();
+      media.current?.dispose();
+    },
+    [],
+  );
 
   async function run() {
     const id = ++latest.current;
@@ -61,6 +70,11 @@ const RubyOutput = forwardRef(function RubyOutput(
     const log = (lines, level = 'log') =>
       onConsole(lines.map((text) => ({ level, text })));
 
+    media.current?.dispose();
+    media.current = createCppMedia((text) =>
+      onConsole([{ level: 'error', text }]),
+    );
+
     const result = await runner.current.run(files, {
       onStatus: (step) => setStatus(STATUS[step]),
       onFrame: (commands) => {
@@ -71,8 +85,9 @@ const RubyOutput = forwardRef(function RubyOutput(
           canvas.current.focus({ preventScroll: true });
 
         drawn.current = true;
-        drawFrame(context, commands);
+        media.current.render(context, commands);
       },
+      onMedia: (command) => media.current?.command(command),
       onOutput: (chunk) => {
         const lines = (partial + chunk).split('\n');
         partial = lines.pop();
@@ -82,6 +97,9 @@ const RubyOutput = forwardRef(function RubyOutput(
     });
 
     if (id !== latest.current) return;
+
+    media.current?.stop();
+
     if (partial) log([partial]);
     if (result.error) {
       const text = cleanError(result.error);

@@ -32,6 +32,7 @@ export function createRubyRunner({ page = window } = {}) {
     if (type === 'output') handlers.onOutput?.(String(value));
     else if (type === 'frame' && Array.isArray(value))
       handlers.onFrame?.(value);
+    else if (type === 'media') handlers.onMedia?.(value);
     else if (type === 'status') handlers.onStatus?.(value);
     else if (type === 'done') finish?.({ status: 'ok' });
     else if (type === 'error')

@@ -15,12 +15,31 @@ const drawing = [
   ['rect(x, y, width, height, color)', 'x and y are the top left corner.'],
   ['line(x1, y1, x2, y2, color, width)', 'Connects two points.'],
   ['text(string, x, y, color, size)', 'Writes text.'],
+  ['triangle(x1, y1, x2, y2, x3, y3, color)', 'Connects three corners.'],
+  ['ellipse(x, y, rx, ry, color)', 'A circle with its own width and height.'],
+  [
+    'arc(x, y, radius, start, stop, color, width)',
+    'Part of a circle’s outline, in radians.',
+  ],
+  ['image(name, x, y, width, height)', 'Draws a bundled image.'],
+  [
+    'rotate(angle, x, y) do … end',
+    'Turns what the block draws around a point.',
+  ],
+  ['opacity(amount) do … end', 'Fades what the block draws, from 0 to 1.'],
+];
+
+const sound = [
+  ['play_sound(name, volume)', 'Plays an effect, like "retro/coin".'],
+  ['play_music(name, volume, loop)', 'Starts or resumes a track.'],
+  ['pause_music, stop_music', 'Pauses, or stops and rewinds.'],
 ];
 
 const input = [
   ['mouse_x, mouse_y', 'Where the mouse is on the canvas.'],
   ['mouse_down?', 'True while the button is held.'],
   ['key_down?(key)', 'True while a key is held, like "ArrowLeft" or "a".'],
+  ['key_pressed?(key)', 'True for one frame when a key goes down.'],
 ];
 
 function Code({ children }) {
@@ -123,6 +142,18 @@ export default function RubyDocumentation() {
               'require "clover"\n\nx = 200\n\nanimate do\n  x -= 4 if key_down?("ArrowLeft")\n  x += 4 if key_down?("ArrowRight")\n\n  clear "#17172e"\n  circle x, 200, 30, "#ffb347"\n  circle mouse_x, mouse_y, 8, "#5ed3f3"\nend'
             }
           </Code>
+        </details>
+
+        <details className="docs-custom-entry" open>
+          <summary>Sound and music</summary>
+          <p>
+            Use these with <code>animate</code>, since audio stops when the
+            program ends. Browse the{' '}
+            <Link to="/docs/processingjs/playSound">sounds</Link>,{' '}
+            <Link to="/docs/processingjs/playMusic">music</Link> and{' '}
+            <Link to="/docs/processingjs/image">images</Link>.
+          </p>
+          <FunctionList items={sound} />
         </details>
       </section>
     </article>

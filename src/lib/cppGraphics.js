@@ -267,6 +267,35 @@ export function drawFrame(context, commands, images = new Map()) {
       const [x, y, text, size] = args;
       context.font = `${Math.min(Math.max(size, 1), 200) || 16}px sans-serif`;
       context.fillText(text, x, y);
+    } else if (name === 'ellipse') {
+      const [x, y, rx, ry] = args;
+
+      context.beginPath();
+      context.ellipse(
+        x,
+        y,
+        Math.max(rx, 0),
+        Math.max(ry, 0),
+        0,
+        0,
+        Math.PI * 2,
+      );
+      context.fill();
+    } else if (name === 'arc') {
+      const [x, y, radius, start, stop, width] = args;
+      context.lineWidth = Math.min(Math.max(0, width), CANVAS_SIZE);
+      context.beginPath();
+      context.arc(x, y, Math.max(radius, 0), start, stop);
+      context.stroke();
+    } else if (name === 'save') context.save();
+    else if (name === 'restore') context.restore();
+    else if (name === 'rotate') {
+      const [angle, x, y] = args;
+      context.translate(x, y);
+      context.rotate(angle);
+      context.translate(-x, -y);
+    } else if (name === 'opacity') {
+      context.globalAlpha *= Math.min(Math.max(args[0], 0), 1);
     }
   }
 }
